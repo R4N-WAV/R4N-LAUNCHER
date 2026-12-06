@@ -36,6 +36,31 @@ public sealed class CatalogProduct
     public string SourceRepo { get; set; } = "";
     public RemoteFile? Artwork { get; set; }
     public List<CatalogRelease> Releases { get; set; } = [];
+    /// <summary>Genuine UI captures (never cover art), with captions. Optional (catalog 1.1).</summary>
+    public List<MediaFile>? Screenshots { get; set; }
+    /// <summary>Verified notes of versions that were never published as installable releases (legacy builds).
+    /// Display only: nothing here can be installed.</summary>
+    public List<HistoricalRelease>? History { get; set; }
+    /// <summary>Product-specific delivery note, e.g. where its packages come from or what is not available.</summary>
+    public string? Delivery { get; set; }
+}
+
+public sealed class MediaFile : RemoteFile
+{
+    public string Title { get; set; } = "";
+    public string? Caption { get; set; }
+    /// <summary>The product version the capture shows, when known.</summary>
+    public string? Version { get; set; }
+}
+
+public sealed class HistoricalRelease
+{
+    public string Version { get; set; } = "";
+    public string Channel { get; set; } = "stable";
+    public DateTimeOffset? Date { get; set; }
+    public List<string> Notes { get; set; } = [];
+    /// <summary>Where the notes were verified (commit, release page, report).</summary>
+    public string Source { get; set; } = "";
 }
 
 public sealed class CatalogRelease
@@ -57,7 +82,17 @@ public sealed class CatalogRelease
     public RemoteFile? Portable { get; set; }
     public RemoteFile? Artwork { get; set; }
     public List<PreviewFile>? Previews { get; set; }
+    /// <summary>1-5 short, publisher-reviewed bullets saying what changed (catalog 1.1). Optional.</summary>
+    public List<string>? Notes { get; set; }
+    /// <summary>Earlier versions whose plug-in payload this release reproduces unchanged (publisher-reviewed
+    /// equivalence, e.g. a build that only received a version number). Never inferred.</summary>
+    public List<string>? EquivalentTo { get; set; }
+    /// <summary>The evidence behind <see cref="EquivalentTo"/>.</summary>
+    public string? EquivalenceBasis { get; set; }
 
+    [JsonIgnore] private string? _contentId;
+    /// <summary>Identity of the installed payload (see <see cref="ContentIdentity"/>); independent of the installer bytes.</summary>
+    [JsonIgnore] public string ContentId => _contentId ??= ContentIdentity.Compute(Files);
     [JsonIgnore] public SemVersion SemVer => SemVersion.Parse(Version);
     [JsonIgnore] public bool IsBeta => Channel == "beta" || SemVer.IsPrerelease;
 }

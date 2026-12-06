@@ -299,6 +299,44 @@ def build_feed(found: dict, sources: dict, art_base: str, art_root: Path, proble
     return {"schema": 1, "publisher": sources["publisher"]["name"], "products": products, "problems": sorted(set(problems))}
 
 
+REVIEWED_RELEASE_KEYS = ("notes", "equivalentTo", "equivalenceBasis")
+
+
+def apply_reviewed(feed: dict, reviewed: dict, problems: list) -> dict:
+    """Adds the publisher-reviewed facts of catalog/reviewed.json: bullet notes and declared equivalence per
+    release (only to the exact buildId named, so a rebuild inherits nothing), legacy history and delivery per
+    product. A reviewed buildId the feed does not carry is reported, never invented."""
+    by_id = {p["productId"]: p for p in feed["products"]}
+    for pid, rv in sorted(reviewed.get("products", {}).items()):
+        prod = by_id.get(pid)
+        if prod is None:
+            continue
+        builds = {r["buildId"]: r for r in prod["releases"]}
+        for bid, facts in sorted(rv.get("releases", {}).items()):
+            rel = builds.get(bid)
+            if rel is None:
+                problems.append(f"{pid}: reviewed facts name {bid}, which is not published; ignored")
+                continue
+            for k in REVIEWED_RELEASE_KEYS:
+                if facts.get(k):
+                    rel[k] = facts[k]
+            for v in facts.get("equivalentTo") or []:
+                if not SEMVER.match(v) or semver_key(v) >= semver_key(rel["version"]):
+                    problems.append(f"{bid}: equivalentTo {v} must be an older version; ignored")
+                    rel.pop("equivalentTo", None)
+                    rel.pop("equivalenceBasis", None)
+                    break
+        published = {r["version"] for r in prod["releases"]}
+        hist = [h for h in rv.get("history") or [] if SEMVER.match(h.get("version", "")) and h["version"] not in published]
+        if hist:
+            prod["history"] = [{"version": h["version"], "channel": h.get("channel", "stable"), "date": h.get("date"),
+                                "notes": h.get("notes", []), "source": h.get("source", "")} for h in hist]
+        if rv.get("delivery"):
+            prod["delivery"] = rv["delivery"]
+    feed["problems"] = sorted(set(feed.get("problems", []) + problems))
+    return feed
+
+
 def read_envelope_payload(path: str) -> dict | None:
     """The feed inside an existing catalog.json (its signature is checked by the workflow beforehand)."""
     try:
@@ -319,6 +357,7 @@ def main():
     ap.add_argument("--previous", help="the currently published catalog.json, already verified (sequence, digest cache)")
     ap.add_argument("--out", default="out/feed.json")
     ap.add_argument("--art-base", required=True, help="https://raw.githubusercontent.com/<repo>/<commit>")
+    ap.add_argument("--reviewed", default="catalog/reviewed.json", help="publisher-reviewed notes, equivalence and history")
     ap.add_argument("--force", action="store_true", help="write a new sequence even if nothing changed")
     a = ap.parse_args()
 
@@ -334,6 +373,8 @@ def main():
     problems: list[str] = []
     found = collect(gh, sources, cache, problems)
     feed = build_feed(found, sources, a.art_base.rstrip("/"), Path("."), problems)
+    if Path(a.reviewed).is_file():
+        apply_reviewed(feed, json.loads(Path(a.reviewed).read_text(encoding="utf-8")), [])
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)

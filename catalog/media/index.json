@@ -1,0 +1,274 @@
+{
+  "covers": {
+    "r4n.anbu": {
+      "source": "R4N-WAV/anbu@497f1d2 (Anbu 1.0.0 source): AnbuSnapshot (Tests/AnbuSnapshot.cpp, ANBU_BUILD_SNAPSHOT=ON) 'out.png 2 panel'",
+      "crop": [
+        0,
+        60,
+        1430,
+        954
+      ],
+      "logo": "logo in crop",
+      "sha256": "0f4c445a7024c7e226a03da8d2980f6dc635fbcef6a004e7a973836158a5594b"
+    },
+    "r4n.atelier": {
+      "source": "R4N-WAV/Sonic-Lab@7fd3cbb8ae45 (Atelier 1.0.0 source): tests/Snapshot.cpp target atelier_snapshot, main.png, with the CI fonts",
+      "crop": [
+        320,
+        572,
+        1000,
+        997
+      ],
+      "logo": "wordmark from the same capture's header",
+      "sha256": "a9115da0c2bc2678e6ceaeb0f6f2fc40376dbc7a9e909431113e541ecea9a81f"
+    },
+    "r4n.cry": {
+      "source": "catalog:r4n.cry.jpg (unchanged)",
+      "crop": null,
+      "logo": "in the original cover",
+      "sha256": "1c4ec9b439aa0dc230104a505046781dbbe0822f45918ba56c038b1c4dfe15e3"
+    },
+    "r4n.ih1": {
+      "source": "R4N-WAV/ih1@bad885d (IH1 1.0.0 source): ih1_uitest with IH1_SNAPSHOT_DIR and IH1_NO_OPENGL=1 (software formation), v21_editor_grain_engine.png; all UI checks passed",
+      "crop": [
+        0,
+        0,
+        1177,
+        736
+      ],
+      "logo": "logo in crop",
+      "sha256": "d6842a76b189b7511619e3cdcc5689b35ee581e82880cb9c2c8c1c31d9848a07"
+    },
+    "r4n.isai": {
+      "source": "catalog:r4n.isai.jpg",
+      "crop": [
+        472,
+        140,
+        1000,
+        470
+      ],
+      "logo": "logo plaque in crop",
+      "sha256": "55e5341ae00b006077676fdc6581dde29d2038a2d980c32ac304c3e8022863f1"
+    },
+    "r4n.kural": {
+      "source": "R4N-WAV/Kural@e7e20c2 (Kural 1.0.0 source): KuralSnapshot (Tests/KuralSnapshot.cpp) 'out.png 2'",
+      "crop": [
+        0,
+        0,
+        1360,
+        850
+      ],
+      "logo": "logo in crop",
+      "sha256": "dc32559fe41fc07def8387024b778c0765e3b95a88c910aaaf7907ff34817133"
+    },
+    "r4n.neethi": {
+      "source": "catalog:r4n.neethi.jpg",
+      "crop": null,
+      "logo": "wordmark and spectral tilt from the catalog card",
+      "sha256": "3606920246ef82629435ae45c9935a6cd318df6225247fccf1f859043b68af0a"
+    },
+    "r4n.thudi": {
+      "source": "R4N-WAV/thudi branch ci-results@0f9fc6f, CI results for f05e26f, whose plug-in source is identical to Thudi 1.0.0 (b80ff41): thudi_gui_glow.png",
+      "crop": [
+        0,
+        560,
+        936,
+        1145
+      ],
+      "logo": "logo in crop",
+      "sha256": "1d07ec1387ce905963eeea1781f7fa0fc026c13cd09b6afcd39b1eea1bc1c7c0"
+    },
+    "r4n.x": {
+      "source": "R4N-WAV/xbass@e7ded83 (X 1.0.0 source): Documentation/ui_0.5.2/after_main.jpg (UI of the 0.5.2 source that 1.0.0 numbers)",
+      "crop": [
+        190,
+        200,
+        1470,
+        1000
+      ],
+      "logo": "logo in crop",
+      "sha256": "2c28645489b539f288b33bc93a8e20b345565b17e09615af8fff76213b63fd04"
+    }
+  },
+  "screenshots": {
+    "r4n.anbu": [
+      {
+        "name": "panel.jpg",
+        "title": "Gain reduction",
+        "caption": "The panel with the meter on gain reduction, the tone display and the oversampling and phase choices.",
+        "version": "1.0.0",
+        "width": 1600,
+        "height": 1178,
+        "sha256": "a88f30258495d60c4e99c033403622e5444ad11a73eadbaeb9b99ea07abd854e",
+        "size": 285227,
+        "source": "R4N-WAV/anbu@497f1d2 (Anbu 1.0.0 source): AnbuSnapshot (Tests/AnbuSnapshot.cpp, ANBU_BUILD_SNAPSHOT=ON) 'out.png 2 panel'"
+      },
+      {
+        "name": "output.jpg",
+        "title": "Output level",
+        "caption": "The same panel with the meter switched to output level.",
+        "version": "1.0.0",
+        "width": 1600,
+        "height": 1178,
+        "sha256": "8482e683b692a5c01188bed47e9b10846b44288d305e2a83288d1c8c997189ba",
+        "size": 283053,
+        "source": "same build: AnbuSnapshot 'out.png 2 out'"
+      }
+    ],
+    "r4n.atelier": [
+      {
+        "name": "main.jpg",
+        "title": "Spectrum and Bridge",
+        "caption": "A tube, EQ, compressor and delay chain on the Bridge, with the live spectrum and readout.",
+        "version": "1.0.0",
+        "width": 1600,
+        "height": 1000,
+        "sha256": "80416bb5574c9096b461f9a46cdb5204262855b86ad1986d4f965c7ea3225950",
+        "size": 205177,
+        "source": "R4N-WAV/Sonic-Lab@7fd3cbb8ae45 (Atelier 1.0.0 source): tests/Snapshot.cpp target atelier_snapshot, main.png, with the CI fonts"
+      },
+      {
+        "name": "eq.jpg",
+        "title": "Parametric EQ block",
+        "caption": "The EQ block editor with five bands.",
+        "version": "1.0.0",
+        "width": 1600,
+        "height": 1000,
+        "sha256": "415f159ea4b9be60fa604475c24e773240d20dabfd58ae189bb0ccb8c905bac0",
+        "size": 194179,
+        "source": "same run, eq.png"
+      }
+    ],
+    "r4n.cry": [
+      {
+        "name": "v110.jpg",
+        "title": "Cry 1.1.0 panel",
+        "caption": "PITCH, FORMANT (follow) and IN/OUT.",
+        "version": "1.1.0",
+        "width": 580,
+        "height": 200,
+        "sha256": "c9c4dc1a7752f303861cf03cb962de50545b51da96d29a7f993e65b5a4807551",
+        "size": 17985,
+        "source": "R4N-WAV/cry-vst@28f5947 (Cry 1.1.0 source): docs/v1.1.0/editor/v110_follow_ledon.png"
+      },
+      {
+        "name": "v100.jpg",
+        "title": "Cry 1.0.0 panel",
+        "caption": "PITCH, FORMANT (hold) and IN/OUT.",
+        "version": "1.0.0",
+        "width": 580,
+        "height": 200,
+        "sha256": "0712a8ed964c294c8cc9688e88e3dae08346759ade5797825e80ff7f36a277da",
+        "size": 18012,
+        "source": "R4N-WAV/cry-vst@28f5947: docs/v1.1.0/editor/v100_hold_ledon.png"
+      }
+    ],
+    "r4n.ih1": [
+      {
+        "name": "editor.jpg",
+        "title": "Shaping an effect",
+        "caption": "Grain Engine staged on the left while it plays, the formation in the centre and the committed chain below.",
+        "version": "1.0.0",
+        "width": 1177,
+        "height": 900,
+        "sha256": "74b61f85124bd6deffb627d0185ac2aabccc224307f868b8cd30491e133161a4",
+        "size": 60407,
+        "source": "R4N-WAV/ih1@bad885d (IH1 1.0.0 source): ih1_uitest with IH1_SNAPSHOT_DIR and IH1_NO_OPENGL=1 (software formation), v21_editor_grain_engine.png; all UI checks passed"
+      },
+      {
+        "name": "presets.jpg",
+        "title": "Preset browser",
+        "caption": "Preset categories with search, notes and save, rename and delete.",
+        "version": "1.0.0",
+        "width": 1600,
+        "height": 1000,
+        "sha256": "f71d2268f6a42fdb0dee2b3a13f43d898b70a640434cf7af9893d461113e504d",
+        "size": 65944,
+        "source": "same run: v6_presets_1600x1000.png"
+      },
+      {
+        "name": "fx-menu.jpg",
+        "title": "Choosing an effect",
+        "caption": "The effect menu, grouped by family, with a description of the highlighted effect.",
+        "version": "1.0.0",
+        "width": 1600,
+        "height": 1000,
+        "sha256": "d525442ea50eda05f4de5b73259fbbb57c54c3cc8d1b6e069fdb7e6dd66c37f7",
+        "size": 77919,
+        "source": "same run: v6_fx_menu_1600x1000.png"
+      }
+    ],
+    "r4n.kural": [
+      {
+        "name": "harmony.jpg",
+        "title": "Harmony",
+        "caption": "Your vocal and two harmony voices on the pitch screen, with the tuning and voice controls.",
+        "version": "1.0.0",
+        "width": 1600,
+        "height": 1018,
+        "sha256": "9b4d377b4ae0532326896c0a488630bae42f97f6abd44f0d18f0fddf927806bb",
+        "size": 194613,
+        "source": "R4N-WAV/Kural@e7e20c2 (Kural 1.0.0 source): KuralSnapshot (Tests/KuralSnapshot.cpp) 'out.png 2'"
+      },
+      {
+        "name": "effects.jpg",
+        "title": "Effects",
+        "caption": "The effects page: tone, dynamics, mutate, delay, reverb and stereo.",
+        "version": "1.0.0",
+        "width": 1600,
+        "height": 1018,
+        "sha256": "420305bd06657cd3ce4c5f1c1727650b1a9eb6c81f586a338033c60e3bf641ad",
+        "size": 190563,
+        "source": "same build: KuralSnapshot 'out.png 2 4.9 \"\" 1' (effects page)"
+      }
+    ],
+    "r4n.thudi": [
+      {
+        "name": "main.jpg",
+        "title": "Pads and voice screen",
+        "caption": "Sixteen synth pads and the voice screen at the default size.",
+        "version": "1.0.0",
+        "width": 677,
+        "height": 871,
+        "sha256": "79205c4025afc87a7ee864b995f393e1e9c14b4a70e9916738ce84ac9967e942",
+        "size": 75503,
+        "source": "same: thudi_gui_default_size.png"
+      },
+      {
+        "name": "kits.jpg",
+        "title": "Factory kits",
+        "caption": "Browsing the factory kits.",
+        "version": "1.0.0",
+        "width": 940,
+        "height": 1210,
+        "sha256": "70e2394bd9c22dad25ee4dedbcb7f2ed05d0ffbcdf63aa772f46de75bbca75cd",
+        "size": 107426,
+        "source": "same: thudi_gui_kits.png"
+      }
+    ],
+    "r4n.x": [
+      {
+        "name": "main.jpg",
+        "title": "Main page",
+        "caption": "The VANTA unit with the preset list, tube and main controls.",
+        "version": "1.0.0",
+        "width": 1600,
+        "height": 1000,
+        "sha256": "a58b545b42f6aedf9d4ad14d3d35e88e8ba18664921dff19b7f6840a43d26c23",
+        "size": 206873,
+        "source": "R4N-WAV/xbass@e7ded83 (X 1.0.0 source): Documentation/ui_0.5.2/after_main.jpg (UI of the 0.5.2 source that 1.0.0 numbers)"
+      },
+      {
+        "name": "advanced.jpg",
+        "title": "Advanced page",
+        "caption": "Advanced controls with the waveform display.",
+        "version": "1.0.0",
+        "width": 1600,
+        "height": 1000,
+        "sha256": "58640178702dda087e049a243849a68b0debd9c910c47178d8c9d9579f110ed4",
+        "size": 217940,
+        "source": "R4N-WAV/xbass@e7ded83: Documentation/ui_0.5.2/after_adv.jpg"
+      }
+    ]
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "about": "Publisher-reviewed facts the signed release manifests do not carry. Release facts apply only to the exact buildId named; a rebuild with another buildId inherits nothing. Every statement names its source. Merged into catalog.json by build_feed.py and embedded in the launcher for catalogs signed before this file existed.",
+  "products": {
+    "r4n.anbu": {
+      "releases": {
+        "r4n.anbu@1.0.0+497f1d2aaf20.fc87427e1c60": {
+          "notes": [
+            "First numbered release of Anbu.",
+            "Same files, byte for byte, as the build published as \"latest\" on 2026-10-26: if you installed that build there is nothing to update.",
+            "Windows VST3 (64-bit), plus VST3 and Audio Unit for macOS."
+          ],
+          "source": "R4N-WAV/anbu release v1.0.0 notes"
+        }
+      },
+      "delivery": null
+    },
+    "r4n.atelier": {
+      "releases": {
+        "r4n.atelier@1.0.0+7fd3cbb8ae45.66a292be51d9": {
+          "notes": [
+            "First numbered release of Atelier.",
+            "Same plug-in as 0.4: since v0.4 (ec77714) only the version number and the release tooling changed."
+          ],
+          "equivalentTo": ["0.4.0"],
+          "equivalenceBasis": "the source differs from v0.4 (ec77714) only in the version number and release tooling (git diff ec77714..7fd3cbb)",
+          "source": "R4N-WAV/Sonic-Lab history ec77714..7fd3cbb"
+        }
+      },
+      "history": [
+        { "version": "0.4.0", "date": "2026-10-31", "notes": ["The selected block in the centre, a picture for every block, sidechain key input."], "source": "R4N-WAV/Sonic-Lab ec77714" },
+        { "version": "0.3.0", "date": "2026-10-31", "notes": ["Maison look drawn from the logo.", "Calmer two-page installer."], "source": "R4N-WAV/Sonic-Lab 20ed393" },
+        { "version": "0.2.0", "date": "2026-10-31", "notes": ["Bridge node graph, block editors and Blueprint export."], "source": "R4N-WAV/Sonic-Lab 073335b" },
+        { "version": "0.1.0", "date": "2026-10-30", "notes": ["First build: VST3 plug-in, analysis and installer."], "source": "R4N-WAV/Sonic-Lab 4be2d80" }
+      ]
+    },
+    "r4n.cry": {
+      "releases": {
+        "r4n.cry@1.1.0+28f59474a041.6f18f2efdaef": {
+          "notes": [
+            "Shared synthesis: about 4 inverse FFTs per hop instead of about 270 in 1.0.0.",
+            "Callbacks over the deadline after a 1-cent PITCH move fell from 559 of 563 to 0 on the test machine.",
+            "Replaces 1.0.0 in place.",
+            "Published as a pre-release: FL Studio checks and listening are pending, and the p99 CPU target is not yet met."
+          ],
+          "source": "R4N-WAV/cry-vst docs/v1.1.0/REPORT.md and release v1.1.0 notes (28f5947)"
+        },
+        "r4n.cry@1.0.0+86d4217a630c.7cc2f2abb18c": {
+          "notes": [
+            "First release: PITCH (plus or minus 12 semitones), FORMANT (hold or follow) and IN/OUT on a rendered hardware panel.",
+            "SDK validator and host harness passed in the release build."
+          ],
+          "source": "R4N-WAV/cry-vst release 1.0.0 notes (86d4217)"
+        }
+      }
+    },
+    "r4n.ih1": {
+      "releases": {
+        "r4n.ih1@1.0.0+bad885debfbb.900f423861e3": {
+          "notes": [
+            "First numbered release of IH1.",
+            "Same plug-in as 0.6.0: since then only the version number, the installer title and the release tooling changed."
+          ],
+          "equivalentTo": ["0.6.0"],
+          "equivalenceBasis": "every 0.6.0-labelled commit (29c14ce..97decae) changes only docs and the UI test; 1.0.0 (bad885d) changes only the version, installer title and release tooling",
+          "source": "R4N-WAV/ih1 history 29c14ce..bad885d"
+        }
+      },
+      "history": [
+        { "version": "0.6.0", "date": "2026-11-23", "notes": ["Preset bank audit: 245 presets, with fixes.", "Menus and preset browser laid out without overlapping text."], "source": "R4N-WAV/ih1 29c14ce, 6bc2a6c" },
+        { "version": "0.5.0", "date": "2026-11-22", "notes": ["Round 5 changes, with combination macros covered by the feedback audit."], "source": "R4N-WAV/ih1 4d4be2c" },
+        { "version": "0.4.0", "date": "2026-11-21", "notes": ["Faster formation view.", "Searchable preset metadata and stage analysis tooltips.", "Dark branded installer."], "source": "R4N-WAV/ih1 7df6365" },
+        { "version": "0.3.0", "date": "2026-11-21", "notes": ["Branded setup wizard and ZIP packaging."], "source": "R4N-WAV/ih1 b36f84d" },
+        { "version": "0.2.1", "date": "2026-11-20", "notes": ["Visible build ID.", "The installer replaces the old bundle and warns about stray copies."], "source": "R4N-WAV/ih1 46ac682" }
+      ]
+    },
+    "r4n.isai": {
+      "releases": {
+        "r4n.isai@1.0.0+2043922e0379.aae817647267": {
+          "notes": [
+            "Up to 16 voices, modulation matrix, filter modes, arpeggiator and 224 factory sounds."
+          ],
+          "source": "R4N-WAV/R4N-LAUNCHER catalog description and the Isai distribution release notes"
+        }
+      },
+      "delivery": "A distribution copy, byte for byte identical to release v1.0.0 of R4N-WAV/Isai, whose source is private."
+    },
+    "r4n.kural": {
+      "releases": {
+        "r4n.kural@1.0.0+e7e20c2baf4e.0c78bfd9fc4b": {
+          "notes": [
+            "First numbered release of Kural.",
+            "Follows your vocal and sings up to four harmony voices in the key you choose."
+          ],
+          "source": "R4N-WAV/Kural release v1.0.0 and catalog description"
+        }
+      },
+      "history": [
+        { "version": "0.2.0", "date": "2026-11-01", "notes": ["First harmony voices, harmony panel and voice lines on the pitch screen."], "source": "R4N-WAV/Kural f843577" }
+      ]
+    },
+    "r4n.neethi": {
+      "releases": {
+        "r4n.neethi@1.0.0+40adbedda9f4.3bb7e6fa31aa": {
+          "notes": [
+            "Pulls a mix's tonal balance toward the tilt of white, pink or brown noise."
+          ],
+          "source": "R4N-WAV/R4N-LAUNCHER catalog description and the Neethi distribution release notes"
+        }
+      },
+      "delivery": "A distribution copy, byte for byte identical to release v1.0.0 of R4N-WAV/Neethi, whose source is private."
+    },
+    "r4n.thudi": {
+      "releases": {
+        "r4n.thudi@1.0.0+b80ff41da30e.9578f76be535": {
+          "notes": [
+            "First numbered release of Thudi.",
+            "Same files, byte for byte, as the build published as \"latest\" on 2026-10-30: if you installed that build there is nothing to update."
+          ],
+          "source": "R4N-WAV/thudi release v1.0.0 notes"
+        }
+      }
+    },
+    "r4n.x": {
+      "releases": {
+        "r4n.x@1.0.0+e7ded83067e2.7a417583ec9b": {
+          "notes": [
+            "First numbered release of X, built from the 0.5.2 candidate source.",
+            "The 3D VANTA unit as the plug-in interface, detail pages and a re-levelled preset library (from 0.3.1 to 0.5.2)."
+          ],
+          "source": "R4N-WAV/xbass a454f9e..e7ded83 and release v1.0.0"
+        }
+      },
+      "history": [
+        { "version": "0.5.2", "channel": "beta", "date": "2026-12-05", "notes": ["Release candidate: before/after pack and golden baseline."], "source": "R4N-WAV/xbass a454f9e" },
+        { "version": "0.5.1", "date": "2026-12-04", "notes": ["114 parameters with legacy state migration.", "Detail pages with sheets, About page.", "Re-levelled preset library."], "source": "R4N-WAV/xbass 49e4247" },
+        { "version": "0.5.0", "channel": "beta", "date": "2026-12-04", "notes": ["RELEASE knob per engine.", "Host tail derived from the patch."], "source": "R4N-WAV/xbass 6610b0a" },
+        { "version": "0.4.0", "date": "2026-12-04", "notes": ["Adaptive detail pages and a 100-preset library."], "source": "R4N-WAV/xbass b41a65b" },
+        { "version": "0.3.1", "date": "2026-12-04", "notes": ["The 3D unit as the plug-in interface."], "source": "R4N-WAV/xbass bd0bbfa" },
+        { "version": "0.3.0", "date": "2026-12-03", "notes": ["VANTA engine documentation and screenshots."], "source": "R4N-WAV/xbass 4ac1515" }
+      ]
+    }
+  }
+}

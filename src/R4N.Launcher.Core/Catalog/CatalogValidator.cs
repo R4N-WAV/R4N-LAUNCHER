@@ -72,10 +72,47 @@ public static partial class CatalogValidator
             }
             if (p.Releases.Count > MaxReleases) p.Releases = p.Releases.Take(MaxReleases).ToList();
             p.Releases.Sort((a, b) => b.SemVer.CompareTo(a.SemVer));
+            BoundProductExtras(p, problems);
             if (p.Releases.Count == 0) { problems.Add($"{p.ProductId}: no valid release"); feed.Products.Remove(p); }
         }
         return problems;
     }
+
+    internal const int MaxNotes = 12, MaxNoteLength = 300, MaxHistory = 60, MaxScreenshots = 12;
+
+    /// <summary>1.1.0 fields (all optional): bounded and checked like everything else, dropped rather than trusted
+    /// when malformed. Declared equivalence must name an older valid version, so it can never make a newer build
+    /// look current or an older one look like an update.</summary>
+    internal static void BoundProductExtras(CatalogProduct p, List<string> problems)
+    {
+        foreach (var r in p.Releases)
+        {
+            r.Notes = CleanNotes(r.Notes);
+            if (r.EquivalentTo is { } eq)
+            {
+                var ok = eq.Count <= 8 && eq.All(v => SemVersion.TryParse(v, out var x) && x < r.SemVer);
+                if (!ok) { problems.Add($"{p.ProductId} {r.Version}: equivalence ignored"); r.EquivalentTo = null; r.EquivalenceBasis = null; }
+                else if (eq.Count == 0) r.EquivalentTo = null;
+            }
+            if (r.EquivalenceBasis is { Length: > 400 }) r.EquivalenceBasis = r.EquivalenceBasis[..400];
+        }
+        if (p.History is { } h)
+        {
+            var published = p.Releases.Select(r => r.SemVer).ToHashSet();
+            p.History = h.Where(x => SemVersion.TryParse(x.Version, out var v) && !published.Contains(v) && x.Channel is "stable" or "beta" && x.Source.Length <= 200)
+                         .Take(MaxHistory).ToList();
+            foreach (var x in p.History) x.Notes = CleanNotes(x.Notes) ?? [];
+            p.History.Sort((a, b) => SemVersion.Parse(b.Version).CompareTo(SemVersion.Parse(a.Version)));
+        }
+        if (p.Delivery is { Length: > 400 }) p.Delivery = p.Delivery[..400];
+        if (p.Screenshots is { } sc)
+            p.Screenshots = sc.Where(x => IsAllowedUrl(x.Url, false) && IsSha(x.Sha256) && x.Size is > 0 and <= MaxArtwork && x.Title.Length <= 80 && (x.Caption?.Length ?? 0) <= 300)
+                              .Take(MaxScreenshots).ToList();
+    }
+
+    private static List<string>? CleanNotes(List<string>? notes) =>
+        notes?.Select(n => n.Trim()).Where(n => n.Length > 0 && !n.Any(char.IsControl))
+              .Select(n => n.Length > MaxNoteLength ? n[..MaxNoteLength] : n).Take(MaxNotes).ToList();
 
     private static string? CheckProduct(CatalogProduct p)
     {

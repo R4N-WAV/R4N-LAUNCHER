@@ -193,6 +193,7 @@ public sealed class CatalogService
         if (!check.Valid) throw new InvalidDataException("catalog signature rejected: " + check.Reason);
         var feed = JsonSerializer.Deserialize<CatalogFeed>(payload, CatalogFeed.Json) ?? throw new InvalidDataException("empty feed");
         var problems = CatalogValidator.Sanitize(feed);
+        ReviewedFacts.Embedded.Apply(feed);
         return (feed, problems);
     }
 
