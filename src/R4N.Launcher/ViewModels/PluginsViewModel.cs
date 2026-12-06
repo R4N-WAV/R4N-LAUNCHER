@@ -361,7 +361,7 @@ public sealed class PluginsViewModel : ObservableObject
         {
             var installed = Products.Where(p => p.IsInstalled).OrderBy(p => p.Name).Select(p => p.Product).ToList();
             var report = await Fleet().ScanAsync(installed, new Progress<(int Done, int Total, string Name)>(x =>
-                RepairText = x.Done < x.Total ? $"Checking {x.Name} ({x.Done + 1} of {x.Total})… Nothing is changed while checking." : "Check finished."), CancellationToken.None);
+                { if (x.Done < x.Total) RepairText = $"Checking {x.Name} ({x.Done + 1} of {x.Total})… Nothing is changed while checking."; }), CancellationToken.None);
             _scan = report;
             foreach (var i in report.Items)
             {
@@ -387,7 +387,7 @@ public sealed class PluginsViewModel : ObservableObject
         try
         {
             var outcomes = await Fleet().RepairAsync(scan, new Progress<(int Done, int Total, string Name)>(x =>
-                RepairText = x.Done < x.Total ? $"Repairing {x.Name} ({x.Done + 1} of {x.Total})…" : "Repair finished."), CancellationToken.None);
+                { if (x.Done < x.Total) RepairText = $"Repairing {x.Name} ({x.Done + 1} of {x.Total})…"; }), CancellationToken.None);
             RepairLines.Clear();
             foreach (var o in outcomes) RepairLines.Add(o.Message);
             var failed = outcomes.Count(o => !o.Success);

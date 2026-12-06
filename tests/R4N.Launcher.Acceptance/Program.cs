@@ -230,7 +230,17 @@ if (only is null || only.Count > 1)
             scan2.Damaged.Count == 1 && scan2.Damaged[0].Product == victimProduct && repairs == 1 && out2.All(o => o.Success) && othersUntouched && healed,
             $"{scan2.Summary} Repairs run: {repairs}. Other plug-ins unchanged: {othersUntouched}. Same build after repair: {healed}");
 
-        foreach (var p in trio) await Run(p, OpKind.Uninstall, null);
+        if (Environment.GetEnvironmentVariable("R4N_ACCEPTANCE_LEAVE_FLEET") == "1")
+        {
+            // for the UI evidence that follows: a mixed fleet (one damaged), and Cry's beta installed
+            var d0 = detector.Detect(trio[0]);
+            var f0 = d0.Build!.Files.OrderBy(f => f.Size).First();
+            File.WriteAllText(FileVerifier.ToLocal(d0.Vst3Dir!, f0.Path), "damaged for the UI evidence run");
+            if (feed.Products.FirstOrDefault(p => p.ProductId == "r4n.cry") is { } cry && cry.Releases.FirstOrDefault(r => r.IsBeta) is { } beta)
+                await Run(cry, OpKind.Install, beta);
+            Console.WriteLine($"left installed for the UI run: {string.Join(", ", trio.Select(p => p.DisplayName))} ({trio[0].DisplayName} damaged), Cry beta");
+        }
+        else foreach (var p in trio) await Run(p, OpKind.Uninstall, null);
     }
 }
 

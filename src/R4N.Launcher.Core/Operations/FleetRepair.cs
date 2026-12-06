@@ -47,7 +47,6 @@ public sealed class FleetRepair(
             var v = Classify(r);
             if (v != ScanVerdict.NotInstalled) items.Add(new ScanItem(installed[i], v, r.Message));
         }
-        progress?.Report((installed.Count, installed.Count, ""));
         return new ScanReport(items);
     }
 
@@ -71,7 +70,6 @@ public sealed class FleetRepair(
             var r = await repair(p, ct).ConfigureAwait(false);
             outcomes.Add(new RepairOutcome(p, r.Success, $"{p.DisplayName}: {r.Message}"));
         }
-        progress?.Report((damaged.Count, damaged.Count, ""));
         return outcomes;
     }
 }

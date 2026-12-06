@@ -70,14 +70,14 @@ function Save-Window($p, [string] $file) {
   $p.Refresh()
   $h = $p.MainWindowHandle
   [W]::SetForegroundWindow($h) | Out-Null
-  Start-Sleep -Milliseconds 600
+  Start-Sleep -Milliseconds 900
   $r = New-Object W+RECT
   [W]::GetWindowRect($h, [ref] $r) | Out-Null
   $bmp = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
   $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $hdc = $g.GetHdc()
-  [W]::PrintWindow($h, $hdc, 2) | Out-Null   # PW_RENDERFULLCONTENT: works for WPF and off-screen parts
-  $g.ReleaseHdc($hdc); $g.Dispose()
+  # the pixels on screen (PrintWindow can return regions WPF has not repainted since a resize)
+  $g.CopyFromScreen($r.L, $r.T, 0, 0, $bmp.Size)
+  $g.Dispose()
   $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
 }
 
@@ -226,7 +226,7 @@ if ($open) {
 Start-Sleep -Seconds 3
 Save-Window $fp (Join-Path $Out 'grid-narrow.png')
 [W]::MoveWindow($fp.MainWindowHandle, 40, 40, 1180, 900, $true) | Out-Null
-Start-Sleep -Milliseconds 600
+Start-Sleep -Seconds 2
 
 # Settings (modal) and Repair: the scan is read-only; nothing is repaired here
 $settings = Find-Element $fp 'Settings'
@@ -287,17 +287,26 @@ if ($tab) {
 Stop-Launcher $fp
 $result.checks = $checks
 
-# the same transitions with reduced motion (settings.json, as the Settings modal writes it)
+# the same transitions with each motion setting (settings.json, as the Settings modal writes it)
 $sf = "$env:LOCALAPPDATA\R4N\Launcher\settings.json"
 if (Test-Path $sf) {
+  foreach ($mode in @('full', 'reduced')) {
+    $js = Get-Content $sf -Raw | ConvertFrom-Json
+    $js | Add-Member -NotePropertyName motion -NotePropertyValue $mode -Force
+    $js | ConvertTo-Json -Depth 5 | Set-Content $sf -Encoding UTF8
+    $rm = Start-Launcher (Join-Path $Out "m-$mode.json")
+    Start-Sleep -Seconds 4
+    for ($k = 0; $k -lt 3; $k++) {
+      $open = Find-Element $rm.Process 'Open Cry' 20
+      if ($open) { Invoke-Element $open | Out-Null; Start-Sleep -Milliseconds 900; $back = Find-Element $rm.Process 'Back to all plug-ins' 20; if ($back) { Invoke-Element $back | Out-Null; Start-Sleep -Milliseconds 900 } }
+    }
+    # Back while the page is still entering (interrupts the running transition)
+    $open = Find-Element $rm.Process 'Open Cry' 20
+    if ($open) { Invoke-Element $open | Out-Null; Start-Sleep -Milliseconds 40; $back = Find-Element $rm.Process 'Back to all plug-ins' 20; if ($back) { Invoke-Element $back | Out-Null }; Start-Sleep -Seconds 1
+      $checks["backDuringEntry_$mode"] = (Focused-Name) }
+    Stop-Launcher $rm.Process
+  }
   $js = Get-Content $sf -Raw | ConvertFrom-Json
-  $js | Add-Member -NotePropertyName motion -NotePropertyValue 'reduced' -Force
-  $js | ConvertTo-Json -Depth 5 | Set-Content $sf -Encoding UTF8
-  $rm = Start-Launcher (Join-Path $Out 'm-reduced.json')
-  Start-Sleep -Seconds 4
-  $open = Find-Element $rm.Process 'Open Cry'
-  if ($open) { Invoke-Element $open | Out-Null; Start-Sleep -Seconds 1; $back = Find-Element $rm.Process 'Back to all plug-ins'; if ($back) { Invoke-Element $back | Out-Null; Start-Sleep -Seconds 1 } }
-  Stop-Launcher $rm.Process
   $js.motion = 'system'
   $js | ConvertTo-Json -Depth 5 | Set-Content $sf -Encoding UTF8
 }
