@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using R4N.Launcher.Core.Catalog;
 
 namespace R4N.Launcher.Core.Util;
@@ -12,6 +13,11 @@ public sealed class Settings
     public string LastTab { get; set; } = "plugins";
     public double? WindowWidth { get; set; }
     public double? WindowHeight { get; set; }
+    /// <summary>"system" (follow Windows' animation setting), "reduced" or "full".</summary>
+    public string Motion { get; set; } = "system";
+
+    /// <summary>Fields this version does not know (written by a newer launcher) are kept on save, not dropped.</summary>
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 
     public static Settings Load(string file)
     {
