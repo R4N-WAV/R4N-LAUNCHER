@@ -38,7 +38,8 @@
                 <TextBlock Text="{Binding Count}" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
             </DockPanel>
             <Grid>
-                <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}" AutomationProperties.Name="Prompts">
+                <ListBox x:Name="PromptList" Style="{StaticResource Rows}" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}" AutomationProperties.Name="Prompts"
+                         PreviewMouseLeftButtonUp="OnRowClick" PreviewKeyDown="OnRowKey">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid Margin="12,10,8,10" AutomationProperties.Name="{Binding Title}">

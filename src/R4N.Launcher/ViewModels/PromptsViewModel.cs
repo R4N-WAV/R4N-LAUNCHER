@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows.Input;
 using System.Windows.Threading;
 using R4N.Launcher.Core.Prompts;
+using R4N.Launcher.Core.Util;
 using R4N.Launcher.Services;
 
 namespace R4N.Launcher.ViewModels;
@@ -49,17 +50,28 @@ public sealed class PromptsViewModel : ObservableObject
         Reload();
     }
 
+    /// <summary>Reconciles the list with the store in place (never Clear): the open prompt's row keeps its object,
+    /// so the list's two-way selection never pushes a null into the editor. Selection changes made here are
+    /// bookkeeping only and never open or close the editor.</summary>
     public void Reload()
     {
         var list = _store.List(_search);
-        var keep = _selected?.Id;
-        Items.Clear();
-        foreach (var s in list) Items.Add(new PromptItem(this, s));
+        var keep = _editing ?? _selected?.Id;
         _suppressSelection = true;
-        Selected = Items.FirstOrDefault(i => i.Id == keep);
-        _suppressSelection = false;
-        Raise(nameof(Count)); Raise(nameof(EmptyText)); Raise(nameof(IsEmpty));
+        try
+        {
+            ListReconciler.Reconcile(Items, list, i => i.Id, s => s.Id, s => new PromptItem(this, s), (i, s) => i.Update(s));
+            var sel = Items.FirstOrDefault(i => i.Id == keep);
+            if (_selected != sel) { _selected = sel; Raise(nameof(Selected)); }
+        }
+        finally { _suppressSelection = false; }
+        HiddenByFilter = _editing is { } e && Items.All(i => i.Id != e);
+        Raise(nameof(Count)); Raise(nameof(EmptyText)); Raise(nameof(IsEmpty)); Raise(nameof(EditorPinned));
     }
+
+    private bool _hiddenByFilter;
+    /// <summary>The open prompt does not match the search: it stays open, and the editor says why it is not in the list.</summary>
+    public bool HiddenByFilter { get => _hiddenByFilter; private set { if (Set(ref _hiddenByFilter, value)) Raise(nameof(DirtyText)); } }
 
     public string Count => _store.Count() switch { 0 => "No prompts", 1 => "1 prompt", var n => $"{n} prompts" };
     public bool IsEmpty => Items.Count == 0;
@@ -79,6 +91,13 @@ public sealed class PromptsViewModel : ObservableObject
         set
         {
             if (_selected == value) return;
+            if (!_suppressSelection && (value is null || value.Id == _editing))
+            {
+                // the list dropped or restored its highlight (filter, removal): bookkeeping, the open prompt stays open
+                _selected = value;
+                Raise();
+                return;
+            }
             if (!_suppressSelection && !ConfirmLeave())
             {
                 // stay on the unsaved prompt; the list is told after its own selection change has finished
@@ -87,9 +106,25 @@ public sealed class PromptsViewModel : ObservableObject
             }
             _selected = value;
             Raise();
-            if (!_suppressSelection) Open(value?.Id);
+            // a null from the list (item removed, filter) never closes the open prompt; only an explicit choice opens one
+            if (!_suppressSelection) Open(value!.Id);
         }
     }
+
+    /// <summary>Click, Enter or double-click on a row: opens that prompt, also when its row is already selected
+    /// (1.0.1 ignored a click on the selected row, so a saved prompt could not be reopened).</summary>
+    public void Activate(PromptItem? item)
+    {
+        if (item is null) return;
+        if (item.Id == _editing && HasEditor) return;
+        if (!ConfirmLeave()) return;
+        _suppressSelection = true;
+        try { if (_selected != item) { _selected = item; Raise(nameof(Selected)); } }
+        finally { _suppressSelection = false; }
+        Open(item.Id);
+    }
+
+    public ICommand ActivateCommand => new RelayCommand(o => Activate(o as PromptItem));
 
     private void Open(Guid? id)
     {
@@ -97,6 +132,7 @@ public sealed class PromptsViewModel : ObservableObject
         _editing = p?.Id;
         _savedTitle = _title = p?.Title ?? "";
         _savedBody = _body = p?.Body ?? "";   // the full body is loaded only for the editor
+        HiddenByFilter = _editing is { } e && Items.All(i => i.Id != e);
         Raise(nameof(EditTitle)); Raise(nameof(EditBody)); Raise(nameof(IsDirty)); Raise(nameof(HasEditor)); Raise(nameof(EditorPinned)); Raise(nameof(DirtyText));
     }
 
@@ -104,7 +140,7 @@ public sealed class PromptsViewModel : ObservableObject
     public string EditTitle { get => _title; set { if (Set(ref _title, value)) { Raise(nameof(IsDirty)); Raise(nameof(DirtyText)); } } }
     public string EditBody { get => _body; set { if (Set(ref _body, value)) { Raise(nameof(IsDirty)); Raise(nameof(DirtyText)); } } }
     public bool IsDirty => _editing is not null && (_title != _savedTitle || _body != _savedBody);
-    public string DirtyText => IsDirty ? "Unsaved changes" : _editing is null ? "" : "Saved";
+    public string DirtyText => IsDirty ? "Unsaved changes" : _editing is null ? "" : HiddenByFilter ? "Saved; hidden by the search filter" : "Saved";
     public bool EditorPinned => _selected?.Pinned ?? false;
     public string Notice { get => _notice; private set => Set(ref _notice, value); }
 

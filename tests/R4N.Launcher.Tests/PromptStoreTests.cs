@@ -181,3 +181,46 @@ public class PromptStoreTests : IDisposable
 
     public void Dispose() => _tmp.Dispose();
 }
+
+public class ListReconcilerTests
+{
+    private sealed class Row(int id, string text) { public int Id = id; public string Text = text; }
+
+    private static void Run(List<Row> rows, params (int, string)[] src) =>
+        R4N.Launcher.Core.Util.ListReconciler.Reconcile(rows, src, r => r.Id, s => s.Item1, s => new Row(s.Item1, s.Item2), (r, s) => r.Text = s.Item2);
+
+    [Fact]
+    public void Surviving_rows_keep_their_object_so_selection_survives_a_save()
+    {
+        var rows = new List<Row> { new(1, "a"), new(2, "b"), new(3, "c") };
+        var selected = rows[1];
+        Run(rows, (2, "b edited"), (1, "a"), (3, "c"));      // saving moves the edited prompt to the top
+        Assert.Same(selected, rows[0]);
+        Assert.Equal("b edited", rows[0].Text);
+        Assert.Equal([2, 1, 3], rows.Select(r => r.Id));
+    }
+
+    [Fact]
+    public void Removes_and_inserts_in_order()
+    {
+        var rows = new List<Row> { new(1, "a"), new(2, "b") };
+        Run(rows, (3, "c"), (1, "a"));
+        Assert.Equal([3, 1], rows.Select(r => r.Id));
+        Run(rows);
+        Assert.Empty(rows);
+    }
+}
+
+public class ListReconcilerObservableTests
+{
+    [Fact]
+    public void Observable_moves_never_remove_the_selected_row()
+    {
+        var oc = new System.Collections.ObjectModel.ObservableCollection<string> { "a", "b", "c" };
+        var removed = new List<object?>();
+        oc.CollectionChanged += (_, e) => { if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove) removed.AddRange(e.OldItems!.Cast<object?>()); };
+        R4N.Launcher.Core.Util.ListReconciler.Reconcile(oc, ["c", "a", "b"], x => x, x => x, x => x, (_, _) => { });
+        Assert.Equal(["c", "a", "b"], oc);
+        Assert.Empty(removed);
+    }
+}
