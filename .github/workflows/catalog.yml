@@ -1,0 +1,90 @@
+name: catalog
+
+# Builds the signed R4N catalog the launcher reads:
+#   https://github.com/R4N-WAV/R4N-LAUNCHER/releases/download/catalog/catalog.json
+# Every hour, by hand (Actions > catalog > Run workflow), and when catalog/ or mirror/ change.
+# A plugin release appears in the launcher at the next run; run this workflow to show it at once.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Publish a new catalog sequence even if nothing changed"
+        type: boolean
+        default: false
+  push:
+    branches: ["**"]
+    paths: ["catalog/**", "mirror/**", ".github/workflows/catalog.yml"]
+
+permissions:
+  contents: write   # distribution copies and the catalog release
+  id-token: write   # keyless Sigstore signing: a certificate for this workflow, nothing stored
+
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tools
+        run: python -m pip install --quiet "sigstore==4.6.0"
+
+      - name: Distribution copies of private-source releases
+        env:
+          R4N_SOURCE_TOKEN: ${{ secrets.R4N_SOURCE_TOKEN }}
+        run: python catalog/mirror.py
+
+      - name: Previous catalog (only used if its signature verifies)
+        run: |
+          mkdir -p prev out
+          if gh release download catalog --pattern catalog.json --dir prev 2>/dev/null; then
+            python catalog/envelope.py verify prev/catalog.json || rm -f prev/catalog.json
+          fi
+          ls -la prev
+
+      - name: Build the feed
+        run: |
+          python catalog/build_feed.py \
+            --previous prev/catalog.json \
+            --out out/feed.json \
+            --art-base "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}" \
+            ${{ inputs.force && '--force' || '' }}
+
+      - name: Sign (Sigstore, keyless) and verify as the launcher will
+        if: hashFiles('out/feed.unchanged') == ''
+        run: |
+          python -m sigstore sign --bundle out/feed.sigstore.json out/feed.json
+          python catalog/envelope.py wrap out/feed.json out/feed.sigstore.json out/catalog.json
+          python catalog/envelope.py verify out/catalog.json
+
+      - name: Publish
+        if: hashFiles('out/feed.unchanged') == ''
+        run: |
+          if ! gh release view catalog >/dev/null 2>&1; then
+            gh release create catalog --prerelease --latest=false --target "${{ github.sha }}" --title "R4N catalog" \
+              --notes "The signed product catalog read by the R4N Launcher (catalog.json). Rebuilt every hour by the catalog workflow; not a download for people."
+          fi
+          gh release upload catalog out/catalog.json --clobber
+          echo "published catalog.json"
+
+      - name: Keep the feed for inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 14

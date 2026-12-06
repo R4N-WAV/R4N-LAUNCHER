@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "publisher": {
+    "name": "R4N",
+    "githubOwner": "R4N-WAV",
+    "discoveryTopic": "r4n-plugin",
+    "productIdPrefix": "r4n."
+  },
+  "distributionRepo": "R4N-WAV/R4N-LAUNCHER",
+  "products": [
+    { "productId": "r4n.x",       "displayName": "X",       "repo": "R4N-WAV/xbass",     "artwork": "catalog/art/r4n.x.jpg" },
+    { "productId": "r4n.cry",     "displayName": "Cry",     "repo": "R4N-WAV/cry-vst",   "artwork": "catalog/art/r4n.cry.jpg" },
+    { "productId": "r4n.ih1",     "displayName": "IH1",     "repo": "R4N-WAV/ih1",       "artwork": "catalog/art/r4n.ih1.jpg" },
+    { "productId": "r4n.isai",    "displayName": "Isai",    "repo": "R4N-WAV/Isai",      "artwork": "catalog/art/r4n.isai.jpg",   "private": true },
+    { "productId": "r4n.neethi",  "displayName": "Neethi",  "repo": "R4N-WAV/Neethi",    "artwork": "catalog/art/r4n.neethi.jpg", "private": true },
+    { "productId": "r4n.anbu",    "displayName": "Anbu",    "repo": "R4N-WAV/anbu",      "artwork": "catalog/art/r4n.anbu.jpg" },
+    { "productId": "r4n.kural",   "displayName": "Kural",   "repo": "R4N-WAV/Kural",     "artwork": "catalog/art/r4n.kural.jpg" },
+    { "productId": "r4n.thudi",   "displayName": "Thudi",   "repo": "R4N-WAV/thudi",     "artwork": "catalog/art/r4n.thudi.jpg" },
+    { "productId": "r4n.atelier", "displayName": "Atelier", "repo": "R4N-WAV/Sonic-Lab" }
+  ]
+}

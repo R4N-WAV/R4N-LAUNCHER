@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "productId": "r4n.neethi",
+  "displayName": "Neethi",
+  "description": "Spectral balance: gently pulls the tonal balance of a mix toward the tilt of white, pink or brown noise, as much or as little as you like.",
+  "category": "Effect",
+  "version": "1.0.0",
+  "buildId": "r4n.neethi@1.0.0+40adbedda9f4.3bb7e6fa31aa",
+  "channel": "stable",
+  "platform": "win-x64",
+  "sourceRepo": "R4N-WAV/Neethi",
+  "sourceCommit": "40adbedda9f4e51a2f71234ece743b5d9995e646",
+  "minLauncherVersion": "1.0.0",
+  "minWindowsBuild": 17763,
+  "method": "installer",
+  "installer": {
+    "name": "Neethi-1.0.0-Windows-x64-Setup.exe",
+    "sha256": "3bb7e6fa31aab2990ab56ba7ac187ccc104312f4d2db22bcfd0bedeaaa21d5f0",
+    "size": 4786727,
+    "family": "inno",
+    "uninstallKey": "{6E3B2C41-9A7D-4E0F-B1C8-4E45E7A1D0F3}_is1",
+    "scope": "machine"
+  },
+  "bundle": {
+    "name": "Neethi.vst3",
+    "root": "vst3"
+  },
+  "files": [
+    {
+      "root": "vst3",
+      "path": "Neethi.vst3/Contents/Resources/moduleinfo.json",
+      "sha256": "f70f7c95b04184ecc8f505e47809bf0e7b16d9938d31b021d7af45968b9bc416",
+      "size": 1400
+    },
+    {
+      "root": "vst3",
+      "path": "Neethi.vst3/Contents/x86_64-win/Neethi.vst3",
+      "sha256": "b913975abcee75454267e4cf5c867ca858010b281cde94c172f74e99f64b6219",
+      "size": 7577088
+    }
+  ],
+  "portable": {
+    "name": "Neethi-1.0.0-VST3-Windows-x64.zip",
+    "sha256": "2b74937a83570c92f8f5b6da19246bde8ab8081091665fe9e2c103104c8c8fdf",
+    "size": 3380552
+  }
+}

@@ -1,0 +1,108 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using R4N.Launcher.Core.Versioning;
+
+namespace R4N.Launcher.Core.Catalog;
+
+/// <summary>The signed catalog feed (catalog/build_feed.py). Everything in it is display data or data that is
+/// checked before use: commands, elevation flags and absolute paths never come from here.</summary>
+public sealed class CatalogFeed
+{
+    public int Schema { get; set; }
+    public string Publisher { get; set; } = "";
+    public long Sequence { get; set; }
+    public DateTimeOffset GeneratedUtc { get; set; }
+    public DateTimeOffset ExpiresUtc { get; set; }
+    public List<CatalogProduct> Products { get; set; } = [];
+    public List<string> Problems { get; set; } = [];
+
+    public static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = false,
+        ReadCommentHandling = JsonCommentHandling.Disallow,
+        MaxDepth = 32,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        WriteIndented = false,
+    };
+}
+
+public sealed class CatalogProduct
+{
+    public string ProductId { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string Category { get; set; } = "";
+    public string SourceRepo { get; set; } = "";
+    public RemoteFile? Artwork { get; set; }
+    public List<CatalogRelease> Releases { get; set; } = [];
+}
+
+public sealed class CatalogRelease
+{
+    public string Version { get; set; } = "";
+    public string Channel { get; set; } = "stable";
+    public string BuildId { get; set; } = "";
+    public string SourceCommit { get; set; } = "";
+    public DateTimeOffset? PublishedUtc { get; set; }
+    public string ReleaseUrl { get; set; } = "";
+    public string Tag { get; set; } = "";
+    public string ReleaseNotes { get; set; } = "";
+    public string MinLauncherVersion { get; set; } = "1.0.0";
+    public int MinWindowsBuild { get; set; }
+    public InstallerFile Installer { get; set; } = new();
+    public BundleInfo Bundle { get; set; } = new();
+    public List<ManagedFile> Files { get; set; } = [];
+    public string ManifestSha256 { get; set; } = "";
+    public RemoteFile? Portable { get; set; }
+    public RemoteFile? Artwork { get; set; }
+    public List<PreviewFile>? Previews { get; set; }
+
+    [JsonIgnore] public SemVersion SemVer => SemVersion.Parse(Version);
+    [JsonIgnore] public bool IsBeta => Channel == "beta" || SemVer.IsPrerelease;
+}
+
+public class RemoteFile
+{
+    public string Name { get; set; } = "";
+    public string Url { get; set; } = "";
+    public string Sha256 { get; set; } = "";
+    public long Size { get; set; }
+}
+
+public sealed class InstallerFile : RemoteFile
+{
+    /// <summary>inno | nsis | xsetup: selects one of the launcher's fixed, tested installer adapters.</summary>
+    public string Family { get; set; } = "";
+    /// <summary>Name of the product's key under ...\CurrentVersion\Uninstall (identity, not a command).</summary>
+    public string UninstallKey { get; set; } = "";
+    public string Scope { get; set; } = "machine";
+}
+
+public sealed class PreviewFile : RemoteFile
+{
+    public string Title { get; set; } = "";
+}
+
+public sealed class BundleInfo
+{
+    public string Name { get; set; } = "";
+    public string Root { get; set; } = "vst3";
+}
+
+public sealed class ManagedFile
+{
+    public string Root { get; set; } = "vst3";
+    /// <summary>Relative path with forward slashes, starting with the bundle folder name.</summary>
+    public string Path { get; set; } = "";
+    public string Sha256 { get; set; } = "";
+    public long Size { get; set; }
+}
+
+/// <summary>catalog.json as published: the feed bytes plus the Sigstore bundle that signs them.</summary>
+public sealed class CatalogEnvelope
+{
+    public int Schema { get; set; }
+    public string Payload { get; set; } = "";
+    public JsonElement SigstoreBundle { get; set; }
+}

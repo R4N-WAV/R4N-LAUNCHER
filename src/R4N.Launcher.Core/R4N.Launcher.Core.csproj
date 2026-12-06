@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Everything except the window: catalog, signature checks, detection, install operations, prompts.
+       Windows APIs (registry, elevation, Restart Manager) sit behind interfaces so the logic is tested on any OS. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>R4N.Launcher.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.15" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Trust\sigstore-trusted-root.json" LogicalName="sigstore-trusted-root.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="R4N.Launcher.Tests" />
+  </ItemGroup>
+</Project>
