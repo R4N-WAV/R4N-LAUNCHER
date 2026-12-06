@@ -1,0 +1,76 @@
+using System.Text.Json;
+using R4N.Launcher.Core.Catalog;
+using R4N.Launcher.Core.Install;
+using R4N.Launcher.Core.Platform;
+using R4N.Launcher.Core.Versioning;
+
+namespace R4N.Launcher.Tests;
+
+/// <summary>Runs in the catalog workflow against the feed it has just generated (R4N_GENERATED_FEED), before
+/// anything is signed: every product, every published build installed, a legacy build, nothing installed,
+/// with beta off and on. Locally (no variable) it checks the committed real catalogs instead.</summary>
+public class GeneratedFeedTests
+{
+    public static TheoryData<string> Feeds()
+    {
+        var d = new TheoryData<string>();
+        if (Environment.GetEnvironmentVariable("R4N_GENERATED_FEED") is { Length: > 0 } f) d.Add(f);
+        else
+        {
+            d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-1.json"));
+            d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-2.json"));
+        }
+        return d;
+    }
+
+    private static CatalogFeed Load(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        using var doc = JsonDocument.Parse(bytes);
+        if (doc.RootElement.TryGetProperty("payload", out var payload))   // an envelope: the feed is inside
+            bytes = Convert.FromBase64String(payload.GetString()!);
+        return JsonSerializer.Deserialize<CatalogFeed>(bytes, CatalogFeed.Json)!;
+    }
+
+    [Theory]
+    [MemberData(nameof(Feeds))]
+    public void Every_product_resolves_consistently(string path)
+    {
+        var feed = Load(path);
+        Assert.Empty(CatalogValidator.Sanitize(feed));
+        ReviewedFacts.Embedded.Apply(feed);
+        Assert.NotEmpty(feed.Products);
+        var launcher = SemVersion.Parse("1.1.0");
+        foreach (var p in feed.Products)
+        {
+            foreach (var r in p.Releases) Assert.StartsWith(ContentIdentity.Scheme + ":", r.ContentId);
+            foreach (var beta in new[] { false, true })
+            {
+                var none = ReleaseResolver.Resolve(p, Detection.None(p.ProductId), beta, launcher, 26100);
+                Assert.True(none.State is ResolutionState.Available or ResolutionState.Unavailable, $"{p.ProductId}: {none.State}");
+                Assert.True(none.Target is null || beta || !none.Target.IsBeta, $"{p.ProductId}: a beta offered with beta off");
+
+                foreach (var installed in p.Releases.Select(r => r.Version).Append("0.0.1"))
+                {
+                    var res = ReleaseResolver.Resolve(p, Installed(p, installed), beta, launcher, 26100);
+                    var v = SemVersion.Parse(installed);
+                    Assert.True(res.Target is null || res.Target.SemVer > v, $"{p.ProductId} {installed}: target {res.Target?.Version} is not newer");
+                    Assert.True(!res.CanUpdate || beta || !res.Target!.IsBeta, $"{p.ProductId} {installed}: beta update with beta off");
+                    Assert.False(string.IsNullOrWhiteSpace(res.Reason), $"{p.ProductId} {installed}: no reason");
+                    if (p.Releases.Any(r => r.SemVer == v))
+                        Assert.True(res.State is ResolutionState.Current or ResolutionState.InstalledNewer or ResolutionState.UpdateAvailable or ResolutionState.NoPluginChanges,
+                            $"{p.ProductId} {installed}: {res.State}");
+                }
+            }
+        }
+    }
+
+    private static Detection Installed(CatalogProduct p, string version)
+    {
+        var rec = new UninstallEntry(p.Releases[0].Installer.UninstallKey, "HKLM", p.DisplayName, version, @"C:\VST3\", "u.exe", null, "R4N");
+        var v = SemVersion.Parse(version);
+        var build = p.Releases.FirstOrDefault(r => r.SemVer == v);
+        return new Detection(p.ProductId, rec, v, build is null ? VersionEvidence.InstallerRecord : VersionEvidence.RecordAndFingerprint, build,
+            @"C:\VST3\" + p.Releases[0].Bundle.Name, [], []);
+    }
+}

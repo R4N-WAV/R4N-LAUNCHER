@@ -1,7 +1,8 @@
 name: launcher
 
-# Builds, tests, packages and measures the R4N Launcher on Windows; publishes release launcher-vX.Y.Z when
-# release.json asks for a version that is not published yet (or by hand: Run workflow).
+# Builds, tests, packages and measures the R4N Launcher on Windows on every push. Publishing a release is a
+# deliberate act: only Run workflow with "publish" ticked creates launcher-vX.Y.Z (the version in release.json),
+# and only if that tag is not published yet. A branch push never publishes a launcher release.
 on:
   push:
     branches: ["**"]
@@ -12,6 +13,10 @@ on:
         description: "Run the real-package acceptance run (installs every plug-in on the runner)"
         type: boolean
         default: true
+      publish:
+        description: "Publish launcher-vX.Y.Z (release.json) after every check passes"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -146,7 +151,7 @@ jobs:
 
   release:
     needs: [unit-linux, windows]
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
