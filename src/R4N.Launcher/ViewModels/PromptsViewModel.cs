@@ -78,7 +78,12 @@ public sealed class PromptsViewModel : ObservableObject
         set
         {
             if (_selected == value) return;
-            if (!_suppressSelection && !ConfirmLeave()) { Raise(); return; }   // stay on the unsaved prompt
+            if (!_suppressSelection && !ConfirmLeave())
+            {
+                // stay on the unsaved prompt; the list is told after its own selection change has finished
+                System.Windows.Application.Current.Dispatcher.BeginInvoke(() => Raise(nameof(Selected)));
+                return;
+            }
             _selected = value;
             Raise();
             if (!_suppressSelection) Open(value?.Id);

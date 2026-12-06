@@ -3,7 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:R4N.Launcher.Views"
         Title="R4N Launcher" Width="1180" Height="760" MinWidth="820" MinHeight="520"
-        WindowStartupLocation="CenterScreen" Icon="/Assets/r4n.ico">
+        WindowStartupLocation="CenterScreen" Icon="/Assets/r4n.ico"
+        Style="{StaticResource {x:Type Window}}">
     <Window.InputBindings>
         <KeyBinding Key="D1" Modifiers="Control" Command="{Binding SelectPluginsCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
         <KeyBinding Key="D2" Modifiers="Control" Command="{Binding SelectPromptsCommand, RelativeSource={RelativeSource AncestorType=Window}}" />

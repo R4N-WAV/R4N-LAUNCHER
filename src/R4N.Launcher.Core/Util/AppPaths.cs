@@ -71,7 +71,7 @@ public sealed class Log
 
     public void Info(string message) => Write("INFO", message);
     public void Warn(string message) => Write("WARN", message);
-    public void Error(string message, Exception? ex = null) => Write("ERROR", ex is null ? message : $"{message}: {ex.GetType().Name}: {ex.Message}");
+    public void Error(string message, Exception? ex = null) => Write("ERROR", ex is null ? message : $"{message}: {ex}");
 
     private void Write(string level, string message)
     {
@@ -82,7 +82,7 @@ public sealed class Log
             {
                 var fi = new FileInfo(_file);
                 if (fi.Exists && fi.Length > 256 * 1024) File.Move(_file, _file + ".1", overwrite: true);
-                File.AppendAllText(_file, $"{DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm:ss}Z {level} {message.ReplaceLineEndings(" ")}{Environment.NewLine}");
+                File.AppendAllText(_file, $"{DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm:ss}Z {level} {(level == "ERROR" ? message : message.ReplaceLineEndings(" "))}{Environment.NewLine}");
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }

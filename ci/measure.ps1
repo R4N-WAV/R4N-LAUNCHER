@@ -28,7 +28,26 @@ function Start-Launcher([string] $metrics) {
   $p = Start-Process -FilePath $Exe -PassThru
   $sw = [Diagnostics.Stopwatch]::StartNew()
   while (-not (Test-Path $metrics)) {
-    if ($sw.Elapsed.TotalSeconds -gt 180) { throw "launcher did not report ready within 180 s" }
+    if ($sw.Elapsed.TotalSeconds -gt 180) {
+      Write-Host "---- launcher did not report ready; diagnostics ----"
+      $p.Refresh(); Write-Host "process exited: $($p.HasExited) $(if ($p.HasExited) { 'code ' + $p.ExitCode })"
+      $logf = "$env:LOCALAPPDATA\R4N\Launcher\logs\launcher.log"
+      if (Test-Path $logf) { Get-Content $logf -Tail 80 } else { Write-Host "no launcher.log" }
+      if (-not $p.HasExited) {
+        Save-Window $p (Join-Path $Out 'stuck.png')
+        $root = [System.Windows.Automation.AutomationElement]::RootElement
+        $cond = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ProcessIdProperty), $p.Id
+        foreach ($w in $root.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)) {
+          Write-Host "window: $($w.Current.Name)"
+          foreach ($t in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+            if ($t.Current.Name) { Write-Host "   $($t.Current.ControlType.ProgrammaticName): $($t.Current.Name)" }
+          }
+        }
+      }
+      Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue |
+        Where-Object { $_.ProviderName -in @('.NET Runtime', 'Application Error') } | Select-Object -First 3 | ForEach-Object { $_.Message }
+      throw "launcher did not report ready within 180 s"
+    }
     Start-Sleep -Milliseconds 100
   }
   Start-Sleep -Milliseconds 200

@@ -21,7 +21,11 @@ public sealed class MainViewModel(PluginsViewModel plugins, PromptsViewModel? pr
         set
         {
             if (_tab == value) return;
-            if (_tab == 1 && Prompts is not null && !Prompts.ConfirmLeave()) { Raise(); return; }   // unsaved prompt
+            if (_tab == 1 && Prompts is not null && !Prompts.ConfirmLeave())
+            {
+                System.Windows.Application.Current.Dispatcher.BeginInvoke(() => Raise(nameof(Tab)));   // stay on Prompts
+                return;
+            }
             _tab = value;
             Raise();
             Settings.LastTab = value == 1 ? "prompts" : "plugins";

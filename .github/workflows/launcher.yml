@@ -114,6 +114,22 @@ jobs:
           if (-not (Test-Path "$data\prompts.db")) { throw "uninstalling removed the prompt library" }
           "launcher removed; prompt library kept at $data"
 
+      - name: Publish evidence (screenshots, measurements, reports) to the ci-evidence pre-release
+        if: success() || failure()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          Copy-Item measurements\* evidence -ErrorAction SilentlyContinue
+          Copy-Item acceptance-report.md evidence -ErrorAction SilentlyContinue
+          $logf = "$env:LOCALAPPDATA\R4N\Launcher\logs\launcher.log"
+          if (Test-Path $logf) { Copy-Item $logf evidence\launcher.log }
+          gh release view ci-evidence 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) { gh release create ci-evidence --prerelease --latest=false --title "CI evidence (latest launcher run)" --notes "Screenshots, measurements and reports from the most recent launcher workflow run. Not a download for people." }
+          $files = Get-ChildItem evidence -File | ForEach-Object { $_.FullName }
+          if ($files) { gh release upload ci-evidence @files --clobber }
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

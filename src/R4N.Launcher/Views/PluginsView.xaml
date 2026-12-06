@@ -107,7 +107,8 @@
 
             <!-- details -->
             <Border Grid.Column="1" Width="430" Margin="12,0,8,0" CornerRadius="10" Background="{StaticResource Surface}"
-                    Visibility="{Binding HasSelection, Converter={StaticResource BoolToCollapsed}}" DataContext="{Binding Selected}">
+                    Visibility="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToCollapsed}}"
+                    DataContext="{Binding Selected}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18" Focusable="False">
                     <StackPanel>
                         <DockPanel>
@@ -154,7 +155,7 @@
                                  VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Release notes" />
                         <Button Content="Open release page" Command="{Binding OpenReleaseCommand}" Style="{StaticResource Ghost}" HorizontalAlignment="Left" Margin="0,4,0,0" />
 
-                        <TextBlock Text="PREVIEWS" Style="{StaticResource Label}" Visibility="{Binding Previews, Converter={StaticResource NullToCollapsed}}" />
+                        <TextBlock Text="PREVIEWS" Style="{StaticResource Label}" Visibility="{Binding HasPreviews, Converter={StaticResource BoolToCollapsed}}" />
                         <ItemsControl ItemsSource="{Binding Previews}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>

@@ -130,6 +130,7 @@ public sealed class ProductViewModel : ObservableObject
 
     public ObservableCollection<VersionItem> Versions { get; } = [];
     public ObservableCollection<PreviewItem> Previews { get; } = [];
+    public bool HasPreviews => Previews.Count > 0;
     public IReadOnlyList<string> Locations => _detection.Copies.Select(c =>
         $"{c.Path}{(c.Path == _detection.BundlePath ? "  (managed)" : "")}{(c.FingerprintVersion is { } v ? $"  · files match {v}" : "  · files match no published build")}").ToList();
     public IReadOnlyList<string> Notes => _detection.Notes.Concat(_selection.NeedsAction.Select(n => $"{Name} {n.Release.Version} {n.Reason}.")).ToList();
@@ -203,7 +204,7 @@ public sealed class ProductViewModel : ObservableObject
                      nameof(InstalledText), nameof(AvailableText), nameof(StatusText), nameof(StatusTone), nameof(PrimaryText), nameof(PrimaryEnabled),
                      nameof(PrimaryIsAccent), nameof(CanRepair), nameof(CanCheck), nameof(CanUninstall), nameof(CanReinstall), nameof(IsInstalled), nameof(HasUpdate),
                      nameof(Locations), nameof(Notes), nameof(Evidence), nameof(ReleaseNotes), nameof(ReleaseNotesTitle), nameof(LastVerified), nameof(Name),
-                     nameof(Description), nameof(Category), nameof(ProgressIndeterminate), nameof(ProgressValue), nameof(PrimaryCommand), nameof(Latest),
+                     nameof(Description), nameof(Category), nameof(HasPreviews), nameof(ProgressIndeterminate), nameof(ProgressValue), nameof(PrimaryCommand), nameof(Latest),
                  })
             Raise(n);
     }

@@ -35,6 +35,7 @@ public sealed class PluginsViewModel : ObservableObject
     private ProductViewModel? _selected;
     private Tone _bannerTone;
     private int _detectGeneration;
+    private long _detectedSequence = -1;
 
     public ObservableCollection<ProductViewModel> Products { get; } = [];
     public ICollectionView View { get; }
@@ -108,7 +109,11 @@ public sealed class PluginsViewModel : ObservableObject
         }
         View.Refresh();
         RaiseCounts();
-        _ = DetectAllAsync();
+        if (s.Feed.Sequence != _detectedSequence)
+        {
+            _detectedSequence = s.Feed.Sequence;   // detection reruns only when the catalog itself changed
+            _ = DetectAllAsync();
+        }
     }
 
     public void RefreshStatusText()
