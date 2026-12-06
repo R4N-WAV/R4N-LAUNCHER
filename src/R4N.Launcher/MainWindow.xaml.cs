@@ -44,6 +44,23 @@ public partial class MainWindow : Window
         Activated += (_, _) => vm.Plugins.RefreshStatusText();   // "checked 5 min ago" is recomputed on focus, not by a timer
     }
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        DarkTitleBar(this);
+    }
+
+    /// <summary>Dark title bar to match the window (Windows 10 20H1+ / 11; ignored elsewhere).</summary>
+    public static void DarkTitleBar(Window w)
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(w).Handle;
+        var on = 1;
+        _ = DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int));   // DWMWA_USE_IMMERSIVE_DARK_MODE
+    }
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
     protected override void OnClosing(CancelEventArgs e)
     {
         if (_vm.Prompts is not null && !_vm.Prompts.ConfirmLeave()) { e.Cancel = true; return; }

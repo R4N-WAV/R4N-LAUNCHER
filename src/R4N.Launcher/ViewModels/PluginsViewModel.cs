@@ -93,6 +93,7 @@ public sealed class PluginsViewModel : ObservableObject
     {
         (CatalogText, CatalogTone) = Describe(s);
         Raise(nameof(CatalogText)); Raise(nameof(CatalogTone)); Raise(nameof(Refreshing));
+        CommandManager.InvalidateRequerySuggested();   // "Check for updates" becomes available again
         if (s.Feed is null) return;
         var ids = s.Feed.Products.Select(p => p.ProductId).ToHashSet();
         foreach (var gone in Products.Where(p => !ids.Contains(p.Id) && !p.Busy).ToList()) Products.Remove(gone);

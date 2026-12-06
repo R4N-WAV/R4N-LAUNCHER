@@ -12,6 +12,7 @@ public sealed class PromptItem(PromptsViewModel owner, PromptSummary s) : Observ
     private PromptSummary _s = s;
     private bool _copied;
     public Guid Id => _s.Id;
+    public override string ToString() => Title;
     public string Title => string.IsNullOrWhiteSpace(_s.Title) ? "Untitled prompt" : _s.Title;
     public string Preview => _s.Preview.Length == 0 ? "(empty)" : _s.Preview;
     public bool Pinned => _s.Pinned;

@@ -149,6 +149,7 @@ public static class Dialogs
         buttons.Children.Add(main);
         panel.Children.Add(buttons);
         w.Content = panel;
+        w.SourceInitialized += (_, _) => MainWindow.DarkTitleBar(w);
         w.Loaded += (_, _) => (danger ? (UIElement)buttons.Children[0] : main).Focus();
         w.ShowDialog();
         return result;

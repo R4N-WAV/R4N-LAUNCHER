@@ -281,7 +281,7 @@
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
                                     <Image Source="/Assets/r4n-mark.png" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality" />
-                                    <TextBlock Text="Launcher" FontSize="15" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Launcher" FontSize="15" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Text}" />
                                 </StackPanel>
                                 <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1" />
                             </DockPanel>

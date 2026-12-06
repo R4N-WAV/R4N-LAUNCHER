@@ -53,6 +53,7 @@ public sealed class ProductViewModel : ObservableObject
     }
 
     public string Id => Product.ProductId;
+    public override string ToString() => Name;   // what screen readers and UI Automation announce for the row
     public string Name => Product.DisplayName;
     public string Description => Product.Description;
     public string Category => Product.Category;
