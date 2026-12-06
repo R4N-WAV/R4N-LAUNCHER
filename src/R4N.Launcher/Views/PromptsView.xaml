@@ -7,7 +7,6 @@
         <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
         <KeyBinding Key="D" Modifiers="Control" Command="{Binding DuplicateCommand}" />
         <KeyBinding Key="C" Modifiers="Control+Shift" Command="{Binding CopySelectedCommand}" />
-        <KeyBinding Key="F" Modifiers="Control" Command="{Binding FocusSearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
         <KeyBinding Key="Z" Modifiers="Control+Shift" Command="{Binding UndoCommand}" />
     </UserControl.InputBindings>
     <Grid Margin="20,16,20,16">
@@ -27,7 +26,7 @@
                 <Button DockPanel.Dock="Right" Content="New prompt" Command="{Binding NewCommand}" Style="{StaticResource Primary}" Margin="8,0,0,0" ToolTip="Ctrl+N" />
                 <Grid>
                     <TextBox x:Name="SearchBox" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search prompts" />
-                    <TextBlock Text="Search titles and text  (Ctrl+F)" Style="{StaticResource Muted}" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                    <TextBlock Text="Search titles and text  (Ctrl+F)" Style="{StaticResource MutedText}" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                Visibility="{Binding Search, Converter={StaticResource NullToVisible}}" />
                 </Grid>
             </DockPanel>
@@ -36,7 +35,7 @@
                     <Button Content="Import" Command="{Binding ImportCommand}" Style="{StaticResource Ghost}" />
                     <Button Content="Export" Command="{Binding ExportCommand}" Style="{StaticResource Ghost}" />
                 </StackPanel>
-                <TextBlock Text="{Binding Count}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Count}" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
             </DockPanel>
             <Grid>
                 <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}" AutomationProperties.Name="Prompts">
@@ -53,7 +52,7 @@
                                                    Visibility="{Binding Pinned, Converter={StaticResource BoolToCollapsed}}" />
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
-                                    <TextBlock Text="{Binding Preview}" Style="{StaticResource Muted}" TextWrapping="Wrap" MaxHeight="38" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" FontSize="12.5" />
+                                    <TextBlock Text="{Binding Preview}" Style="{StaticResource MutedText}" TextWrapping="Wrap" MaxHeight="38" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" FontSize="12.5" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
                                     <Button Content="{Binding CopyText}" Command="{Binding CopyCommand}" MinWidth="72" AutomationProperties.Name="Copy prompt text"
@@ -64,7 +63,7 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="6,16"
+                <TextBlock Text="{Binding EmptyText}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="6,16"
                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToCollapsed}}" />
             </Grid>
         </DockPanel>
@@ -72,17 +71,17 @@
         <!-- editor -->
         <Border Grid.Column="2" CornerRadius="10" Background="{StaticResource Surface}" Padding="18">
             <Grid>
-                <TextBlock Text="Select a prompt, or press New prompt." Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                <TextBlock Text="Select a prompt, or press New prompt." Style="{StaticResource MutedText}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding HasEditor, Converter={StaticResource InvertBoolToCollapsed}}" />
                 <DockPanel Visibility="{Binding HasEditor, Converter={StaticResource BoolToCollapsed}}">
                     <Grid DockPanel.Dock="Top">
                         <TextBox x:Name="TitleBox" Text="{Binding EditTitle, UpdateSourceTrigger=PropertyChanged}" FontSize="18" FontWeight="SemiBold"
                                  AutomationProperties.Name="Prompt title" MaxLength="200" />
-                        <TextBlock Text="Title" Style="{StaticResource Muted}" FontSize="18" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                        <TextBlock Text="Title" Style="{StaticResource MutedText}" FontSize="18" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                    Visibility="{Binding EditTitle, Converter={StaticResource NullToVisible}}" />
                     </Grid>
                     <DockPanel DockPanel.Dock="Top" Margin="0,10">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding DirtyText}" Style="{StaticResource Muted}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding DirtyText}" Style="{StaticResource MutedText}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
                         <WrapPanel>
                             <Button Content="Save" Command="{Binding SaveCommand}" Style="{StaticResource Primary}" Margin="0,0,8,0" ToolTip="Ctrl+S" />
                             <Button Content="Copy" Command="{Binding CopySelectedCommand}" Margin="0,0,8,0" ToolTip="Ctrl+Shift+C: copies the saved text" />
@@ -106,7 +105,7 @@
                     <TextBlock Text="{Binding UndoText}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Assertive" />
                 </DockPanel>
             </Border>
-            <TextBlock Text="{Binding Notice}" Margin="0,6,0,0" TextWrapping="Wrap" Style="{StaticResource Muted}" AutomationProperties.LiveSetting="Polite"
+            <TextBlock Text="{Binding Notice}" Margin="0,6,0,0" TextWrapping="Wrap" Style="{StaticResource MutedText}" AutomationProperties.LiveSetting="Polite"
                        Visibility="{Binding Notice, Converter={StaticResource NullToCollapsed}}" />
         </StackPanel>
     </Grid>

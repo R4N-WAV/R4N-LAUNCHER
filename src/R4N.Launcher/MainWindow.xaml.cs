@@ -20,6 +20,8 @@ public partial class MainWindow : Window
         SelectPromptsCommand = new RelayCommand(() => _vm.Tab = 1);
         InitializeComponent();
         DataContext = vm;
+        InputBindings.Add(new KeyBinding(SelectPluginsCommand, Key.D1, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(SelectPromptsCommand, Key.D2, ModifierKeys.Control));
         if (vm.Settings.WindowWidth is { } w && vm.Settings.WindowHeight is { } h && w >= MinWidth && h >= MinHeight)
         {
             Width = Math.Min(w, SystemParameters.VirtualScreenWidth);

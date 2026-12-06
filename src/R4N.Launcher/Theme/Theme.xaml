@@ -56,7 +56,7 @@
     <Style TargetType="TextBlock">
         <Setter Property="TextWrapping" Value="NoWrap" />
     </Style>
-    <Style x:Key="Muted" TargetType="TextBlock">
+    <Style x:Key="MutedText" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource Muted}" />
     </Style>
     <Style x:Key="H1" TargetType="TextBlock">
@@ -192,7 +192,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ScrollBar">
-                    <Track x:Name="PART_Track" IsDirectionReversed="True">
+                    <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
                         <Track.Thumb>
                             <Thumb>
                                 <Thumb.Template>
@@ -213,7 +213,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ScrollBar">
-                            <Track x:Name="PART_Track">
+                            <Track x:Name="PART_Track" Orientation="Horizontal">
                                 <Track.Thumb>
                                     <Thumb>
                                         <Thumb.Template>

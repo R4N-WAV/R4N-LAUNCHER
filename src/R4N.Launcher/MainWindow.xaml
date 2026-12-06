@@ -5,10 +5,6 @@
         Title="R4N Launcher" Width="1180" Height="760" MinWidth="820" MinHeight="520"
         WindowStartupLocation="CenterScreen" Icon="/Assets/r4n.ico"
         Style="{StaticResource {x:Type Window}}">
-    <Window.InputBindings>
-        <KeyBinding Key="D1" Modifiers="Control" Command="{Binding SelectPluginsCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-        <KeyBinding Key="D2" Modifiers="Control" Command="{Binding SelectPromptsCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-    </Window.InputBindings>
     <TabControl SelectedIndex="{Binding Tab, Mode=TwoWay}">
         <TabItem Header="Plugins" AutomationProperties.Name="Plugins tab" ToolTip="Ctrl+1">
             <v:PluginsView DataContext="{Binding Plugins}" />

@@ -33,6 +33,8 @@ function Start-Launcher([string] $metrics) {
       $p.Refresh(); Write-Host "process exited: $($p.HasExited) $(if ($p.HasExited) { 'code ' + $p.ExitCode })"
       $logf = "$env:LOCALAPPDATA\R4N\Launcher\logs\launcher.log"
       if (Test-Path $logf) { Get-Content $logf -Tail 80 } else { Write-Host "no launcher.log" }
+      $crash = "$env:LOCALAPPDATA\R4N\Launcher\logs\crash.log"
+      if (Test-Path $crash) { Get-Content $crash -Tail 60 }
       if (-not $p.HasExited) {
         Save-Window $p (Join-Path $Out 'stuck.png')
         $root = [System.Windows.Automation.AutomationElement]::RootElement

@@ -13,6 +13,7 @@ public partial class PromptsView : UserControl
     {
         FocusSearchCommand = new RelayCommand(() => { SearchBox.Focus(); SearchBox.SelectAll(); });
         InitializeComponent();
+        InputBindings.Add(new KeyBinding(FocusSearchCommand, Key.F, ModifierKeys.Control));
         DataContextChanged += (_, e) =>
         {
             if (e.OldValue is PromptsViewModel old) old.FocusTitleRequested -= FocusTitle;

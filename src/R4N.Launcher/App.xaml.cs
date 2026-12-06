@@ -17,6 +17,22 @@ namespace R4N.Launcher;
 
 public partial class App : Application
 {
+    // a crash before the log exists (for example while the theme loads) still leaves a trace
+    static App()
+    {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            try
+            {
+                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "R4N", "Launcher", "logs");
+                Directory.CreateDirectory(dir);
+                File.AppendAllText(Path.Combine(dir, "crash.log"), $"{DateTimeOffset.UtcNow:u} {e.ExceptionObject}{Environment.NewLine}");
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        };
+    }
+
     private const string InstanceName = "R4N.Launcher.SingleInstance";
     private Mutex? _single;
     private EventWaitHandle? _activate;

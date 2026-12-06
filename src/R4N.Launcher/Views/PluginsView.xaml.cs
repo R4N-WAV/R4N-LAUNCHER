@@ -13,6 +13,7 @@ public partial class PluginsView : UserControl
     {
         FocusSearchCommand = new RelayCommand(() => { SearchBox.Focus(); SearchBox.SelectAll(); });
         InitializeComponent();
+        InputBindings.Add(new KeyBinding(FocusSearchCommand, Key.F, ModifierKeys.Control));
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
