@@ -67,6 +67,7 @@ function Stop-Launcher($p) {
 }
 
 function Save-Window($p, [string] $file) {
+  [W]::SetCursorPos(2000, 2000) | Out-Null   # no hover state or tooltip in the picture
   $p.Refresh()
   $h = $p.MainWindowHandle
   [W]::SetForegroundWindow($h) | Out-Null
@@ -181,7 +182,7 @@ $first = Start-Launcher (Join-Path $Out 'm-first.json')
 $result.firstLaunch = $first.Metrics
 $fp = $first.Process
 Start-Sleep -Seconds 8
-[W]::MoveWindow($fp.MainWindowHandle, 40, 40, 1180, 900, $true) | Out-Null
+[W]::MoveWindow($fp.MainWindowHandle, 40, 40, 980, 720, $true) | Out-Null
 Start-Sleep -Seconds 1
 Save-Window $fp (Join-Path $Out 'grid.png')
 
@@ -222,10 +223,10 @@ if ($open) {
 }
 
 # narrow window: one column
-[W]::MoveWindow($fp.MainWindowHandle, 40, 40, 620, 900, $true) | Out-Null
+[W]::MoveWindow($fp.MainWindowHandle, 40, 40, 600, 720, $true) | Out-Null
 Start-Sleep -Seconds 3
 Save-Window $fp (Join-Path $Out 'grid-narrow.png')
-[W]::MoveWindow($fp.MainWindowHandle, 40, 40, 1180, 900, $true) | Out-Null
+[W]::MoveWindow($fp.MainWindowHandle, 40, 40, 980, 720, $true) | Out-Null
 Start-Sleep -Seconds 2
 
 # Settings (modal) and Repair: the scan is read-only; nothing is repaired here
