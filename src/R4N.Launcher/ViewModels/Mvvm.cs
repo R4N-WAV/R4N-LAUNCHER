@@ -92,3 +92,11 @@ public sealed class ToneToBrush : IValueConverter
         Application.Current.FindResource(value switch { Tone.Good => "Ok", Tone.Attention => "Warn", Tone.Bad => "Error", _ => "Muted" });
     public object ConvertBack(object? value, Type t, object? p, CultureInfo c) => throw new NotSupportedException();
 }
+
+/// <summary>A length minus a margin (the Settings panel never grows past the window).</summary>
+public sealed class Shrink : IValueConverter
+{
+    public double By { get; set; } = 40;
+    public object Convert(object? value, Type t, object? p, CultureInfo c) => value is double d ? Math.Max(200, d - By) : double.PositiveInfinity;
+    public object ConvertBack(object? value, Type t, object? p, CultureInfo c) => throw new NotSupportedException();
+}

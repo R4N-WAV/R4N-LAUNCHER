@@ -14,6 +14,27 @@ public sealed class MainViewModel(PluginsViewModel plugins, PromptsViewModel? pr
     public Settings Settings { get; } = settings;
     public AppPaths Paths { get; } = paths;
     public string Version { get; } = $"R4N Launcher {version}";
+    public string DataFolder => Paths.Root;
+
+    // ---- Settings: a modal over the window (Esc or Close returns focus to where it was) ----------------------
+
+    private bool _settingsOpen;
+    public bool SettingsOpen { get => _settingsOpen; private set => Set(ref _settingsOpen, value); }
+    public event Action<bool>? SettingsToggled;
+    public System.Windows.Input.ICommand OpenSettingsCommand => new RelayCommand(() =>
+    {
+        if (SettingsOpen) return;
+        Plugins.LoadSettingsView();
+        SettingsOpen = true;
+        SettingsToggled?.Invoke(true);
+    });
+    public System.Windows.Input.ICommand CloseSettingsCommand => new RelayCommand(() =>
+    {
+        if (!SettingsOpen) return;
+        SettingsOpen = false;
+        SettingsToggled?.Invoke(false);
+    });
+    public System.Windows.Input.ICommand OpenDataFolderCommand => new RelayCommand(() => Services.ShellFolder.Reveal(Paths.SettingsFile));
 
     public int Tab
     {

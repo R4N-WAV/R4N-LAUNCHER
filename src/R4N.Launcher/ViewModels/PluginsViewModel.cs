@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using R4N.Launcher.Core.Catalog;
 using R4N.Launcher.Core.Install;
@@ -21,6 +22,8 @@ public sealed class PluginsViewModel : ObservableObject
     private readonly OperationEngine _engine;
     private readonly PackageStore _packages;
     private readonly ReceiptStore _receipts;
+    private readonly ReleaseHistoryStore _history;
+    private readonly BatchCoordinator _batch = new();
     private readonly ImageLoader _images;
     private readonly PreviewPlayer _player = new();
     private readonly Settings _settings;
@@ -41,9 +44,10 @@ public sealed class PluginsViewModel : ObservableObject
     public ICollectionView View { get; }
 
     public PluginsViewModel(CatalogService catalog, Detector detector, OperationEngine engine, PackageStore packages, ReceiptStore receipts,
-                            ImageLoader images, Settings settings, AppPaths paths, Log log, SemVersion launcherVersion, int windowsBuild)
+                            ReleaseHistoryStore history, ImageLoader images, Settings settings, AppPaths paths, Log log, SemVersion launcherVersion, int windowsBuild)
     {
-        _catalog = catalog; _detector = detector; _engine = engine; _packages = packages; _receipts = receipts; _images = images;
+        _catalog = catalog; _detector = detector; _engine = engine; _packages = packages; _receipts = receipts; _history = history; _images = images;
+        Motion.Setting = settings.Motion;
         _settings = settings; _paths = paths; _log = log; _launcherVersion = launcherVersion; _windowsBuild = windowsBuild;
         View = CollectionViewSource.GetDefaultView(Products);
         View.Filter = o => o is ProductViewModel p && Matches(p);
@@ -95,6 +99,8 @@ public sealed class PluginsViewModel : ObservableObject
         Raise(nameof(CatalogText)); Raise(nameof(CatalogTone)); Raise(nameof(Refreshing));
         CommandManager.InvalidateRequerySuggested();   // "Check for updates" becomes available again
         if (s.Feed is null) return;
+        _history.Merge(s.Feed, DateTimeOffset.UtcNow);
+        _history.Save();
         var ids = s.Feed.Products.Select(p => p.ProductId).ToHashSet();
         foreach (var gone in Products.Where(p => !ids.Contains(p.Id) && !p.Busy).ToList()) Products.Remove(gone);
         foreach (var product in s.Feed.Products)
@@ -106,7 +112,7 @@ public sealed class PluginsViewModel : ObservableObject
                 Products.Add(vm);
                 _ = LoadArtAsync(vm);
             }
-            if (!vm.Busy) vm.Update(product, vm.Detection, Select(product, vm.Detection));
+            if (!vm.Busy) Apply(vm, product, vm.Detection);
         }
         View.Refresh();
         RaiseCounts();
@@ -144,14 +150,16 @@ public sealed class PluginsViewModel : ObservableObject
         };
     }
 
+    /// <summary>Only a product added to the catalog after this build lacks a packaged cover: it shows its catalog artwork.</summary>
     private async Task LoadArtAsync(ProductViewModel vm)
     {
-        vm.Thumb = await _images.LoadAsync(vm.Product.Artwork, 192);
-        vm.Art = await _images.LoadAsync(vm.Product.Artwork, 720);
+        if (vm.Cover is null) vm.Cover = await _images.LoadAsync(vm.Product.Artwork, 960);
     }
 
-    private Selection Select(CatalogProduct p, Detection d) =>
-        ReleaseSelector.Select(p, d.Manageable || d.IsInstalled ? d.Version : null, _settings.IncludeBeta, _launcherVersion, _windowsBuild);
+    /// <summary>The one decision every surface reads (card, plug-in page, filter counts, batches, preflight).</summary>
+    public Resolution Resolve(CatalogProduct p, Detection d) => ReleaseResolver.Resolve(p, d, _settings.IncludeBeta, _launcherVersion, _windowsBuild);
+
+    private void Apply(ProductViewModel vm, CatalogProduct product, Detection d) => vm.Update(product, d, Resolve(product, d), _history.For(product.ProductId));
 
     /// <summary>Detection runs off the UI thread; browsing stays responsive.</summary>
     public async Task DetectAllAsync()
@@ -165,7 +173,7 @@ public sealed class PluginsViewModel : ObservableObject
             try { d = await Task.Run(() => _detector.Detect(product)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _log.Warn($"detect {product.ProductId}: {ex.Message}"); continue; }
             if (gen != _detectGeneration) return;
-            if (!vm.Busy) vm.Update(product, d, Select(product, d));
+            if (!vm.Busy) Apply(vm, product, d);
         }
         View.Refresh();
         RaiseCounts();
@@ -174,7 +182,7 @@ public sealed class PluginsViewModel : ObservableObject
     private async Task DetectOneAsync(ProductViewModel vm)
     {
         var d = await Task.Run(() => _detector.Detect(vm.Product));
-        vm.Update(vm.Product, d, Select(vm.Product, d));
+        Apply(vm, vm.Product, d);
         View.Refresh();
         RaiseCounts();
     }
@@ -208,12 +216,53 @@ public sealed class PluginsViewModel : ObservableObject
 
     private void RaiseCounts()
     {
+        Raise(nameof(InstallEligibleCount)); Raise(nameof(UpdateEligibleCount));
         Raise(nameof(AllLabel)); Raise(nameof(InstalledLabel)); Raise(nameof(UpdatesLabel)); Raise(nameof(Empty)); Raise(nameof(EmptyText));
     }
 
-    public ProductViewModel? Selected { get => _selected; set { if (Set(ref _selected, value)) Raise(nameof(HasSelection)); } }
+    // ---- navigation: grid <-> plug-in page -----------------------------------------------------------------
+
+    /// <summary>The plug-in page shown, or null for the grid. The route is the product ID, so a catalog refresh
+    /// never swaps the page under the producer.</summary>
+    public ProductViewModel? Selected { get => _selected; private set { if (Set(ref _selected, value)) { Raise(nameof(HasSelection)); Raise(nameof(IsGrid)); } } }
     public bool HasSelection => _selected is not null;
-    public ICommand CloseDetailsCommand => new RelayCommand(() => Selected = null);
+    public bool IsGrid => _selected is null;
+    public string? ReturnTo { get; private set; }
+    public event Action<bool>? Navigated;   // true: entered a page; false: back to the grid
+
+    public void OpenDetail(ProductViewModel vm)
+    {
+        if (_batch.Active) return;
+        ReturnTo = vm.Id;
+        Selected = vm;
+        Navigated?.Invoke(true);
+    }
+
+    public ICommand BackCommand => new RelayCommand(() =>
+    {
+        if (Viewer is not null) { CloseViewer(); return; }
+        if (_selected is null) return;
+        Selected = null;
+        Navigated?.Invoke(false);
+    });
+    public ICommand CloseDetailsCommand => BackCommand;
+
+    // ---- screenshot viewer ------------------------------------------------------------------------------------
+
+    private ProductViewModel? _viewer;
+    private int _viewerIndex;
+    public ProductViewModel? Viewer { get => _viewer; private set { if (Set(ref _viewer, value)) Raise(nameof(ViewerOpen)); } }
+    public bool ViewerOpen => _viewer is not null;
+    public ShotItem? ViewerShot => _viewer is { } v && _viewerIndex < v.Shots.Count ? v.Shots[_viewerIndex] : null;
+    public ImageSource? ViewerImage => ViewerShot is { } s ? MediaLibrary.Load(s.Shot.Resource, 1600) : null;
+    public string ViewerPosition => _viewer is { } v ? $"{_viewerIndex + 1} of {v.Shots.Count}" : "";
+    public void OpenViewer(ProductViewModel vm, int index) { _viewerIndex = index; Viewer = vm; RaiseViewer(); }
+    public void CloseViewer() => Viewer = null;
+    public ICommand CloseViewerCommand => new RelayCommand(CloseViewer);
+    public ICommand NextShotCommand => new RelayCommand(() => Step(1), () => _viewer is { Shots.Count: > 1 });
+    public ICommand PrevShotCommand => new RelayCommand(() => Step(-1), () => _viewer is { Shots.Count: > 1 });
+    private void Step(int d) { if (_viewer is null) return; _viewerIndex = (_viewerIndex + d + _viewer.Shots.Count) % _viewer.Shots.Count; RaiseViewer(); }
+    private void RaiseViewer() { Raise(nameof(ViewerShot)); Raise(nameof(ViewerImage)); Raise(nameof(ViewerPosition)); }
 
     // ---- operations ------------------------------------------------------------------------------------------
 
@@ -279,29 +328,194 @@ public sealed class PluginsViewModel : ObservableObject
         vm.RefreshAll();
     }
 
-    public bool Checking { get => _checking; private set => Set(ref _checking, value); }
-    public ICommand CheckAllCommand => new AsyncCommand(CheckAllAsync, () => !Busy && !Checking);
+    public bool Checking { get => _checking; private set { if (Set(ref _checking, value)) CommandManager.InvalidateRequerySuggested(); } }
 
-    /// <summary>Read-only: verifies every installed product against its build and reports what it found.</summary>
-    public async Task CheckAllAsync()
+    // ---- Repair (Settings): scan everything read-only first, then repair confirmed damage only ----------------
+
+    private ScanReport? _scan;
+    private string _repairText = "Checks every installed R4N plug-in against its published files without changing anything. Then you choose whether to repair what is damaged.";
+    public ObservableCollection<string> RepairLines { get; } = [];
+    public string RepairText { get => _repairText; private set => Set(ref _repairText, value); }
+    public bool CanRepairDamaged => _scan is { NothingToRepair: false } && !Busy && !Checking;
+    public string RepairDamagedText => _scan is { } s && s.Damaged.Count > 0 ? $"Repair {s.Damaged.Count} damaged" : "Repair damaged";
+    public ICommand ScanCommand => new AsyncCommand(ScanAsync, () => !Busy && !Checking);
+    public ICommand RepairDamagedCommand => new AsyncCommand(RepairDamagedAsync, () => CanRepairDamaged);
+
+    private FleetRepair Fleet() => new(
+        (p, ct) => _engine.CheckAsync(p, null, ct),
+        async (p, ct) =>
+        {
+            var vm = Products.First(x => x.Id == p.ProductId);
+            vm.BeginOperation("Repairing");
+            var r = await _engine.RunAsync(new OpRequest(p, OpKind.Repair, null), new Progress<OpProgress>(vm.OnProgress), ct);
+            vm.EndOperation(r, OpKind.Repair, null);
+            return r;
+        });
+
+    public async Task ScanAsync()
     {
         Checking = true;
-        var lines = new List<string>();
-        var bad = 0;
-        foreach (var vm in Products.Where(p => p.IsInstalled).OrderBy(p => p.Name).ToList())
+        _scan = null;
+        RepairLines.Clear();
+        try
         {
-            Activity = $"Checking {vm.Name}…";
-            var r = await Task.Run(() => _engine.CheckAsync(vm.Product, null, CancellationToken.None));
-            vm.ShowResult(r.Message, r.Success ? Tone.Good : Tone.Attention);
-            if (!r.Success) bad++;
-            var extra = vm.Detection.HasDuplicates ? $" {vm.Detection.Copies.Count} copies found." : "";
-            lines.Add($"{vm.Name}: {r.Message}{extra}");
+            var installed = Products.Where(p => p.IsInstalled).OrderBy(p => p.Name).Select(p => p.Product).ToList();
+            var report = await Fleet().ScanAsync(installed, new Progress<(int Done, int Total, string Name)>(x =>
+                RepairText = x.Done < x.Total ? $"Checking {x.Name} ({x.Done + 1} of {x.Total})… Nothing is changed while checking." : "Check finished."), CancellationToken.None);
+            _scan = report;
+            foreach (var i in report.Items)
+            {
+                RepairLines.Add($"{i.Product.DisplayName}: {i.Message}");
+                Products.FirstOrDefault(p => p.Id == i.Product.ProductId)?.ShowResult(i.Message, i.Verdict switch
+                {
+                    ScanVerdict.Healthy => Tone.Good, ScanVerdict.Damaged => Tone.Bad, _ => Tone.Attention,
+                });
+            }
+            RepairText = report.Summary;
         }
-        Activity = "";
-        Checking = false;
-        if (lines.Count == 0) { SetBanner("No R4N plug-ins are installed.", Tone.Neutral); return; }
-        SetBanner(bad == 0 ? $"All {lines.Count} installations verified." : $"{bad} of {lines.Count} installations need attention. Open a plug-in for details.", bad == 0 ? Tone.Good : Tone.Attention);
-        Dialogs.Info("Check all installations", string.Join("\n\n", lines));
+        finally { Checking = false; RaiseRepair(); }
+    }
+
+    public async Task RepairDamagedAsync()
+    {
+        if (_scan is not { NothingToRepair: false } scan) return;
+        if (!Dialogs.Confirm($"Repair {scan.Damaged.Count} plug-in{(scan.Damaged.Count == 1 ? "" : "s")}?",
+                $"{string.Join(", ", scan.Damaged.Select(d => d.Product.DisplayName))} will be restored to the exact version that is installed, one at a time. Healthy plug-ins are not touched. Each repair may show a Windows permission prompt.",
+                "Repair")) return;
+        Busy = true;
+        Checking = true;
+        try
+        {
+            var outcomes = await Fleet().RepairAsync(scan, new Progress<(int Done, int Total, string Name)>(x =>
+                RepairText = x.Done < x.Total ? $"Repairing {x.Name} ({x.Done + 1} of {x.Total})…" : "Repair finished."), CancellationToken.None);
+            RepairLines.Clear();
+            foreach (var o in outcomes) RepairLines.Add(o.Message);
+            var failed = outcomes.Count(o => !o.Success);
+            RepairText = failed == 0 ? $"Repaired {outcomes.Count}. Healthy plug-ins were not touched." : $"{failed} of {outcomes.Count} repairs did not finish. Details are listed below.";
+        }
+        finally
+        {
+            _scan = null;
+            Busy = false;
+            Checking = false;
+            RaiseRepair();
+            await DetectAllAsync();
+        }
+    }
+
+    private void RaiseRepair() { Raise(nameof(CanRepairDamaged)); Raise(nameof(RepairDamagedText)); CommandManager.InvalidateRequerySuggested(); }
+
+    // ---- Install multiple / Update multiple -------------------------------------------------------------------
+
+    private bool _batchRunning;
+    private CancellationTokenSource? _batchCts;
+    public bool BatchActive => _batch.Active;
+    public BatchMode BatchModeValue => _batch.Mode;
+    public bool BatchRunning { get => _batchRunning; private set { if (Set(ref _batchRunning, value)) CommandManager.InvalidateRequerySuggested(); } }
+    public string BatchTitle => _batch.Mode == BatchMode.Install ? "Install multiple" : "Update multiple";
+    public string BatchCount => _batch.Selected.Count == 0 ? "Nothing selected" : $"{_batch.Selected.Count} selected";
+    public string BatchRunText => (_batch.Mode == BatchMode.Install ? "Install " : "Update ") + _batch.Selected.Count;
+    public int InstallEligibleCount => Products.Count(p => p.Resolution.CanInstall);
+    public int UpdateEligibleCount => Products.Count(p => p.HasUpdate);
+    public ICommand InstallMultipleCommand => new RelayCommand(() => EnterBatch(BatchMode.Install), () => !Busy && !_batch.Active && InstallEligibleCount > 0);
+    public ICommand UpdateMultipleCommand => new RelayCommand(() => EnterBatch(BatchMode.Update), () => !Busy && !_batch.Active && UpdateEligibleCount > 0);
+    public ICommand SelectAllEligibleCommand => new RelayCommand(() =>
+    {
+        _batch.SelectAllEligible(Products.Where(p => !p.Busy).Select(p => p.Resolution));
+        foreach (var p in Products) p.SetBatchSelected(_batch.Selected.Contains(p.Id));
+        RaiseBatch();
+    }, () => _batch.Active && !BatchRunning);
+    public ICommand RunBatchCommand => new AsyncCommand(RunBatchAsync, () => _batch.Active && !BatchRunning && _batch.Selected.Count > 0 && !Busy);
+    public ICommand ExitBatchCommand => new RelayCommand(() =>
+    {
+        if (BatchRunning) { _batchCts?.Cancel(); return; }
+        ExitBatch();
+    });
+
+    private void EnterBatch(BatchMode mode)
+    {
+        if (_selected is not null) { Selected = null; Navigated?.Invoke(false); }
+        _batch.Enter(mode);                                  // a fresh, empty selection every time
+        foreach (var p in Products) { p.SetBatchSelected(false); p.ShowBatch(null, Tone.Neutral); }
+        Filter = mode == BatchMode.Update ? "updates" : "all";
+        RaiseBatch();
+    }
+
+    private void ExitBatch()
+    {
+        _batch.Exit();
+        foreach (var p in Products) p.SetBatchSelected(false);
+        RaiseBatch();
+    }
+
+    public bool ToggleBatch(ProductViewModel vm)
+    {
+        if (BatchRunning) return false;
+        var ok = _batch.Toggle(vm.Id, vm.Resolution);
+        RaiseBatch();
+        return ok;
+    }
+
+    private void RaiseBatch()
+    {
+        foreach (var n in new[] { nameof(BatchActive), nameof(BatchTitle), nameof(BatchCount), nameof(BatchRunText), nameof(BatchModeValue) }) Raise(n);
+        foreach (var p in Products) p.RefreshAll();
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private async Task RunBatchAsync()
+    {
+        var mode = _batch.Mode;
+        var names = Products.Where(p => _batch.Selected.Contains(p.Id)).OrderBy(p => p.Name).Select(p => p.Name).ToList();
+        if (!Dialogs.Confirm(mode == BatchMode.Install ? $"Install {names.Count} plug-ins?" : $"Update {names.Count} plug-ins?",
+                $"{string.Join(", ", names)} will be {(mode == BatchMode.Install ? "installed" : "updated")} one at a time, for all users of this PC. Each installer may show a Windows permission prompt. Close your DAW first.",
+                BatchRunText)) return;
+        BatchRunning = true;
+        Busy = true;
+        _batchCts = new CancellationTokenSource();
+        var order = Products.OrderBy(p => p.Name).Select(p => p.Product).ToList();
+        try
+        {
+            var items = await _batch.RunAsync(order,
+                p => Resolve(p, Products.First(x => x.Id == p.ProductId).Detection),
+                async (p, kind, rel, ct) =>
+                {
+                    var vm = Products.First(x => x.Id == p.ProductId);
+                    vm.BeginOperation("Starting");
+                    Activity = $"{BatchTitle}: {vm.Name} {rel.Version}";
+                    var r = await Task.Run(() => _engine.RunAsync(new OpRequest(p, kind, rel), new Progress<OpProgress>(vm.OnProgress), ct));
+                    vm.EndOperation(r, kind, rel);
+                    await DetectOneAsync(vm);
+                    return r;
+                },
+                item => Application.Current.Dispatcher.Invoke(() => Products.FirstOrDefault(x => x.Id == item.Product.ProductId)?.ShowBatch(
+                    item.State switch
+                    {
+                        BatchItemState.Queued => "Queued",
+                        BatchItemState.Running => item.Message,
+                        BatchItemState.Done => mode == BatchMode.Install ? $"Installed {item.Version}" : $"Updated to {item.Version}",
+                        _ => item.Message,
+                    },
+                    item.State switch { BatchItemState.Done => Tone.Good, BatchItemState.Failed => Tone.Bad, BatchItemState.Running or BatchItemState.Queued => Tone.Neutral, _ => Tone.Attention })),
+                _batchCts.Token);
+            var done = items.Count(i => i.State == BatchItemState.Done);
+            SetBanner($"{BatchTitle}: {done} of {items.Count} done" +
+                      (items.Count(i => i.State == BatchItemState.Failed) is > 0 and var f ? $", {f} failed" : "") +
+                      (items.Count(i => i.State == BatchItemState.Skipped) is > 0 and var sk ? $", {sk} skipped" : "") +
+                      (items.Count(i => i.State == BatchItemState.Cancelled) is > 0 and var c ? $", {c} cancelled" : "") + ".",
+                      done == items.Count ? Tone.Good : Tone.Attention);
+        }
+        finally
+        {
+            Busy = false;
+            BatchRunning = false;
+            Activity = "";
+            _batchCts.Dispose();
+            _batchCts = null;
+            ExitBatch();
+            ProtectAndEvict();
+            await DetectAllAsync();
+        }
     }
 
     private void ProtectAndEvict()
@@ -354,7 +568,7 @@ public sealed class PluginsViewModel : ObservableObject
             _settings.IncludeBeta = value;
             _settings.Save(_paths.SettingsFile);
             Raise();
-            foreach (var vm in Products.Where(p => !p.Busy)) vm.Update(vm.Product, vm.Detection, Select(vm.Product, vm.Detection));
+            foreach (var vm in Products.Where(p => !p.Busy)) Apply(vm, vm.Product, vm.Detection);
             View.Refresh();
             RaiseCounts();
         }
@@ -382,5 +596,21 @@ public sealed class PluginsViewModel : ObservableObject
         await DetectAllAsync();
     });
 
-    public void LoadSettingsView() => CustomFolders = new ObservableCollection<string>(_settings.CustomVst3Folders);
+    /// <summary>"system", "reduced" or "full".</summary>
+    public string MotionSetting
+    {
+        get => _settings.Motion;
+        set
+        {
+            if (_settings.Motion == value) return;
+            _settings.Motion = Motion.Setting = value;
+            _settings.Save(_paths.SettingsFile);
+            Raise(); Raise(nameof(MotionSystem)); Raise(nameof(MotionReduced)); Raise(nameof(MotionFull));
+        }
+    }
+    public bool MotionSystem { get => MotionSetting == "system"; set { if (value) MotionSetting = "system"; } }
+    public bool MotionReduced { get => MotionSetting == "reduced"; set { if (value) MotionSetting = "reduced"; } }
+    public bool MotionFull { get => MotionSetting == "full"; set { if (value) MotionSetting = "full"; } }
+
+    public void LoadSettingsView() { CustomFolders = new ObservableCollection<string>(_settings.CustomVst3Folders); Raise(nameof(CustomFolders)); }
 }

@@ -70,7 +70,7 @@
         </DockPanel>
 
         <!-- editor -->
-        <Border Grid.Column="2" CornerRadius="10" Background="{StaticResource Surface}" Padding="18">
+        <Border Grid.Column="2" CornerRadius="4" Background="{StaticResource Surface}" Padding="18">
             <Grid>
                 <TextBlock Text="Select a prompt, or press New prompt." Style="{StaticResource MutedText}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding HasEditor, Converter={StaticResource InvertBoolToCollapsed}}" />
@@ -100,7 +100,7 @@
 
         <!-- undo / notices -->
         <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,10,0,0">
-            <Border Padding="14,8" CornerRadius="8" Background="{StaticResource Raised}" Visibility="{Binding UndoText, Converter={StaticResource NullToCollapsed}}">
+            <Border Padding="14,8" CornerRadius="4" Background="{StaticResource Raised}" Visibility="{Binding UndoText, Converter={StaticResource NullToCollapsed}}">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Undo" Command="{Binding UndoCommand}" Style="{StaticResource Primary}" ToolTip="Ctrl+Shift+Z" />
                     <TextBlock Text="{Binding UndoText}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Assertive" />

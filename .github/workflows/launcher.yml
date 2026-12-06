@@ -76,6 +76,32 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-ChildItem dist | Format-Table Name, Length
 
+      - name: Start from the shipped 1.0.1 (upgrade path)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download launcher-v1.0.1 --pattern "*.exe" --dir old
+          $old = Get-ChildItem old\*.exe | Select-Object -First 1
+          (Get-FileHash $old.FullName -Algorithm SHA256).Hash
+          $p = Start-Process $old.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "1.0.1 setup failed" }
+          $exe = "$env:LOCALAPPDATA\Programs\R4N Launcher\R4N Launcher.exe"
+          (Get-Item $exe).VersionInfo.ProductVersion
+          $env:R4N_LAUNCHER_METRICS = "$PWD\old-run.json"
+          $l = Start-Process $exe -PassThru
+          for ($i = 0; $i -lt 360 -and -not (Test-Path old-run.json); $i++) { Start-Sleep -Milliseconds 500 }
+          $l.CloseMainWindow() | Out-Null; $l.WaitForExit(15000) | Out-Null
+          $data = "$env:LOCALAPPDATA\R4N\Launcher"
+          if (-not (Test-Path "$data\prompts.db")) { throw "1.0.1 did not create its prompt library" }
+          # a producer's 1.0.1 settings, plus a field from a newer launcher that 1.1.0 must keep
+          $s = Get-Content "$data\settings.json" -Raw | ConvertFrom-Json
+          $s | Add-Member -NotePropertyName customVst3Folders -NotePropertyValue @("C:\VST3-extra") -Force
+          $s | Add-Member -NotePropertyName futureField -NotePropertyValue "kept" -Force
+          $s | ConvertTo-Json -Depth 5 | Set-Content "$data\settings.json" -Encoding UTF8
+          (Get-FileHash "$data\prompts.db").Hash > prompts-before.txt
+          "1.0.1 installed, run once and seeded"
+
       - name: Install the launcher like a producer would (per user, silent)
         shell: pwsh
         run: |
@@ -104,6 +130,21 @@ jobs:
           & .\ci\measure.ps1 -Exe $env:EXE -Out measurements
           Get-Content measurements\metrics.md >> $env:GITHUB_STEP_SUMMARY
           exit $LASTEXITCODE
+
+      - name: Upgrade kept the producer's data and the installer identity
+        if: success() || failure()
+        shell: pwsh
+        run: |
+          $data = "$env:LOCALAPPDATA\R4N\Launcher"
+          $s = Get-Content "$data\settings.json" -Raw | ConvertFrom-Json
+          if ($s.futureField -ne "kept") { throw "settings lost a field written by another launcher version" }
+          if (-not ($s.customVst3Folders -contains "C:\VST3-extra")) { throw "custom VST3 folder lost on upgrade" }
+          $keys = @(Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -like "R4N Launcher*" })
+          $keys | ForEach-Object { $v = Get-ItemProperty $_.PSPath; "$($_.PSChildName): $($v.DisplayName) $($v.DisplayVersion)" }
+          if ($keys.Count -ne 1) { throw "expected one R4N Launcher entry in Apps & Features, found $($keys.Count)" }
+          if ($keys[0].PSChildName -ne "{3F6A2C1E-8B47-4D2A-9E5B-7C1D4F8A2B60}_is1") { throw "installer identity changed" }
+          New-Item -ItemType Directory -Force measurements | Out-Null
+          "upgrade check passed" | Tee-Object -FilePath measurements\upgrade.txt
 
       - name: Uninstall the launcher; prompts and plug-ins stay
         if: success() || failure()

@@ -18,6 +18,9 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool repaint);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, IntPtr e);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
 }
 "@
@@ -78,15 +81,49 @@ function Save-Window($p, [string] $file) {
   $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
 }
 
-function Find-Element($p, [string] $name) {
+function Find-Element($p, [string] $name, [int] $tries = 50) {
   $root = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
   $cond = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $name
-  for ($i = 0; $i -lt 50; $i++) {
+  for ($i = 0; $i -lt $tries; $i++) {
     $e = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
     if ($e) { return $e }
     Start-Sleep -Milliseconds 200
   }
   return $null
+}
+
+function Invoke-Element($e) {
+  $ip = $null
+  if ($e.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref] $ip)) { $ip.Invoke(); return $true }
+  $tp = $null
+  if ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref] $tp)) { $tp.Toggle(); return $true }
+  return $false
+}
+
+# a real mouse click (the prompt list reacts to clicks on an already-selected row, which UIA selection cannot do)
+function Click-Element($e) {
+  $r = $e.Current.BoundingRectangle
+  [W]::SetCursorPos([int]($r.X + [math]::Min(40, $r.Width / 2)), [int]($r.Y + $r.Height / 2)) | Out-Null
+  Start-Sleep -Milliseconds 120
+  [W]::mouse_event(0x2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 40; [W]::mouse_event(0x4, 0, 0, 0, [IntPtr]::Zero)
+}
+
+function Set-Text($e, [string] $text) {
+  $vp = $null
+  if ($e.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref] $vp)) { $vp.SetValue($text) }
+}
+
+function Get-Text($e) {
+  $vp = $null
+  if ($e -and $e.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref] $vp)) { return $vp.Current.Value }
+  return $null
+}
+
+function Focused-Name { $f = [System.Windows.Automation.AutomationElement]::FocusedElement; if ($f) { $f.Current.Name } else { "" } }
+
+function Visible($p, [string] $name) {
+  $e = Find-Element $p $name 5
+  return ($null -ne $e) -and (-not $e.Current.IsOffscreen)
 }
 
 function Select-Element($e) {
@@ -135,22 +172,125 @@ $result = [ordered]@{
   installedMiB = [math]::Round(((Get-ChildItem (Split-Path $Exe) -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
 }
 
-# 1. first launch (catalog downloaded and verified), screenshots
+# 1. first launch (catalog downloaded and verified): the 1.1.0 flows, with screenshots and checks
+$frames = Join-Path $Out 'frames.jsonl'
+if (Test-Path $frames) { Remove-Item $frames }
+$env:R4N_LAUNCHER_FRAMES = $frames
+$checks = [ordered]@{}
 $first = Start-Launcher (Join-Path $Out 'm-first.json')
 $result.firstLaunch = $first.Metrics
+$fp = $first.Process
 Start-Sleep -Seconds 8
-Save-Window $first.Process (Join-Path $Out 'plugins.png')
-$rootEl = [System.Windows.Automation.AutomationElement]::FromHandle($first.Process.MainWindowHandle)
-$items = $rootEl.FindAll([System.Windows.Automation.TreeScope]::Descendants,
-  (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::ListItem)))
-Write-Host "list items: $(@($items | ForEach-Object { $_.Current.Name }) -join ', ')"
-$row = @($items | Where-Object { $_.Current.Name -eq 'Cry' }) + @($items) | Select-Object -First 1
-if ($row) { Select-Element $row; Start-Sleep -Seconds 2; Save-Window $first.Process (Join-Path $Out 'plugin-details.png') }
-$tab = Find-Element $first.Process 'Prompts tab'
-if ($tab) { Select-Element $tab; Start-Sleep -Seconds 1; Save-Window $first.Process (Join-Path $Out 'prompts.png') }
-$tab = Find-Element $first.Process 'Plugins tab'
-if ($tab) { Select-Element $tab }
-Stop-Launcher $first.Process
+[W]::MoveWindow($fp.MainWindowHandle, 40, 40, 1180, 900, $true) | Out-Null
+Start-Sleep -Seconds 1
+Save-Window $fp (Join-Path $Out 'grid.png')
+
+# plug-in page for Cry, then Back: focus returns to Cry's cover, the grid scroll position is kept
+$open = Find-Element $fp 'Open Cry'
+$checks.cryCard = [bool]$open
+if ($open) {
+  $open.SetFocus()
+  Invoke-Element $open | Out-Null
+  Start-Sleep -Seconds 2
+  Save-Window $fp (Join-Path $Out 'plugin-cry.png')
+  $checks.cryPageStatus = @('Beta build installed (newer than stable)', 'Latest stable 1.0.0 · 1.1.0 beta published', 'Not installed') |
+    Where-Object { Visible $fp $_ } | Select-Object -First 1
+  $shot = Find-Element $fp 'View screenshot: Cry 1.1.0 panel' 10
+  if ($shot) {
+    Invoke-Element $shot | Out-Null; Start-Sleep -Seconds 1
+    Save-Window $fp (Join-Path $Out 'viewer.png')
+    $checks.viewerFocus = Focused-Name
+    $close = Find-Element $fp 'Close screenshot viewer' 10
+    if ($close) { Invoke-Element $close | Out-Null; Start-Sleep -Milliseconds 600 }
+  }
+  $back = Find-Element $fp 'Back to all plug-ins'
+  if ($back) { Invoke-Element $back | Out-Null; Start-Sleep -Seconds 1 }
+  $checks.backFocus = Focused-Name
+  $checks.backFocusOk = ($checks.backFocus -eq 'Open Cry')
+}
+
+# narrow window: one column
+[W]::MoveWindow($fp.MainWindowHandle, 40, 40, 620, 900, $true) | Out-Null
+Start-Sleep -Seconds 1
+Save-Window $fp (Join-Path $Out 'grid-narrow.png')
+[W]::MoveWindow($fp.MainWindowHandle, 40, 40, 1180, 900, $true) | Out-Null
+Start-Sleep -Milliseconds 600
+
+# Settings (modal) and Repair: the scan is read-only; nothing is repaired here
+$settings = Find-Element $fp 'Settings'
+if ($settings) {
+  Invoke-Element $settings | Out-Null; Start-Sleep -Seconds 1
+  $checks.settingsFocus = Focused-Name
+  Save-Window $fp (Join-Path $Out 'settings.png')
+  $scan = Find-Element $fp 'Check all installations' 10
+  if ($scan) {
+    Invoke-Element $scan | Out-Null
+    Start-Sleep -Milliseconds 500
+    for ($i = 0; $i -lt 360 -and -not $scan.Current.IsEnabled; $i++) { Start-Sleep -Milliseconds 500 }   # disabled while checking
+    $root = [System.Windows.Automation.AutomationElement]::FromHandle($fp.MainWindowHandle)
+    $texts = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+      (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Text)))
+    $checks.repairScan = @($texts | ForEach-Object { $_.Current.Name } | Where-Object { $_ -ne 'Check all installations' -and $_ -match 'installation|No R4N plug-ins are installed' }) | Select-Object -First 1
+    $checks.repairButtonShown = Visible $fp 'Repair damaged'
+    Save-Window $fp (Join-Path $Out 'settings-repair.png')
+  }
+  $close = Find-Element $fp 'Close settings' 10
+  if ($close) { Invoke-Element $close | Out-Null; Start-Sleep -Milliseconds 600 }
+  $checks.settingsReturnFocus = Focused-Name
+}
+
+# Install multiple: a fresh, empty selection; Select all eligible; nothing is run here
+$multi = Find-Element $fp 'Install multiple' 10
+if ($multi -and $multi.Current.IsEnabled) {
+  Invoke-Element $multi | Out-Null; Start-Sleep -Milliseconds 800
+  $checks.batchStartsEmpty = Visible $fp 'Nothing selected'
+  $all = Find-Element $fp 'Select all eligible' 10
+  if ($all) { Invoke-Element $all | Out-Null; Start-Sleep -Milliseconds 600 }
+  Save-Window $fp (Join-Path $Out 'install-multiple.png')
+  $cancel = Find-Element $fp 'Cancel batch' 10
+  if ($cancel) { Invoke-Element $cancel | Out-Null; Start-Sleep -Milliseconds 600 }
+} else { $checks.batchStartsEmpty = 'not run: nothing installable (all installed)' }
+
+# Prompts: create, save, and open the same prompt again with a click on its (already selected) row
+$tab = Find-Element $fp 'Prompts tab'
+if ($tab) {
+  Select-Element $tab; Start-Sleep -Seconds 1
+  $new = Find-Element $fp 'New prompt' 10
+  if ($new) {
+    Invoke-Element $new | Out-Null; Start-Sleep -Milliseconds 600
+    Set-Text (Find-Element $fp 'Prompt title' 10) 'CI reopen check'
+    Set-Text (Find-Element $fp 'Prompt text' 10) 'Synthetic prompt created by the CI run.'
+    $save = Find-Element $fp 'Save' 10
+    if ($save) { Invoke-Element $save | Out-Null; Start-Sleep -Milliseconds 800 }
+    $checks.promptEditorOpenAfterSave = Visible $fp 'Prompt title'
+    $row = Find-Element $fp 'CI reopen check' 10
+    if ($row) { Click-Element $row; Start-Sleep -Milliseconds 800 }
+    $checks.promptReopenTitle = Get-Text (Find-Element $fp 'Prompt title' 5)
+    $checks.promptReopenOk = ($checks.promptReopenTitle -eq 'CI reopen check')
+    Save-Window $fp (Join-Path $Out 'prompts.png')
+  }
+  $tab = Find-Element $fp 'Plugins tab'
+  if ($tab) { Select-Element $tab }
+}
+Stop-Launcher $fp
+$result.checks = $checks
+
+# the same transitions with reduced motion (settings.json, as the Settings modal writes it)
+$sf = "$env:LOCALAPPDATA\R4N\Launcher\settings.json"
+if (Test-Path $sf) {
+  $js = Get-Content $sf -Raw | ConvertFrom-Json
+  $js | Add-Member -NotePropertyName motion -NotePropertyValue 'reduced' -Force
+  $js | ConvertTo-Json -Depth 5 | Set-Content $sf -Encoding UTF8
+  $rm = Start-Launcher (Join-Path $Out 'm-reduced.json')
+  Start-Sleep -Seconds 4
+  $open = Find-Element $rm.Process 'Open Cry'
+  if ($open) { Invoke-Element $open | Out-Null; Start-Sleep -Seconds 1; $back = Find-Element $rm.Process 'Back to all plug-ins'; if ($back) { Invoke-Element $back | Out-Null; Start-Sleep -Seconds 1 } }
+  Stop-Launcher $rm.Process
+  $js.motion = 'system'
+  $js | ConvertTo-Json -Depth 5 | Set-Content $sf -Encoding UTF8
+}
+$env:R4N_LAUNCHER_FRAMES = ''
+$result.transitions = @(if (Test-Path $frames) { Get-Content $frames | ForEach-Object { $_ | ConvertFrom-Json } })
 
 # 2. warm launches to the cached catalog
 $warm = @()
@@ -193,6 +333,18 @@ Launcher $($result.exeVersion), installed size $($result.installedMiB) MiB (self
 | Idle visible, $($result.idleVisible.seconds) s after $SettleSeconds s settling | <= 0.2 % of one core; private <= 120 MiB | CPU $($result.idleVisible.cpuPercentOfOneCore) %; private median $($result.idleVisible.privateMiBMedian) MiB (max $($result.idleVisible.privateMiBMax)); working set $($result.idleVisible.workingSetMiBMedian) MiB; $($result.idleVisible.samples) samples |
 | Minimized, $($result.idleMinimized.seconds) s | no periodic work | CPU $($result.idleMinimized.cpuPercentOfOneCore) %; private $($result.idleMinimized.privateMiBMedian) MiB |
 | After normal exit | 0 launcher processes | $($result.processesAfterExit) |
+
+## Transitions (request to first frame; frame intervals over 600 ms)
+
+| Transition | Reduced motion | First frame | Frames | p50 | p95 | Max |
+|---|---|---|---|---|---|---|
+$(($result.transitions | ForEach-Object { "| $($_.label) | $($_.reducedMotion) | $($_.firstFrameMs) ms | $($_.frames) | $($_.p50Ms) ms | $($_.p95Ms) ms | $($_.maxMs) ms |" }) -join "`n")
+
+## UI checks
+
+| Check | Result |
+|---|---|
+$(($result.checks.GetEnumerator() | ForEach-Object { "| $($_.Key) | $($_.Value) |" }) -join "`n")
 "@
 $md | Set-Content (Join-Path $Out 'metrics.md') -Encoding UTF8
 $md

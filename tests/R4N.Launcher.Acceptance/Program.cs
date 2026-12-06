@@ -175,6 +175,65 @@ if (multi is not null)
         $"detected {pre.Version} via {pre.Evidence} at {pre.BundlePath}; after update {post.Version}");
 }
 
+// ---- 1.1.0: Install multiple, then scan-first fleet repair, on real packages ----
+if (only is null || only.Count > 1)
+{
+    var trio = feed.Products.Where(p => (only is null || only.Contains(p.ProductId)) && !detector.Detect(p).IsInstalled)
+                   .Select(p => (p, rel: ReleaseSelector.Select(p, null, false, launcher, system.WindowsBuild).Latest))
+                   .Where(x => x.rel is not null).OrderBy(x => x.rel!.Installer.Size).Take(3).Select(x => x.p).ToList();
+    if (trio.Count >= 2)
+    {
+        var lv = SemVersion.Parse("1.1.0");
+        Resolution Res(CatalogProduct p) => ReleaseResolver.Resolve(p, detector.Detect(p), false, lv, system.WindowsBuild);
+        var batch = new BatchCoordinator();
+        batch.Enter(BatchMode.Install);
+        var emptyAtEntry = batch.Selected.Count == 0;
+        batch.SelectAllEligible(trio.Select(Res));
+        var items = await batch.RunAsync(trio, Res, (p, kind, rel, ct) => Run(p, kind, rel), null, CancellationToken.None);
+        var current = trio.All(p => Res(p).State == ResolutionState.Current);
+        Row($"Install multiple ({string.Join(", ", trio.Select(p => p.DisplayName))}): empty at entry, one at a time, each verified",
+            emptyAtEntry && items.All(i => i.State == BatchItemState.Done) && current,
+            string.Join(" | ", items.Select(i => $"{i.Product.DisplayName}: {i.State} {i.Message}")) + $" | resolver says Current for all: {current}");
+
+        Dictionary<string, (long, DateTime, string)> Snapshot()
+        {
+            var m = new Dictionary<string, (long, DateTime, string)>(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in trio)
+                if (detector.Detect(p).BundlePath is { } b && Directory.Exists(b))
+                    foreach (var f in Directory.EnumerateFiles(b, "*", SearchOption.AllDirectories))
+                        m[f] = (new FileInfo(f).Length, File.GetLastWriteTimeUtc(f), FileVerifier.Sha256OfFile(f) ?? "");
+            return m;
+        }
+        var repairs = 0;
+        var fleet = new FleetRepair((p, ct) => engine.CheckAsync(p, null, ct), async (p, ct) => { repairs++; return await Run(p, OpKind.Repair, null); });
+
+        var before = Snapshot();
+        var scan1 = await fleet.ScanAsync(trio, null, CancellationToken.None);
+        var out1 = await fleet.RepairAsync(scan1, null, CancellationToken.None);
+        var after1 = Snapshot();
+        var untouched = before.Count == after1.Count && before.All(kv => after1.TryGetValue(kv.Key, out var v) && v == kv.Value);
+        Row("Repair on a healthy fleet: full read-only scan, zero writes", scan1.NothingToRepair && out1.Count == 0 && repairs == 0 && untouched,
+            $"{scan1.Summary} Files compared before/after (size, time, SHA-256): {before.Count}, unchanged: {untouched}");
+
+        var victimProduct = trio[^1];
+        var vd = detector.Detect(victimProduct);
+        var vf = vd.Build!.Files.OrderBy(f => f.Size).First();
+        File.WriteAllText(FileVerifier.ToLocal(vd.Vst3Dir!, vf.Path), "damaged by the acceptance run");
+        var others = trio.Take(trio.Count - 1).ToList();
+        var before2 = Snapshot().Where(kv => others.Any(o => detector.Detect(o).BundlePath is { } b && kv.Key.StartsWith(b, StringComparison.OrdinalIgnoreCase))).ToDictionary();
+        var scan2 = await fleet.ScanAsync(trio, null, CancellationToken.None);
+        var out2 = await fleet.RepairAsync(scan2, null, CancellationToken.None);
+        var after2 = Snapshot();
+        var othersUntouched = before2.All(kv => after2.TryGetValue(kv.Key, out var v) && v == kv.Value);
+        var healed = (await engine.CheckAsync(victimProduct, null, CancellationToken.None)).Success && Res(victimProduct).InstalledBuild?.BuildId == vd.Build.BuildId;
+        Row($"Repair with one damaged plug-in ({victimProduct.DisplayName}): scan finds exactly it; only it is repaired, to the same build",
+            scan2.Damaged.Count == 1 && scan2.Damaged[0].Product == victimProduct && repairs == 1 && out2.All(o => o.Success) && othersUntouched && healed,
+            $"{scan2.Summary} Repairs run: {repairs}. Other plug-ins unchanged: {othersUntouched}. Same build after repair: {healed}");
+
+        foreach (var p in trio) await Run(p, OpKind.Uninstall, null);
+    }
+}
+
 return Finish();
 
 int Finish()

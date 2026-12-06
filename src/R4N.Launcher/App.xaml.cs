@@ -86,7 +86,8 @@ public partial class App : Application
             promptsError = $"Your prompt library could not be opened: {ex.Message}\n\nIt is in {paths.PromptsDatabase}; nothing was changed.";
         }
 
-        var plugins = new PluginsViewModel(catalog, detector, engine, packages, receipts, new ImageLoader(http, paths.Images), settings, paths, _log,
+        var history = new ReleaseHistoryStore(Path.Combine(paths.Root, "release-history.json"));
+        var plugins = new PluginsViewModel(catalog, detector, engine, packages, receipts, history, new ImageLoader(http, paths.Images), settings, paths, _log,
                                            version, system.WindowsBuild);
         var window = new MainWindow(new MainViewModel(plugins, prompts, promptsError, settings, paths, version));
         MainWindow = window;

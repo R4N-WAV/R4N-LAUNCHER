@@ -1,11 +1,11 @@
 ; R4N Launcher setup (Inno Setup 6.7+). Built by CI:
-;   ISCC.exe /DAppVersion=1.0.0 /DPublishDir=<dotnet publish output> installer\R4N-Launcher.iss
+;   ISCC.exe /DAppVersion=1.1.0 /DPublishDir=<dotnet publish output> installer\R4N-Launcher.iss
 ; Per-user install, no administrator rights: %LocalAppData%\Programs\R4N Launcher.
 ; Uninstalling removes the program only. Installed plug-ins and the prompt library
 ; (%LocalAppData%\R4N\Launcher) are kept.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.1.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\publish"

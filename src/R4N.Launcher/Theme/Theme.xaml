@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:R4N.Launcher.ViewModels">
 
-    <!-- R4N dark palette. Text colours keep at least 4.5:1 contrast on the surfaces they sit on. -->
+    <!-- R4N dark palette: restrained and angular (2-4 px corners). Text colours keep at least 4.5:1 contrast on the surfaces they sit on. -->
     <Color x:Key="BgColor">#0E0F12</Color>
     <Color x:Key="SurfaceColor">#16171C</Color>
     <Color x:Key="RaisedColor">#1E2027</Color>
@@ -38,7 +38,7 @@
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Rectangle Margin="-3" RadiusX="7" RadiusY="7" Stroke="{StaticResource Accent}" StrokeThickness="2" SnapsToDevicePixels="True" />
+                    <Rectangle Margin="-3" RadiusX="3" RadiusY="3" Stroke="{StaticResource Accent}" StrokeThickness="2" SnapsToDevicePixels="True" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -88,7 +88,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" SnapsToDevicePixels="True">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" SnapsToDevicePixels="True">
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -134,7 +134,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="16" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                    <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="2" BorderBrush="{StaticResource Line}" BorderThickness="1">
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -154,6 +154,7 @@
 
     <Style TargetType="CheckBox">
         <Setter Property="Foreground" Value="{StaticResource Text}" />
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
     </Style>
 
@@ -171,7 +172,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -197,7 +198,7 @@
                             <Thumb>
                                 <Thumb.Template>
                                     <ControlTemplate TargetType="Thumb">
-                                        <Border Background="{StaticResource Line}" CornerRadius="4" Margin="2" />
+                                        <Border Background="{StaticResource Line}" CornerRadius="2" Margin="2" />
                                     </ControlTemplate>
                                 </Thumb.Template>
                             </Thumb>
@@ -218,7 +219,7 @@
                                     <Thumb>
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border Background="{StaticResource Line}" CornerRadius="4" Margin="2" />
+                                                <Border Background="{StaticResource Line}" CornerRadius="2" Margin="2" />
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -251,7 +252,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="B" Background="{StaticResource Surface}" CornerRadius="8" BorderThickness="1" BorderBrush="Transparent">
+                    <Border x:Name="B" Background="{StaticResource Surface}" CornerRadius="4" BorderThickness="1" BorderBrush="Transparent">
                         <ContentPresenter Margin="{TemplateBinding Padding}" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -280,8 +281,9 @@
                         <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,0">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <Image Source="/Assets/r4n-mark.png" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality" />
-                                    <TextBlock Text="Launcher" FontSize="15" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Text}" />
+                                    <Image Source="/Assets/r4n-logo.png" Height="20" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                                           AutomationProperties.Name="R4N" VerticalAlignment="Center" />
+                                    <TextBlock Text="LAUNCHER" FontSize="11.5" FontWeight="SemiBold" Margin="10,3,0,0" VerticalAlignment="Center" Foreground="{StaticResource Muted}" />
                                 </StackPanel>
                                 <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1" />
                             </DockPanel>
@@ -336,10 +338,45 @@
         <Setter Property="BorderBrush" Value="{StaticResource Line}" />
     </Style>
 
+    <!-- a cover that is a button: no chrome, an accent outline on hover and keyboard focus -->
+    <Style x:Key="CoverButton" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="B" BorderThickness="1" BorderBrush="Transparent" CornerRadius="3" ClipToBounds="True" Background="{StaticResource Raised}">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Accent}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="Card" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource Surface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="10" />
+    </Style>
+
+    <Style TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Text}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
     <vm:NullToCollapsed x:Key="NullToCollapsed" />
     <vm:NullToCollapsed x:Key="NullToVisible" Invert="True" />
     <vm:BoolToCollapsed x:Key="BoolToCollapsed" />
     <vm:BoolToCollapsed x:Key="InvertBoolToCollapsed" Invert="True" />
     <vm:ToneToBrush x:Key="ToneToBrush" />
+    <vm:Shrink x:Key="Shrink" />
 </ResourceDictionary>

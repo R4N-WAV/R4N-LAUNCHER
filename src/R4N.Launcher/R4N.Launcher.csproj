@@ -24,5 +24,11 @@
   <ItemGroup>
     <Resource Include="Assets\r4n.ico" />
     <Resource Include="Assets\r4n-mark.png" />
+    <!-- the real R4N mark (Data Pack appendix, SHA-256 8b2e566f...), white on transparent -->
+    <Resource Include="Assets\r4n-logo.png" />
+    <!-- packaged covers and screenshots (genuine product imagery; sources in catalog/media/index.json) -->
+    <Resource Include="..\..\catalog\covers\*.jpg" Link="Covers\%(Filename)%(Extension)" />
+    <Resource Include="..\..\catalog\media\index.json" Link="Media\index.json" />
+    <Resource Include="..\..\catalog\media\*\*.jpg" Link="Media\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
