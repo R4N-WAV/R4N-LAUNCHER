@@ -1,0 +1,74 @@
+# Publishing R4N plug-ins to the launcher
+
+The launcher shows whatever the **signed catalog** lists. The catalog is rebuilt every hour by
+`.github/workflows/catalog.yml` in this repository from the products' GitHub releases. The launcher never needs
+rebuilding to show a new version or a new product.
+
+## Ship a release from any branch
+
+In the plug-in's repository (all nine are set up this way), on the branch you want to ship:
+
+1. Set the version in the source (`project(<Name> VERSION x.y.z)` in `CMakeLists.txt`; Cry: the `VERSION` file).
+   Use a new number for every release: a version that is already published is never replaced.
+2. Ask for the release, any one of:
+   - push a tag: `git tag v1.0.1 && git push origin v1.0.1`
+   - GitHub website: **Actions → (the build workflow) → Run workflow**, choose the branch, enter `1.0.1` as *release*
+   - commit `.github/r4n/release.json` with `{"version": "1.0.1"}` on that branch (works from the phone).
+     Isai only builds commits marked `[release]` or `[test build]`, so put `[release]` in that commit message.
+3. The workflow builds, runs the product's tests and its installer test, then publishes release `v1.0.1`.
+   Assets get version-stamped names and an `r4n-manifest.json` (every file with its SHA-256). The release is a
+   draft until each upload has been downloaded again and compared.
+4. Within the hour the catalog workflow picks it up, checks the manifest against the uploaded files and signs
+   it. To make it appear at once: **R4N-LAUNCHER → Actions → catalog → Run workflow**.
+
+A version with a pre-release suffix (`1.1.0-beta.1`) or a GitHub release marked *pre-release* goes into the
+**beta** channel. Producers only see beta versions when they turn on *Settings → Offer beta versions*.
+
+## Private source repositories (Isai, Neethi)
+
+Their binaries must be public for the launcher, and their code stays private. The catalog serves them from
+distribution copies in this repository (`r4n.isai-v1.0.0` and so on: identical bytes, same manifest). For a new
+private release, use one of these:
+- **Automatic:** add a repository secret `R4N_SOURCE_TOKEN` here, holding a fine-grained GitHub token with
+  *Contents: read* on the private product repositories. The catalog workflow then copies each new release by
+  itself.
+- **By hand:** see `mirror/README.md`.
+
+## Add a new plug-in
+
+1. Give the repository a release workflow like the others. Copy `publisher/kit/` into `.github/r4n/` and a
+   `publish` job like the one in `anbu/.github/workflows/build.yml`. Set `PRODUCT_ID`, which is
+   `r4n.<name>`, permanent, and never reused. Also set the installer family (`inno`, `nsis` or `xsetup`), the
+   uninstall key (`{AppId}_is1` for Inno) and the bundle name.
+2. Either add the product to `catalog/sources.json` (name, repository, optional artwork in `catalog/art/`), or
+   just add the topic **`r4n-plugin`** to the public repository. Topic-discovered products from the R4N-WAV
+   account appear automatically. The topic is only a hint: a product shows up only with a valid manifest whose
+   files match the release.
+3. The installer must support a silent install that returns exit code 0 on success, and write an Apps &
+   Features entry (`DisplayVersion`, `InstallLocation`, `UninstallString`). Inno Setup and NSIS do this already.
+   Families other than the three above need a new adapter in the launcher (`InstallerAdapters.cs`).
+
+## Trust model
+
+- The catalog is signed **keylessly with Sigstore**, so there is no key to keep, rotate or leak. The signing
+  certificate is issued to `R4N-WAV/R4N-LAUNCHER/.github/workflows/catalog.yml@refs/heads/*` by GitHub Actions
+  OIDC and recorded in the public Rekor log. The launcher verifies all of this offline, with the Sigstore trust
+  root built into it, before it uses anything in the catalog.
+- **Revocation:** delete or fix the release; the next catalog run drops it. A launcher refuses a catalog older
+  (by sequence) than one it already trusts. A catalog not re-signed for 30 days is shown as out of date.
+- **Root rotation:** if Sigstore rotates its public-good root, replace
+  `src/R4N.Launcher.Core/Trust/sigstore-trusted-root.json` with the new `trusted_root.json` from
+  sigstore/root-signing and ship a launcher update.
+- Anyone who can push to a branch of R4N-LAUNCHER can sign a catalog, so treat write access to this
+  repository like a signing key. The same holds for write access to the plug-in repositories and their
+  releases.
+
+## Old moving releases and the release branches
+
+The release set-up lives on branch `claude/clever-knuth-7syfzn` in each plug-in repository, which has published
+v1.0.0. Until that branch is merged into a repository's main branch, pushes to main still run the old workflow.
+For Anbu, Thudi, Neethi and Kural that means the `latest` release is recreated; Isai's `test-build` works the
+same way. Merge the branch (or copy its `.github/` changes) to stop that.
+
+The old `latest` / `test-build` releases are ignored by the launcher (they have no manifest). They were left in
+place in case the R4N website links to them. Delete them on GitHub once nothing links there any more.

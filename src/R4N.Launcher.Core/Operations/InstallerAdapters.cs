@@ -25,8 +25,13 @@ public abstract class InstallerAdapter
         _ => throw new NotSupportedException($"installer family '{family}' is not supported by this launcher"),
     };
 
+    /// <summary>Test hook only: extra folders accepted besides Program Files.</summary>
+    internal static List<string> ExtraUninstallerRoots { get; } = [];
+
     /// <summary>The executable at the start of an UninstallString, accepted only inside Program Files.</summary>
-    public static string UninstallerPath(string? uninstallString)
+    public static string UninstallerPath(string? uninstallString) => UninstallerPathFor(uninstallString, ExtraUninstallerRoots);
+
+    internal static string UninstallerPathFor(string? uninstallString, IEnumerable<string> extraRoots)
     {
         if (string.IsNullOrWhiteSpace(uninstallString)) throw new InvalidOperationException("the product has no uninstaller registered");
         var s = uninstallString.Trim();
@@ -48,7 +53,7 @@ public abstract class InstallerAdapter
         {
             Environment.GetEnvironmentVariable("ProgramW6432"), Environment.GetEnvironmentVariable("ProgramFiles"),
             Environment.GetEnvironmentVariable("ProgramFiles(x86)"),
-        }.Where(p => !string.IsNullOrEmpty(p)).Select(p => Path.GetFullPath(p!).TrimEnd('\\') + "\\");
+        }.Where(p => !string.IsNullOrEmpty(p)).Concat(extraRoots).Select(p => Path.GetFullPath(p!).TrimEnd('\\') + "\\");
         if (OperatingSystem.IsWindows() && !allowed.Any(a => full.StartsWith(a, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException($"the registered uninstaller is outside Program Files ({full}); remove the product from Windows Settings > Apps");
         if (!File.Exists(full)) throw new FileNotFoundException("the registered uninstaller is missing", full);

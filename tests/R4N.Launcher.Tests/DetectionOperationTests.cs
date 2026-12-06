@@ -31,6 +31,8 @@ public sealed class World : IDisposable
 
     public World(params string[] versions)
     {
+        lock (InstallerAdapter.ExtraUninstallerRoots)
+            if (!InstallerAdapter.ExtraUninstallerRoots.Contains(global::System.IO.Path.GetTempPath())) InstallerAdapter.ExtraUninstallerRoots.Add(global::System.IO.Path.GetTempPath());
         Locations = new FakeLocations(Tmp.Sub(Path.Combine("CommonFiles", "VST3")), Tmp.Sub(Path.Combine("User", "VST3")));
         Runner = new FakeInstallerRunner(Registry, Locations.SystemRoot);
         Paths = new AppPaths(Tmp.Sub("app"), Tmp.Sub("preserved"));
@@ -377,11 +379,23 @@ public class InstallerAdapterTests
     [InlineData("/opt/x/unins000.exe /SILENT", "/opt/x/unins000.exe")]
     public void Uninstaller_path_is_parsed(string s, string expected)
     {
-        Directory.CreateDirectory("/tmp/r4n-adapter-test");
-        var file = Path.Combine("/tmp/r4n-adapter-test", "unins000.exe");
+        var dir = Path.Combine(Path.GetTempPath(), "r4n-adapter-test");
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "unins000.exe"), "");
+        lock (InstallerAdapter.ExtraUninstallerRoots)
+            if (!InstallerAdapter.ExtraUninstallerRoots.Contains(Path.GetTempPath())) InstallerAdapter.ExtraUninstallerRoots.Add(Path.GetTempPath());
+        var got = InstallerAdapter.UninstallerPath(s.Replace("/opt/x", dir));
+        Assert.Equal(Path.GetFullPath(expected.Replace("/opt/x", dir)), got);
+    }
+
+    [Fact]
+    public void Uninstaller_outside_program_files_is_refused_on_windows()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var file = Path.Combine(Path.GetTempPath(), "r4n-evil", "unins000.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, "");
-        var got = InstallerAdapter.UninstallerPath(s.Replace("/opt/x", "/tmp/r4n-adapter-test"));
-        Assert.Equal(expected.Replace("/opt/x", "/tmp/r4n-adapter-test"), got);
+        Assert.Throws<InvalidOperationException>(() => InstallerAdapter.UninstallerPathFor($"\"{file}\"", []));
     }
 
     [Fact]
