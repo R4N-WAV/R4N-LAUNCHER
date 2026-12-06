@@ -140,7 +140,11 @@ $first = Start-Launcher (Join-Path $Out 'm-first.json')
 $result.firstLaunch = $first.Metrics
 Start-Sleep -Seconds 8
 Save-Window $first.Process (Join-Path $Out 'plugins.png')
-$row = Find-Element $first.Process 'Anbu'
+$rootEl = [System.Windows.Automation.AutomationElement]::FromHandle($first.Process.MainWindowHandle)
+$items = $rootEl.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+  (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::ListItem)))
+Write-Host "list items: $(@($items | ForEach-Object { $_.Current.Name }) -join ', ')"
+$row = @($items | Where-Object { $_.Current.Name -eq 'Cry' }) + @($items) | Select-Object -First 1
 if ($row) { Select-Element $row; Start-Sleep -Seconds 2; Save-Window $first.Process (Join-Path $Out 'plugin-details.png') }
 $tab = Find-Element $first.Process 'Prompts tab'
 if ($tab) { Select-Element $tab; Start-Sleep -Seconds 1; Save-Window $first.Process (Join-Path $Out 'prompts.png') }
