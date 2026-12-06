@@ -188,6 +188,18 @@ Save-Window $fp (Join-Path $Out 'grid.png')
 # plug-in page for Cry, then Back: focus returns to Cry's cover, the grid scroll position is kept
 $open = Find-Element $fp 'Open Cry'
 $checks.cryCard = [bool]$open
+if (-not $open) {
+  # diagnostics: what UI Automation sees (names only; the catalog is public product data)
+  $rootEl = [System.Windows.Automation.AutomationElement]::FromHandle($fp.MainWindowHandle)
+  Write-Host "UIA root: '$($rootEl.Current.Name)' $($rootEl.Current.ControlType.ProgrammaticName) handle $($fp.MainWindowHandle)"
+  $w = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+  function Dump($e, [int] $depth) {
+    if ($depth -gt 9) { return }
+    $c = $w.GetFirstChild($e); $n = 0
+    while ($c -and $n -lt 40) { Write-Host ("  " * $depth + "$($c.Current.ControlType.ProgrammaticName) '$($c.Current.Name)' offscreen=$($c.Current.IsOffscreen)"); Dump $c ($depth + 1); $c = $w.GetNextSibling($c); $n++ }
+  }
+  try { Dump $rootEl 0 } catch { Write-Host "dump failed: $_" }
+}
 if ($open) {
   $open.SetFocus()
   Invoke-Element $open | Out-Null
@@ -211,7 +223,7 @@ if ($open) {
 
 # narrow window: one column
 [W]::MoveWindow($fp.MainWindowHandle, 40, 40, 620, 900, $true) | Out-Null
-Start-Sleep -Seconds 1
+Start-Sleep -Seconds 3
 Save-Window $fp (Join-Path $Out 'grid-narrow.png')
 [W]::MoveWindow($fp.MainWindowHandle, 40, 40, 1180, 900, $true) | Out-Null
 Start-Sleep -Milliseconds 600

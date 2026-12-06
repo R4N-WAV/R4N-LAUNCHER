@@ -24,28 +24,28 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- toolbar (normal) -->
-            <DockPanel Margin="20,16,20,10" Visibility="{Binding BatchActive, Converter={StaticResource InvertBoolToCollapsed}}">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Content="Install multiple" Command="{Binding InstallMultipleCommand}" Margin="8,0,0,0" AutomationProperties.Name="Install multiple"
-                            ToolTip="Choose several plug-ins to install one after another" />
-                    <Button Content="Update multiple" Command="{Binding UpdateMultipleCommand}" Margin="8,0,0,0" AutomationProperties.Name="Update multiple"
-                            ToolTip="Choose several updates to apply one after another" />
-                    <Button Content="Check for updates" Command="{Binding RefreshCommand}" Margin="8,0,0,0" ToolTip="F5" />
-                    <Button x:Name="SettingsButton" Content="Settings" Margin="8,0,0,0" AutomationProperties.Name="Settings"
-                            Command="{Binding DataContext.OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Beta versions, VST3 folders, motion, Repair, About" />
-                </StackPanel>
-                <WrapPanel>
-                    <RadioButton Style="{StaticResource Chip}" Content="{Binding AllLabel}" IsChecked="{Binding FilterAll}" GroupName="filter" Margin="0,0,8,6" AutomationProperties.Name="Show all plug-ins" />
-                    <RadioButton Style="{StaticResource Chip}" Content="{Binding InstalledLabel}" IsChecked="{Binding FilterInstalled}" GroupName="filter" Margin="0,0,8,6" AutomationProperties.Name="Show installed plug-ins" />
-                    <RadioButton Style="{StaticResource Chip}" Content="{Binding UpdatesLabel}" IsChecked="{Binding FilterUpdates}" GroupName="filter" Margin="0,0,16,6" AutomationProperties.Name="Show plug-ins with updates" />
-                    <Grid Width="220" Margin="0,0,0,6">
-                        <TextBox x:Name="SearchBox" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search plug-ins" />
-                        <TextBlock Text="Search plug-ins  (Ctrl+F)" Style="{StaticResource MutedText}" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+            <!-- toolbar (normal): filters and search, then actions; wraps onto a second line when narrow -->
+            <WrapPanel Margin="20,16,20,4" Visibility="{Binding BatchActive, Converter={StaticResource InvertBoolToCollapsed}}">
+                <StackPanel Orientation="Horizontal" Margin="0,0,24,8">
+                    <RadioButton Style="{StaticResource Chip}" Content="{Binding AllLabel}" IsChecked="{Binding FilterAll}" GroupName="filter" Margin="0,0,8,0" AutomationProperties.Name="Show all plug-ins" />
+                    <RadioButton Style="{StaticResource Chip}" Content="{Binding InstalledLabel}" IsChecked="{Binding FilterInstalled}" GroupName="filter" Margin="0,0,8,0" AutomationProperties.Name="Show installed plug-ins" />
+                    <RadioButton Style="{StaticResource Chip}" Content="{Binding UpdatesLabel}" IsChecked="{Binding FilterUpdates}" GroupName="filter" Margin="0,0,12,0" AutomationProperties.Name="Show plug-ins with updates" />
+                    <Grid Width="200">
+                        <TextBox x:Name="SearchBox" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search plug-ins" VerticalAlignment="Center" />
+                        <TextBlock Text="Search  (Ctrl+F)" Style="{StaticResource MutedText}" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                    Visibility="{Binding Search, Converter={StaticResource NullToVisible}}" />
                     </Grid>
-                </WrapPanel>
-            </DockPanel>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8" VerticalAlignment="Center">
+                    <Button Content="Install multiple" Command="{Binding InstallMultipleCommand}" Margin="0,0,8,0" AutomationProperties.Name="Install multiple"
+                            ToolTip="Choose several plug-ins to install one after another" />
+                    <Button Content="Update multiple" Command="{Binding UpdateMultipleCommand}" Margin="0,0,8,0" AutomationProperties.Name="Update multiple"
+                            ToolTip="Choose several updates to apply one after another" />
+                    <Button Content="Check for updates" Command="{Binding RefreshCommand}" Margin="0,0,8,0" ToolTip="F5" />
+                    <Button x:Name="SettingsButton" Content="Settings" AutomationProperties.Name="Settings"
+                            Command="{Binding DataContext.OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Ctrl+, · Beta versions, VST3 folders, motion, Repair, About" />
+                </StackPanel>
+            </WrapPanel>
 
             <!-- toolbar (Install multiple / Update multiple) -->
             <Border Margin="20,16,20,10" Padding="12,8" Style="{StaticResource Card}" BorderBrush="{StaticResource Accent}"
