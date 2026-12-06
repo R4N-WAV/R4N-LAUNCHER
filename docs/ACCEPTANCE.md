@@ -42,15 +42,29 @@ These need the owner's machine.
 
 ## Performance (guide section 6), packaged Release build
 
-| Scenario | Target | Measured (run of `1.0.0+cb3dd95`) |
-|---|---|---|
-| Warm launch to the cached catalog, 10 runs | median ≤ 1.5 s | first frame median **758 ms** (worst 777); catalog painted median **902 ms** (worst 908) |
-| First launch (catalog downloaded and verified) | reported separately | first frame 939 ms; catalog ready 1293 ms |
-| Idle, visible, 5 min after 60 s settling | ≤ 0.2 % of one core; private ≤ 120 MiB | **0 %** CPU; private **66.8 MiB** median (max 67.7); working set 56.9 MiB; 60 samples, whole process tree |
-| Minimized, 60 s | no periodic work | 0 % CPU; private 64.3 MiB |
-| After normal exit | 0 launcher processes | **0** |
-| Prompt library, 1,000 prompts | median save/copy ≤ 100 ms; search ≤ 250 ms | Windows runner: save median **3.0 ms**, copy **0.01 ms**, search median **3.8 ms** (max 16.3 ms) |
-| Download memory with a 500 MiB package | ≤ +50 MiB private | **Not measured** (no product is that big). By construction: fixed 64 KiB buffer, streamed to disk, hashed while writing. |
-| Installed size | measure | 139 MiB on disk (self-contained runtime); setup 46.7 MB |
+| Scenario | Target | `1.0.0+cb3dd95` | `1.0.1+7d891d7` (released) |
+|---|---|---|---|
+| Warm launch to the cached catalog, 10 runs | median ≤ 1.5 s | first frame median **758 ms** (worst 777); catalog painted median **902 ms** (worst 908) | first frame median **743 ms** (worst 793); catalog painted median **873 ms** (worst 923) |
+| First launch (catalog downloaded and verified) | reported separately | first frame 939 ms; catalog ready 1293 ms | first frame 1047 ms; catalog ready 1461 ms |
+| Idle, visible, 5 min after 60 s settling | ≤ 0.2 % of one core; private ≤ 120 MiB | **0 %** CPU; private **66.8 MiB** median (max 67.7); working set 56.9 MiB | **0.01 %** CPU; private **67.6 MiB** (max 67.8); working set 54.8 MiB |
+| Minimized, 60 s | no periodic work | 0 % CPU; private 64.3 MiB | 0 % CPU; private 61.5 MiB |
+| After normal exit | 0 launcher processes | **0** | **0** |
+| Prompt library, 1,000 prompts | median save/copy ≤ 100 ms; search ≤ 250 ms | Windows runner: save median **3.0 ms**, copy **0.01 ms**, search median **3.8 ms** (max 16.3 ms) | (same store code) |
+| Download memory with a 500 MiB package | ≤ +50 MiB private | **Not measured** (no product is that big). By construction: fixed 64 KiB buffer, streamed to disk, hashed while writing. | not measured |
+| Installed size | measure | 139 MiB on disk (self-contained runtime); setup 46.7 MB | same |
 
 The reference hardware (i5-11600K, 16 GB) was not available; numbers are from the runner above.
+
+## What was seen on screen
+
+Every CI run attaches screenshots of the installed launcher to the `ci-evidence` pre-release. Reviewed: the
+Plugins list (9 products with artwork, status and actions) and the Prompts tab, both in the dark theme with a
+dark title bar. They led to the 1.0.1 fixes (header label colour, refresh button state, accessible row names).
+
+**Not seen:**
+- The details panel. The measurement script could not select a list row: UI Automation in the CI session
+  returned no list items, though it found the tabs. Whether list rows reach screen readers correctly has
+  therefore not been verified either.
+- The UI at 150% and 200% scaling.
+
+Please check these by hand on a Windows PC: open a plug-in's details, use Tab and arrow keys, and try Narrator.
