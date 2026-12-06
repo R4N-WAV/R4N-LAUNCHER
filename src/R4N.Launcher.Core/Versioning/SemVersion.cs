@@ -95,6 +95,8 @@ public sealed partial class SemVersion : IComparable<SemVersion>, IEquatable<Sem
     public override string ToString() =>
         $"{Major}.{Minor}.{Patch}" + (Prerelease is null ? "" : "-" + Prerelease) + (Build is null ? "" : "+" + Build);
 
+    public static bool operator ==(SemVersion? a, SemVersion? b) => a is null ? b is null : a.Equals(b);
+    public static bool operator !=(SemVersion? a, SemVersion? b) => !(a == b);
     public static bool operator <(SemVersion a, SemVersion b) => a.CompareTo(b) < 0;
     public static bool operator >(SemVersion a, SemVersion b) => a.CompareTo(b) > 0;
     public static bool operator <=(SemVersion a, SemVersion b) => a.CompareTo(b) <= 0;

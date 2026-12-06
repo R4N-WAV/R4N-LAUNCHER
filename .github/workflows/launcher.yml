@@ -1,0 +1,156 @@
+name: launcher
+
+# Builds, tests, packages and measures the R4N Launcher on Windows; publishes release launcher-vX.Y.Z when
+# release.json asks for a version that is not published yet (or by hand: Run workflow).
+on:
+  push:
+    branches: ["**"]
+    paths-ignore: ["catalog/**", "mirror/**", "**.md", "publisher/**"]
+  workflow_dispatch:
+    inputs:
+      acceptance:
+        description: "Run the real-package acceptance run (installs every plug-in on the runner)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: launcher-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Unit tests (core logic)
+        run: dotnet test tests/R4N.Launcher.Tests -c Release --logger "console;verbosity=normal"
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content release.json -Raw | ConvertFrom-Json).version
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "R4N Launcher $v"
+
+      - name: Unit tests on Windows (includes the 1,000-prompt timing)
+        run: dotnet test tests/R4N.Launcher.Tests -c Release --logger "console;verbosity=detailed"
+
+      - name: Publish (Release, self-contained, win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish src/R4N.Launcher/R4N.Launcher.csproj -c Release -o publish -p:Version=${{ steps.ver.outputs.version }}
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          "{0:N1} MiB published" -f ((Get-ChildItem publish -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
+
+      - name: Setup (Inno Setup 6.7)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $ok = (Test-Path $iscc) -and ((Get-Item $iscc).VersionInfo.FileVersionRaw -ge [version]"6.7.0")
+          if (-not $ok) {
+            Invoke-WebRequest "https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe" -OutFile is.exe
+            Start-Process .\is.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-" -Wait
+          }
+          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" "/DPublishDir=$PWD\publish" installer\R4N-Launcher.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Install the launcher like a producer would (per user, silent)
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist\*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=launcher-setup.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content launcher-setup.log -Tail 30; exit 1 }
+          $exe = "$env:LOCALAPPDATA\Programs\R4N Launcher\R4N Launcher.exe"
+          if (-not (Test-Path $exe)) { throw "not installed: $exe" }
+          (Get-Item $exe).VersionInfo | Format-List ProductVersion, FileVersion
+          "EXE=$exe" >> $env:GITHUB_ENV
+
+      - name: Acceptance run with the real catalog and real plug-in installers
+        if: github.event_name == 'push' || inputs.acceptance
+        shell: pwsh
+        run: |
+          dotnet run --project tests/R4N.Launcher.Acceptance -c Release
+          $code = $LASTEXITCODE
+          Get-Content acceptance-report.md
+          Get-Content acceptance-report.md >> $env:GITHUB_STEP_SUMMARY
+          exit $code
+
+      - name: Measure the packaged launcher (startup, idle, exit) and take screenshots
+        if: success() || failure()
+        shell: powershell
+        run: |
+          & .\ci\measure.ps1 -Exe $env:EXE -Out measurements
+          Get-Content measurements\metrics.md >> $env:GITHUB_STEP_SUMMARY
+          exit $LASTEXITCODE
+
+      - name: Uninstall the launcher; prompts and plug-ins stay
+        if: success() || failure()
+        shell: pwsh
+        run: |
+          $data = "$env:LOCALAPPDATA\R4N\Launcher"
+          New-Item -ItemType Directory -Force $data | Out-Null
+          if (-not (Test-Path "$data\prompts.db")) { throw "the launcher did not create its prompt library" }
+          $un = "$env:LOCALAPPDATA\Programs\R4N Launcher\unins000.exe"
+          Start-Process $un -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          for ($i = 0; $i -lt 60 -and (Test-Path "$env:LOCALAPPDATA\Programs\R4N Launcher\R4N Launcher.exe"); $i++) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path "$env:LOCALAPPDATA\Programs\R4N Launcher\R4N Launcher.exe") { throw "the launcher was not removed" }
+          if (-not (Test-Path "$data\prompts.db")) { throw "uninstalling removed the prompt library" }
+          "launcher removed; prompt library kept at $data"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launcher-windows
+          path: |
+            dist/*.exe
+            acceptance-report.md
+            measurements/
+            launcher-setup.log
+          if-no-files-found: ignore
+          retention-days: 30
+
+  release:
+    needs: [unit-linux, windows]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: launcher-windows
+          path: art
+      - name: Publish launcher-vX.Y.Z (once; draft until the upload is verified)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v=$(python3 -c 'import json; print(json.load(open("release.json"))["version"])')
+          tag="launcher-v$v"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag already published"; exit 0; fi
+          setup=$(ls art/dist/*.exe | head -1)
+          sha=$(sha256sum "$setup" | cut -d' ' -f1)
+          printf '%s\n' "R4N Launcher $v for Windows 10/11 (x64), built from \`$GITHUB_SHA\`." "" \
+            "Run **$(basename "$setup")**: it installs for your Windows user, no administrator rights needed (Windows may say *Windows protected your PC*: *More info* > *Run anyway*; the installer is not code-signed)." \
+            "" "SHA-256: \`$sha\`" "" "Uninstalling the launcher keeps your installed plug-ins and your prompt library." > notes.md
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "R4N Launcher $v" --notes-file notes.md "$setup"
+          mkdir check && gh release download "$tag" --dir check
+          [ "$(sha256sum "check/$(basename "$setup")" | cut -d' ' -f1)" = "$sha" ] || { echo "upload differs"; exit 1; }
+          gh release edit "$tag" --draft=false --latest
+          echo "published $tag"

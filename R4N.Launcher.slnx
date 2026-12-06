@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/R4N.Launcher.Core/R4N.Launcher.Core.csproj" />
+    <Project Path="src/R4N.Launcher/R4N.Launcher.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/R4N.Launcher.Acceptance/R4N.Launcher.Acceptance.csproj" />
     <Project Path="tests/R4N.Launcher.Tests/R4N.Launcher.Tests.csproj" />
   </Folder>
 </Solution>

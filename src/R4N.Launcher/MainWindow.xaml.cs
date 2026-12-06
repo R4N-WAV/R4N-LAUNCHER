@@ -1,0 +1,59 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Input;
+using R4N.Launcher.Services;
+using R4N.Launcher.ViewModels;
+
+namespace R4N.Launcher;
+
+public partial class MainWindow : Window
+{
+    private readonly MainViewModel _vm;
+
+    public ICommand SelectPluginsCommand { get; }
+    public ICommand SelectPromptsCommand { get; }
+
+    public MainWindow(MainViewModel vm)
+    {
+        _vm = vm;
+        SelectPluginsCommand = new RelayCommand(() => _vm.Tab = 0);
+        SelectPromptsCommand = new RelayCommand(() => _vm.Tab = 1);
+        InitializeComponent();
+        DataContext = vm;
+        if (vm.Settings.WindowWidth is { } w && vm.Settings.WindowHeight is { } h && w >= MinWidth && h >= MinHeight)
+        {
+            Width = Math.Min(w, SystemParameters.VirtualScreenWidth);
+            Height = Math.Min(h, SystemParameters.VirtualScreenHeight);
+        }
+        ContentRendered += async (_, _) =>
+        {
+            var started = System.Diagnostics.Process.GetCurrentProcess().StartTime.ToUniversalTime();
+            var firstFrame = (DateTime.UtcNow - started).TotalMilliseconds;
+            await vm.Plugins.StartAsync();
+            var ready = (DateTime.UtcNow - started).TotalMilliseconds;
+            // measurement hook for the acceptance runs: process start -> first frame -> catalog painted and detected
+            if (Environment.GetEnvironmentVariable("R4N_LAUNCHER_METRICS") is { Length: > 0 } metrics)
+                System.IO.File.WriteAllText(metrics, System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    firstFrameMs = Math.Round(firstFrame), catalogReadyMs = Math.Round(ready),
+                    products = vm.Plugins.Products.Count, catalog = vm.Plugins.CatalogText,
+                }));
+        };
+        Activated += (_, _) => vm.Plugins.RefreshStatusText();   // "checked 5 min ago" is recomputed on focus, not by a timer
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (_vm.Prompts is not null && !_vm.Prompts.ConfirmLeave()) { e.Cancel = true; return; }
+        if (_vm.Plugins.Busy && !Dialogs.Confirm("An installation is running",
+                "Closing now stops the launcher, not the installer: Windows lets it finish, and the launcher checks the result the next time it starts.",
+                "Close anyway"))
+        {
+            e.Cancel = true;
+            return;
+        }
+        _vm.SaveWindow(ActualWidth, ActualHeight);
+        _vm.Plugins.Stop();
+        base.OnClosing(e);
+    }
+}

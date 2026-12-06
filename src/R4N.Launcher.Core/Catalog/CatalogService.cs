@@ -38,6 +38,7 @@ public sealed class CatalogService
     public static readonly Uri DefaultFeed = new("https://github.com/R4N-WAV/R4N-LAUNCHER/releases/download/catalog/catalog.json");
     public static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(30);
     public static readonly TimeSpan PeriodicInterval = TimeSpan.FromHours(6);
+    public static readonly TimeSpan MinInterval = TimeSpan.FromSeconds(15);
     private const int MaxCatalogBytes = 16 << 20;
 
     private sealed class Meta
@@ -127,6 +128,8 @@ public sealed class CatalogService
             var now = _clock.GetUtcNow();
             if (_meta.NextAttemptUtc is { } next && next > now)
                 return Publish(false);
+            if (_feed is not null && _meta.LastSuccessUtc is { } ok && now - ok < MinInterval)
+                return Publish(false);   // just checked: repeated clicks do not repeat the request
             Publish(true);
             _meta.LastAttemptUtc = now;
             try

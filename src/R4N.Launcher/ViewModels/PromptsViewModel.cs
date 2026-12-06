@@ -1,0 +1,253 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Windows.Input;
+using System.Windows.Threading;
+using R4N.Launcher.Core.Prompts;
+using R4N.Launcher.Services;
+
+namespace R4N.Launcher.ViewModels;
+
+public sealed class PromptItem(PromptsViewModel owner, PromptSummary s) : ObservableObject
+{
+    private PromptSummary _s = s;
+    private bool _copied;
+    public Guid Id => _s.Id;
+    public string Title => string.IsNullOrWhiteSpace(_s.Title) ? "Untitled prompt" : _s.Title;
+    public string Preview => _s.Preview.Length == 0 ? "(empty)" : _s.Preview;
+    public bool Pinned => _s.Pinned;
+    public string PinText => Pinned ? "Unpin" : "Pin";
+    public string Edited => _s.EditedUtc.ToLocalTime().ToString("d MMM yyyy");
+    public bool Copied { get => _copied; set { if (Set(ref _copied, value)) Raise(nameof(CopyText)); } }
+    public string CopyText => Copied ? "Copied" : "Copy";
+    public ICommand CopyCommand => new AsyncCommand(() => owner.CopyAsync(this));
+    public ICommand PinCommand => new RelayCommand(() => owner.TogglePin(this));
+    public void Update(PromptSummary s) { _s = s; Raise(string.Empty); }
+}
+
+public sealed class PromptsViewModel : ObservableObject
+{
+    private readonly PromptStore _store;
+    private readonly DispatcherTimer _searchDebounce;
+    private readonly DispatcherTimer _undoTimer;
+    private string _search = "", _title = "", _body = "", _savedTitle = "", _savedBody = "", _notice = "";
+    private PromptItem? _selected;
+    private Guid? _editing;
+    private Guid? _undoId;
+    private bool _suppressSelection;
+
+    public ObservableCollection<PromptItem> Items { get; } = [];
+
+    public PromptsViewModel(PromptStore store)
+    {
+        _store = store;
+        _searchDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        _searchDebounce.Tick += (_, _) => { _searchDebounce.Stop(); Reload(); };
+        _undoTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(12) };
+        _undoTimer.Tick += (_, _) => { _undoTimer.Stop(); UndoText = ""; _undoId = null; };
+        _store.PurgeDeleted(TimeSpan.FromDays(30));
+        Reload();
+    }
+
+    public void Reload()
+    {
+        var list = _store.List(_search);
+        var keep = _selected?.Id;
+        Items.Clear();
+        foreach (var s in list) Items.Add(new PromptItem(this, s));
+        _suppressSelection = true;
+        Selected = Items.FirstOrDefault(i => i.Id == keep);
+        _suppressSelection = false;
+        Raise(nameof(Count)); Raise(nameof(EmptyText)); Raise(nameof(IsEmpty));
+    }
+
+    public string Count => _store.Count() switch { 0 => "No prompts", 1 => "1 prompt", var n => $"{n} prompts" };
+    public bool IsEmpty => Items.Count == 0;
+    public string EmptyText => _search.Length > 0 ? "No prompt matches your search." : "Your prompt library is empty. Press New prompt (Ctrl+N) to write one.";
+
+    public string Search
+    {
+        get => _search;
+        set { if (Set(ref _search, value)) { _searchDebounce.Stop(); _searchDebounce.Start(); } }
+    }
+
+    // ---- selection and editor --------------------------------------------------------------------------------
+
+    public PromptItem? Selected
+    {
+        get => _selected;
+        set
+        {
+            if (_selected == value) return;
+            if (!_suppressSelection && !ConfirmLeave()) { Raise(); return; }   // stay on the unsaved prompt
+            _selected = value;
+            Raise();
+            if (!_suppressSelection) Open(value?.Id);
+        }
+    }
+
+    private void Open(Guid? id)
+    {
+        var p = id is { } g ? _store.Get(g) : null;
+        _editing = p?.Id;
+        _savedTitle = _title = p?.Title ?? "";
+        _savedBody = _body = p?.Body ?? "";   // the full body is loaded only for the editor
+        Raise(nameof(EditTitle)); Raise(nameof(EditBody)); Raise(nameof(IsDirty)); Raise(nameof(HasEditor)); Raise(nameof(EditorPinned)); Raise(nameof(DirtyText));
+    }
+
+    public bool HasEditor => _editing is not null;
+    public string EditTitle { get => _title; set { if (Set(ref _title, value)) { Raise(nameof(IsDirty)); Raise(nameof(DirtyText)); } } }
+    public string EditBody { get => _body; set { if (Set(ref _body, value)) { Raise(nameof(IsDirty)); Raise(nameof(DirtyText)); } } }
+    public bool IsDirty => _editing is not null && (_title != _savedTitle || _body != _savedBody);
+    public string DirtyText => IsDirty ? "Unsaved changes" : _editing is null ? "" : "Saved";
+    public bool EditorPinned => _selected?.Pinned ?? false;
+    public string Notice { get => _notice; private set => Set(ref _notice, value); }
+
+    /// <summary>Asks about unsaved edits before leaving them. Returns false to stay.</summary>
+    public bool ConfirmLeave()
+    {
+        if (!IsDirty) return true;
+        switch (Dialogs.Ask("Save changes?", $"\"{(_title.Length > 0 ? _title : "Untitled prompt")}\" has changes that are not saved.", "Save", "Discard"))
+        {
+            case DialogChoice.Primary: return Save();
+            case DialogChoice.Secondary: _title = _savedTitle; _body = _savedBody; Raise(nameof(IsDirty)); return true;
+            default: return false;
+        }
+    }
+
+    public ICommand NewCommand => new RelayCommand(() =>
+    {
+        if (!ConfirmLeave()) return;
+        var p = _store.Create("", "");
+        _search = ""; Raise(nameof(Search));
+        Reload();
+        _suppressSelection = true;
+        Selected = Items.FirstOrDefault(i => i.Id == p.Id);
+        _suppressSelection = false;
+        Open(p.Id);
+        FocusTitleRequested?.Invoke();
+    });
+
+    public event Action? FocusTitleRequested;
+
+    public ICommand SaveCommand => new RelayCommand(() => Save(), () => IsDirty);
+
+    public bool Save()
+    {
+        if (_editing is not { } id) return true;
+        try
+        {
+            var p = _store.Save(id, _title, _body);
+            _savedTitle = p.Title; _savedBody = p.Body;
+            Raise(nameof(IsDirty)); Raise(nameof(DirtyText));
+            Reload();
+            Notice = "";
+            return true;
+        }
+        catch (ArgumentException ex)
+        {
+            Notice = ex.Message;
+            return false;
+        }
+    }
+
+    public ICommand DuplicateCommand => new RelayCommand(() =>
+    {
+        if (_editing is not { } id || !ConfirmLeave()) return;
+        var copy = _store.Duplicate(id);
+        Reload();
+        _suppressSelection = true;
+        Selected = Items.FirstOrDefault(i => i.Id == copy.Id);
+        _suppressSelection = false;
+        Open(copy.Id);
+    }, () => HasEditor);
+
+    public ICommand DeleteCommand => new RelayCommand(() =>
+    {
+        if (_editing is not { } id) return;
+        var title = _title.Length > 0 ? _title : "Untitled prompt";
+        _store.Delete(id);                                   // soft delete: Undo restores the same prompt
+        _undoId = id;
+        UndoText = $"Deleted \"{(title.Length > 40 ? title[..40] + "…" : title)}\".";
+        _undoTimer.Stop(); _undoTimer.Start();
+        _editing = null; _title = _body = _savedTitle = _savedBody = "";
+        _suppressSelection = true; _selected = null; Raise(nameof(Selected)); _suppressSelection = false;
+        Open(null);
+        Reload();
+    }, () => HasEditor);
+
+    private string _undoText = "";
+    public string UndoText { get => _undoText; private set => Set(ref _undoText, value); }
+    public ICommand UndoCommand => new RelayCommand(() =>
+    {
+        if (_undoId is not { } id) return;
+        _store.Undelete(id);
+        _undoId = null; UndoText = ""; _undoTimer.Stop();
+        Reload();
+        _suppressSelection = true;
+        Selected = Items.FirstOrDefault(i => i.Id == id);
+        _suppressSelection = false;
+        Open(id);
+    });
+
+    public void TogglePin(PromptItem item)
+    {
+        _store.SetPinned(item.Id, !item.Pinned);
+        Reload();
+        Raise(nameof(EditorPinned));
+    }
+
+    public ICommand TogglePinSelectedCommand => new RelayCommand(() => { if (_selected is not null) TogglePin(_selected); }, () => HasEditor);
+
+    /// <summary>Copies the complete saved body exactly (line breaks, tabs, code fences, trailing spaces).</summary>
+    public async Task CopyAsync(PromptItem item)
+    {
+        var body = _store.Body(item.Id);
+        if (body is null) return;
+        if (await ClipboardService.CopyAsync(body))
+        {
+            foreach (var i in Items) i.Copied = false;
+            item.Copied = true;
+            Notice = item.Id == _editing && IsDirty ? "Copied the saved version. Save to include your latest changes." : "";
+            var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+            t.Tick += (_, _) => { t.Stop(); item.Copied = false; };
+            t.Start();
+        }
+        else Notice = "The clipboard is busy (another app is using it). Try again.";
+    }
+
+    public ICommand CopySelectedCommand => new AsyncCommand(async () => { if (_selected is not null) await CopyAsync(_selected); }, () => HasEditor);
+
+    // ---- import / export ------------------------------------------------------------------------------------
+
+    public ICommand ExportCommand => new RelayCommand(() =>
+    {
+        if (!ConfirmLeave()) return;
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Export prompts", Filter = "R4N prompt export (*.json)|*.json", FileName = $"R4N prompts {DateTime.Now:yyyy-MM-dd}.json",
+        };
+        if (dlg.ShowDialog() != true) return;
+        using (var fs = File.Create(dlg.FileName)) _store.Export(fs);
+        Notice = $"Exported {_store.Count()} prompts to {Path.GetFileName(dlg.FileName)}.";
+    });
+
+    public ICommand ImportCommand => new RelayCommand(() =>
+    {
+        if (!ConfirmLeave()) return;
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Import prompts", Filter = "R4N prompt export (*.json)|*.json|All files|*.*" };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            ImportReport r;
+            using (var fs = File.OpenRead(dlg.FileName)) r = _store.Import(fs);
+            Reload();
+            Notice = $"Imported {r.Added} new, skipped {r.Skipped} already in your library" +
+                     (r.KeptAsCopies > 0 ? $", kept {r.KeptAsCopies} changed prompts as separate copies" : "") +
+                     (r.Rejected > 0 ? $", {r.Rejected} invalid entries ignored" : "") + ".";
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException)
+        {
+            Notice = $"Nothing was imported: {ex.Message}";
+        }
+    });
+}
