@@ -34,4 +34,13 @@ public class XamlTests
             foreach (Match m in Regex.Matches(File.ReadAllText(f), @"\{StaticResource ([A-Za-z][\w.]*)\}"))
                 Assert.True(defined.Contains(m.Groups[1].Value), $"{Path.GetFileName(f)} uses undefined resource {m.Groups[1].Value}");
     }
+
+    /// <summary>1.0.1's tab template left the selected-content host unnamed, so UI Automation (screen readers, the
+    /// CI's UI checks) saw the tabs but nothing inside them.</summary>
+    [Fact]
+    public void Tab_template_exposes_its_content_to_ui_automation()
+    {
+        var theme = File.ReadAllText(Path.Combine(AppDir(), "Theme", "Theme.xaml"));
+        Assert.Contains("x:Name=\"PART_SelectedContentHost\" ContentSource=\"SelectedContent\"", theme);
+    }
 }
