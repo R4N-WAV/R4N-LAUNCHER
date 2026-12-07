@@ -321,7 +321,8 @@ public sealed class ProductViewModel : ObservableObject
             }
             _shotIndex = 0;
             SelectedShotImage = null;
-            _ = LoadPageMediaAsync(_loadGeneration);
+            _mediaLoaded = false;
+            if (Parent.Selected == this) EnsurePageMedia();   // an open page refreshes at once; others wait until opened
         }
         var coverKey = p is null ? "catalog:" + Product.Artwork?.Sha256 : p.Assets[p.Brand.CoverId].Sha256;
         if (coverKey != _coverKey)
@@ -336,6 +337,17 @@ public sealed class ProductViewModel : ObservableObject
     {
         var img = p is not null ? await Parent.Pages.ImageAsync(p.Assets[p.Brand.CoverId], 480) : await Parent.LoadCatalogArtAsync(Product);
         if (key == _coverKey) Cover = img;
+    }
+
+    private bool _mediaLoaded;
+
+    /// <summary>Screenshots are decoded only when the page is opened (thumbnails at 360 px, the selected one at
+    /// 1280 px, full size only in the viewer); the Library itself decodes covers only.</summary>
+    public void EnsurePageMedia()
+    {
+        if (_mediaLoaded) return;
+        _mediaLoaded = true;
+        _ = LoadPageMediaAsync(_loadGeneration);
     }
 
     private async Task LoadPageMediaAsync(int gen)

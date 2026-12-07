@@ -6,7 +6,9 @@ param(
   [Parameter(Mandatory)] [string] $Out,
   [int] $WarmRuns = 10,
   [int] $IdleSeconds = 300,
-  [int] $SettleSeconds = 60
+  [int] $SettleSeconds = 60,
+  # only the matched performance protocol (warm starts, idle, exit): used for the 1.1.0 baseline in the same job
+  [switch] $BaselineOnly
 )
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -191,6 +193,7 @@ $result = [ordered]@{
   installedMiB = [math]::Round(((Get-ChildItem (Split-Path $Exe) -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
 }
 
+if (-not $BaselineOnly) {
 # 1. first launch (catalog downloaded and verified): the 1.2.0 flows, with screenshots and checks
 $frames = Join-Path $Out 'frames.jsonl'
 if (Test-Path $frames) { Remove-Item $frames }
@@ -429,6 +432,7 @@ if (Test-Path $sf) {
 }
 $env:R4N_LAUNCHER_FRAMES = ''
 $result.transitions = @(if (Test-Path $frames) { Get-Content $frames | ForEach-Object { $_ | ConvertFrom-Json } })
+} else { $result.checks = [ordered]@{ baselineOnly = $true }; $result.transitions = @() }
 
 # 2. warm launches to the cached catalog
 $warm = @()

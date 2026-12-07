@@ -129,6 +129,14 @@ jobs:
           $s | ConvertTo-Json -Depth 5 | Set-Content "$data\settings.json" -Encoding UTF8
           "1.1.0 installed over 1.0.1 and run once"
 
+      - name: Baseline - the packaged 1.1.0 on this machine (warm starts, idle, exit; same protocol as 1.2.0 below)
+        shell: powershell
+        run: |
+          & .\ci\measure.ps1 -Exe "$env:LOCALAPPDATA\Programs\R4N Launcher\R4N Launcher.exe" -Out baseline110 -BaselineOnly -WarmRuns 20 -SettleSeconds 30 -IdleSeconds 120
+          New-Item -ItemType Directory -Force measurements | Out-Null
+          Copy-Item baseline110\metrics.json measurements\baseline-1.1.0-metrics.json
+          Copy-Item baseline110\metrics.md measurements\baseline-1.1.0-metrics.md
+
       - name: Install the launcher like a producer would (per user, silent)
         shell: pwsh
         run: |
@@ -183,7 +191,7 @@ jobs:
         if: success() || failure()
         shell: powershell
         run: |
-          & .\ci\measure.ps1 -Exe $env:EXE -Out measurements
+          & .\ci\measure.ps1 -Exe $env:EXE -Out measurements -WarmRuns 20 -SettleSeconds 30 -IdleSeconds 120
           Get-Content measurements\metrics.md >> $env:GITHUB_STEP_SUMMARY
           exit $LASTEXITCODE
 

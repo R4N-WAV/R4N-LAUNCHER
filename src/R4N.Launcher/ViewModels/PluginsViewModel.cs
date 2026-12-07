@@ -300,6 +300,7 @@ public sealed class PluginsViewModel : ObservableObject
         if (_batch.Active) return;
         ReturnTo = vm.Id;
         Selected = vm;
+        vm.EnsurePageMedia();
         Navigated?.Invoke(true);
     }
 
