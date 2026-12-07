@@ -1,5 +1,5 @@
 # Measures the INSTALLED, packaged R4N Launcher (Release, self-contained) on this machine, following the
-# protocol in R4N_Launcher_Engineering_Guide.md section 6, and takes screenshots for review.
+# protocol in the 1.2.0 Data Pack section 9, and takes screenshots for review.
 # Windows PowerShell 5.1 (UI Automation). Output: <Out>\metrics.json, <Out>\metrics.md, <Out>\*.png
 param(
   [Parameter(Mandatory)] [string] $Exe,
@@ -10,7 +10,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Out | Out-Null
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
 Add-Type @"
 using System; using System.Runtime.InteropServices;
 public static class W {
@@ -120,6 +120,24 @@ function Get-Text($e) {
   return $null
 }
 
+function Get-Text2($e) {
+  if (-not $e) { return $null }
+  try { return $e.Current.Name } catch { return $null }
+}
+
+# names of every element UI Automation exposes in the window (public product data and the launcher's own labels)
+function Get-Names($p) {
+  $root = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+  @($root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ })
+}
+
+function Find-ById($p, [string] $id, [int] $tries = 50) {
+  $root = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+  $cond = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::AutomationIdProperty), $id
+  for ($i = 0; $i -lt $tries; $i++) { $e = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond); if ($e) { return $e }; Start-Sleep -Milliseconds 200 }
+  return $null
+}
+
 function Focused-Name { $f = [System.Windows.Automation.AutomationElement]::FocusedElement; if ($f) { $f.Current.Name } else { "" } }
 
 function Visible($p, [string] $name) {
@@ -173,42 +191,59 @@ $result = [ordered]@{
   installedMiB = [math]::Round(((Get-ChildItem (Split-Path $Exe) -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
 }
 
-# 1. first launch (catalog downloaded and verified): the 1.1.0 flows, with screenshots and checks
+# 1. first launch (catalog downloaded and verified): the 1.2.0 flows, with screenshots and checks
 $frames = Join-Path $Out 'frames.jsonl'
 if (Test-Path $frames) { Remove-Item $frames }
 $env:R4N_LAUNCHER_FRAMES = $frames
 $checks = [ordered]@{}
+$screen = [System.Windows.Forms.Screen]::PrimaryScreen
+$checks.screen = "$($screen.Bounds.Width)x$($screen.Bounds.Height), work area $($screen.WorkingArea.Width)x$($screen.WorkingArea.Height)"
 $first = Start-Launcher (Join-Path $Out 'm-first.json')
 $result.firstLaunch = $first.Metrics
 $fp = $first.Process
 Start-Sleep -Seconds 8
-[W]::MoveWindow($fp.MainWindowHandle, 40, 40, 980, 720, $true) | Out-Null
-Start-Sleep -Seconds 1
+
+# the Library at the four reference widths (logical = physical here: the runner is at 100 %) and the minimum size
+foreach ($w in @(960, 1280, 1600, 1920)) {
+  [W]::MoveWindow($fp.MainWindowHandle, 0, 0, $w, [math]::Min(900, $screen.WorkingArea.Height), $true) | Out-Null
+  Start-Sleep -Seconds 2
+  Save-Window $fp (Join-Path $Out "home-$w.png")
+}
+[W]::MoveWindow($fp.MainWindowHandle, 0, 0, 720, 540, $true) | Out-Null
+Start-Sleep -Seconds 2
+Save-Window $fp (Join-Path $Out 'home-min.png')
+[W]::MoveWindow($fp.MainWindowHandle, 0, 0, 1280, [math]::Min(860, $screen.WorkingArea.Height), $true) | Out-Null
+Start-Sleep -Seconds 2
 Save-Window $fp (Join-Path $Out 'grid.png')
 
-# plug-in page for Cry, then Back: focus returns to Cry's cover, the grid scroll position is kept
+# Installed and Latest, from the shared resolver, on the card
+$checks.cryLatestOnCard = @(Get-Names $fp | Where-Object { $_ -match '^(Installed|Latest) ' } | Select-Object -First 18) -join '; '
+$checks.noChannelSummary = -not (@(Get-Names $fp | Where-Object { $_ -match 'beta published|Latest stable' }).Count)
+
+# Check for updates: busy at once, then a result that says what was found
+$check = Find-Element $fp 'Check for updates'
+if ($check) {
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  Invoke-Element $check | Out-Null
+  $status = Find-ById $fp 'CheckStatus' 5
+  $busyAt = $null
+  for ($i = 0; $i -lt 100; $i++) { if ((Get-Text2 $status) -like 'Checking*') { $busyAt = $sw.ElapsedMilliseconds; break }; Start-Sleep -Milliseconds 5 }
+  $checks.checkBusyWithinMs = $busyAt
+  for ($i = 0; $i -lt 300 -and ((Get-Text2 $status) -like 'Checking*'); $i++) { Start-Sleep -Milliseconds 100 }
+  $checks.checkResult = Get-Text2 $status
+  $checks.checkResultMs = $sw.ElapsedMilliseconds
+}
+
+# plug-in page for Cry, then Home with the pointer: focus returns to Cry's cover, no history is added
 $open = Find-Element $fp 'Open Cry'
 $checks.cryCard = [bool]$open
-if (-not $open) {
-  # diagnostics: what UI Automation sees (names only; the catalog is public product data)
-  $rootEl = [System.Windows.Automation.AutomationElement]::FromHandle($fp.MainWindowHandle)
-  Write-Host "UIA root: '$($rootEl.Current.Name)' $($rootEl.Current.ControlType.ProgrammaticName) handle $($fp.MainWindowHandle)"
-  $w = [System.Windows.Automation.TreeWalker]::ControlViewWalker
-  function Dump($e, [int] $depth) {
-    if ($depth -gt 9) { return }
-    $c = $w.GetFirstChild($e); $n = 0
-    while ($c -and $n -lt 40) { Write-Host ("  " * $depth + "$($c.Current.ControlType.ProgrammaticName) '$($c.Current.Name)' offscreen=$($c.Current.IsOffscreen)"); Dump $c ($depth + 1); $c = $w.GetNextSibling($c); $n++ }
-  }
-  try { Dump $rootEl 0 } catch { Write-Host "dump failed: $_" }
-}
 if ($open) {
   $open.SetFocus()
   Invoke-Element $open | Out-Null
   Start-Sleep -Seconds 2
   Save-Window $fp (Join-Path $Out 'plugin-cry.png')
-  $checks.cryPageStatus = @('Beta build installed (newer than stable)', 'Latest stable 1.0.0 · 1.1.0 beta published', 'Not installed') |
-    Where-Object { Visible $fp $_ } | Select-Object -First 1
-  $shot = Find-Element $fp 'View screenshot: Cry 1.1.0 panel' 10
+  $checks.cryPage = @(Get-Names $fp | Where-Object { $_ -match '^(Installed|Latest) |Details for|About version' } | Select-Object -Unique) -join '; '
+  $shot = Find-Element $fp 'View screenshot full size' 10
   if ($shot) {
     Invoke-Element $shot | Out-Null; Start-Sleep -Seconds 1
     Save-Window $fp (Join-Path $Out 'viewer.png')
@@ -216,17 +251,74 @@ if ($open) {
     $close = Find-Element $fp 'Close screenshot viewer' 10
     if ($close) { Invoke-Element $close | Out-Null; Start-Sleep -Milliseconds 600 }
   }
-  $back = Find-Element $fp 'Back to all plug-ins'
-  if ($back) { Invoke-Element $back | Out-Null; Start-Sleep -Seconds 1 }
-  $checks.backFocus = Focused-Name
-  $checks.backFocusOk = ($checks.backFocus -eq 'Open Cry')
+  $homeBtn = Find-Element $fp 'R4N Launcher home'
+  if ($homeBtn) { Click-Element $homeBtn; Start-Sleep -Seconds 1 }
+  $checks.homeFromPageFocus = Focused-Name
+  $checks.homeFromPageOk = ($checks.homeFromPageFocus -eq 'Open Cry')
+  if ($homeBtn) { Click-Element $homeBtn; Start-Sleep -Milliseconds 600 }   # Home on Home: nothing changes
+  $checks.homeTwiceStillHome = Visible $fp 'Library'
+  $back = Find-Element $fp 'Back to all plug-ins' 3
+  $checks.homeAddsNoHistory = -not ($back -and -not $back.Current.IsOffscreen)
 }
 
+# every product page (copy, art, screenshots), and timing of Check files on an installed product
+foreach ($name in @('Anbu', 'Atelier', 'Cry', 'IH1', 'Isai', 'Kural', 'Neethi', 'Thudi', 'X')) {
+  $o = Find-Element $fp "Open $name" 10
+  if (-not $o) { $checks["page_$name"] = 'card not found'; continue }
+  Invoke-Element $o | Out-Null; Start-Sleep -Milliseconds 1500
+  Save-Window $fp (Join-Path $Out ("page-" + $name.ToLower() + ".png"))
+  $checks["page_$name"] = @(Get-Names $fp | Where-Object { $_ -match '^(Installed|Latest) ' } | Select-Object -Unique) -join '; '
+  $back = Find-Element $fp 'Back to all plug-ins' 5
+  if ($back) { Invoke-Element $back | Out-Null; Start-Sleep -Milliseconds 700 }
+}
+$timing = @()
+$target = $null
+foreach ($name in @('Anbu', 'Thudi', 'Kural', 'IH1', 'Atelier', 'X', 'Cry')) {
+  $o = Find-Element $fp "Open $name" 5
+  if (-not $o) { continue }
+  Invoke-Element $o | Out-Null; Start-Sleep -Milliseconds 1200
+  $cf = Find-Element $fp 'Check files' 3
+  if ($cf -and -not $cf.Current.IsOffscreen) { $target = $name; break }
+  $back = Find-Element $fp 'Back to all plug-ins' 5
+  if ($back) { Invoke-Element $back | Out-Null; Start-Sleep -Milliseconds 500 }
+}
+if ($target) {
+  for ($k = 0; $k -lt 10; $k++) {
+    $cf = Find-Element $fp 'Check files' 10
+    for ($i = 0; $i -lt 200 -and -not $cf.Current.IsEnabled; $i++) { Start-Sleep -Milliseconds 20 }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    Invoke-Element $cf | Out-Null
+    Start-Sleep -Milliseconds 30
+    for ($i = 0; $i -lt 600 -and -not $cf.Current.IsEnabled; $i++) { Start-Sleep -Milliseconds 10 }
+    $timing += $sw.ElapsedMilliseconds
+    if ($k -eq 0) { Save-Window $fp (Join-Path $Out 'check-files-done.png') }
+  }
+  $checks.checkFilesProduct = $target
+  $checks.checkFilesVisibleMs = ($timing -join ', ')
+  $checks.checkFilesWithin2000to3150 = -not (@($timing | Where-Object { $_ -lt 1990 -or $_ -gt 3150 }).Count)
+  $back = Find-Element $fp 'Back to all plug-ins' 5
+  if ($back) { Invoke-Element $back | Out-Null; Start-Sleep -Milliseconds 600 }
+} else { $checks.checkFilesVisibleMs = 'not run: no installed product with a matched build' }
+
+# the frame: maximize fills the work area (taskbar clear), restore, minimize
+$max = Find-Element $fp 'Maximize'
+if ($max) {
+  Invoke-Element $max | Out-Null; Start-Sleep -Seconds 1
+  $r = New-Object W+RECT; [W]::GetWindowRect($fp.MainWindowHandle, [ref] $r) | Out-Null
+  $checks.maximizedRect = "$($r.L),$($r.T) $($r.R - $r.L)x$($r.B - $r.T)"
+  Save-Window $fp (Join-Path $Out 'maximized.png')
+  $restore = Find-Element $fp 'Restore' 5
+  $checks.maximizeButtonBecameRestore = [bool]$restore
+  if ($restore) { Invoke-Element $restore | Out-Null; Start-Sleep -Seconds 1 }
+}
+$min = Find-Element $fp 'Minimize'
+if ($min) { Invoke-Element $min | Out-Null; Start-Sleep -Milliseconds 800; $checks.minimized = ((Get-Process -Id $fp.Id).MainWindowHandle -ne 0); [W]::ShowWindow($fp.MainWindowHandle, 9) | Out-Null; Start-Sleep -Seconds 1 }
+
 # narrow window: one column
-[W]::MoveWindow($fp.MainWindowHandle, 40, 40, 600, 720, $true) | Out-Null
-Start-Sleep -Seconds 3
+[W]::MoveWindow($fp.MainWindowHandle, 0, 0, 760, 760, $true) | Out-Null
+Start-Sleep -Seconds 2
 Save-Window $fp (Join-Path $Out 'grid-narrow.png')
-[W]::MoveWindow($fp.MainWindowHandle, 40, 40, 980, 720, $true) | Out-Null
+[W]::MoveWindow($fp.MainWindowHandle, 0, 0, 1280, [math]::Min(860, $screen.WorkingArea.Height), $true) | Out-Null
 Start-Sleep -Seconds 2
 
 # Settings (modal) and Repair: the scan is read-only; nothing is repaired here
@@ -237,9 +329,11 @@ if ($settings) {
   Save-Window $fp (Join-Path $Out 'settings.png')
   $scan = Find-Element $fp 'Check all installations' 10
   if ($scan) {
+    $sw = [Diagnostics.Stopwatch]::StartNew()
     Invoke-Element $scan | Out-Null
-    Start-Sleep -Milliseconds 500
-    for ($i = 0; $i -lt 360 -and -not $scan.Current.IsEnabled; $i++) { Start-Sleep -Milliseconds 500 }   # disabled while checking
+    Start-Sleep -Milliseconds 100
+    for ($i = 0; $i -lt 3600 -and -not $scan.Current.IsEnabled; $i++) { Start-Sleep -Milliseconds 20 }   # disabled while checking
+    $checks.fleetScanVisibleMs = $sw.ElapsedMilliseconds
     $root = [System.Windows.Automation.AutomationElement]::FromHandle($fp.MainWindowHandle)
     $texts = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
       (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Text)))
@@ -264,26 +358,46 @@ if ($multi -and $multi.Current.IsEnabled) {
   if ($cancel) { Invoke-Element $cancel | Out-Null; Start-Sleep -Milliseconds 600 }
 } else { $checks.batchStartsEmpty = 'not run: nothing installable (all installed)' }
 
-# Prompts: create, save, and open the same prompt again with a click on its (already selected) row
-$tab = Find-Element $fp 'Prompts tab'
-if ($tab) {
-  Select-Element $tab; Start-Sleep -Seconds 1
+# Prompts: create, save, open the same prompt again with a click on its (already selected) row; Unicode body;
+# then Home by keyboard from a prompt with unsaved text is refused until the producer decides (here: the editor is saved first)
+$nav = Find-Element $fp 'Prompts'
+if ($nav) {
+  Select-Element $nav; Start-Sleep -Seconds 1
   $new = Find-Element $fp 'New prompt' 10
   if ($new) {
     Invoke-Element $new | Out-Null; Start-Sleep -Milliseconds 600
-    Set-Text (Find-Element $fp 'Prompt title' 10) 'CI reopen check'
-    Set-Text (Find-Element $fp 'Prompt text' 10) 'Synthetic prompt created by the CI run.'
+    Set-Text (Find-Element $fp 'Prompt title' 10) 'CI reopen check: a long title that keeps going to show how the editor heading wraps'
+    $body = "வணக்கம் — a synthetic prompt from the CI run.`r`n`r`n  Indented line, trailing spaces   `r`nLast line."
+    Set-Text (Find-Element $fp 'Prompt text' 10) $body
     $save = Find-Element $fp 'Save' 10
     if ($save) { Invoke-Element $save | Out-Null; Start-Sleep -Milliseconds 800 }
     $checks.promptEditorOpenAfterSave = Visible $fp 'Prompt title'
-    $row = Find-Element $fp 'CI reopen check' 10
+    $row = Find-Element $fp 'CI reopen check: a long title that keeps going to show how the editor heading wraps' 10
     if ($row) { Click-Element $row; Start-Sleep -Milliseconds 800 }
     $checks.promptReopenTitle = Get-Text (Find-Element $fp 'Prompt title' 5)
-    $checks.promptReopenOk = ($checks.promptReopenTitle -eq 'CI reopen check')
+    $checks.promptReopenOk = ($checks.promptReopenTitle -like 'CI reopen check*')
+    $checks.promptBodyExact = ((Get-Text (Find-Element $fp 'Prompt text' 5)) -eq $body)
+    $copy = Find-Element $fp 'Copy prompt text' 5
+    if ($copy) {
+      Invoke-Element $copy | Out-Null; Start-Sleep -Milliseconds 500
+      Add-Type -AssemblyName System.Windows.Forms
+      $checks.promptClipboardExact = ([System.Windows.Forms.Clipboard]::GetText() -eq $body)
+    }
     Save-Window $fp (Join-Path $Out 'prompts.png')
+    [W]::MoveWindow($fp.MainWindowHandle, 0, 0, 820, 760, $true) | Out-Null
+    Start-Sleep -Seconds 2
+    Save-Window $fp (Join-Path $Out 'prompts-narrow.png')
+    [W]::MoveWindow($fp.MainWindowHandle, 0, 0, 1280, [math]::Min(860, $screen.WorkingArea.Height), $true) | Out-Null
+    Start-Sleep -Seconds 1
   }
-  $tab = Find-Element $fp 'Plugins tab'
-  if ($tab) { Select-Element $tab }
+  # Home by keyboard from Prompts
+  $homeBtn = Find-Element $fp 'R4N Launcher home'
+  if ($homeBtn) {
+    $homeBtn.SetFocus(); Start-Sleep -Milliseconds 200
+    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Seconds 1
+    $checks.homeFromPromptsByKeyboard = Visible $fp 'Check for updates'
+    $checks.homeFromPromptsFocus = Focused-Name
+  }
 }
 Stop-Launcher $fp
 $result.checks = $checks

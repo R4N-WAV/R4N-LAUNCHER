@@ -26,6 +26,11 @@ public sealed class PluginsViewModel : ObservableObject
     private readonly BatchCoordinator _batch = new();
     private readonly ImageLoader _images;
     private readonly PreviewPlayer _player = new();
+    private readonly MinimumDisplay _floor = new();
+    private readonly VersionRecovery _recovery;
+    private readonly PresentationState _pageState;
+    private readonly DispatcherTimer _audioTick;
+    private AudioItem? _playingAudio;
     private readonly Settings _settings;
     private readonly AppPaths _paths;
     private readonly Log _log;
@@ -43,20 +48,30 @@ public sealed class PluginsViewModel : ObservableObject
     public ObservableCollection<ProductViewModel> Products { get; } = [];
     public ICollectionView View { get; }
 
+    public PresentationLibrary Pages { get; }
+
     public PluginsViewModel(CatalogService catalog, Detector detector, OperationEngine engine, PackageStore packages, ReceiptStore receipts,
-                            ReleaseHistoryStore history, ImageLoader images, Settings settings, AppPaths paths, Log log, SemVersion launcherVersion, int windowsBuild)
+                            ReleaseHistoryStore history, ImageLoader images, PresentationLibrary pages, Settings settings, AppPaths paths, Log log,
+                            SemVersion launcherVersion, int windowsBuild)
     {
         _catalog = catalog; _detector = detector; _engine = engine; _packages = packages; _receipts = receipts; _history = history; _images = images;
+        Pages = pages;
+        _recovery = new VersionRecovery(receipts, Path.Combine(paths.Root, "version-recovery.jsonl"));
+        _pageState = new PresentationState(Path.Combine(paths.Root, "presentation-state.json"));
         Motion.Setting = settings.Motion;
         _settings = settings; _paths = paths; _log = log; _launcherVersion = launcherVersion; _windowsBuild = windowsBuild;
         View = CollectionViewSource.GetDefaultView(Products);
         View.Filter = o => o is ProductViewModel p && Matches(p);
         View.SortDescriptions.Add(new SortDescription(nameof(ProductViewModel.Name), ListSortDirection.Ascending));
         _catalog.Changed += s => Application.Current.Dispatcher.BeginInvoke(() => OnCatalog(s));
-        _player.Stopped += () => { foreach (var p in Products) foreach (var pv in p.Previews) pv.Playing = false; };
+        // audio: one clip at a time; a position timer runs only while something plays
+        _audioTick = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
+        _audioTick.Tick += (_, _) => { if (_playingAudio is { } a && _player.IsPlaying) a.Tick(_player.Position.TotalSeconds); };
+        _player.Stopped += () => { _audioTick.Stop(); if (_playingAudio is { } a) { a.Playing = false; a.Tick(0); } _playingAudio = null; };
+        _player.Failed += why => { if (_playingAudio is { } a) a.Error = $"The example could not be played: {why}. Other controls are unaffected."; };
         // low-frequency check while the window is open (no other timers run while idle)
         _periodic = new DispatcherTimer(DispatcherPriority.Background) { Interval = CatalogService.PeriodicInterval };
-        _periodic.Tick += async (_, _) => await RefreshAsync();
+        _periodic.Tick += async (_, _) => await _catalog.RefreshAsync(manual: false);
     }
 
     // ---- startup ---------------------------------------------------------------------------------------------
@@ -71,7 +86,7 @@ public sealed class PluginsViewModel : ObservableObject
             if (recovered is not null) SetBanner(recovered, Tone.Attention);
         }
         _periodic.Start();
-        if (_catalog.IsStale) await RefreshAsync();
+        if (_catalog.IsStale) await _catalog.RefreshAsync(manual: false);
     }
 
     public void Stop()
@@ -84,14 +99,21 @@ public sealed class PluginsViewModel : ObservableObject
 
     public string CatalogText { get; private set; } = "Loading the catalog…";
     public Tone CatalogTone { get; private set; }
-    public bool Refreshing => _catalog.Current.Refreshing;
-    public ICommand RefreshCommand => new AsyncCommand(RefreshAsync, () => !Refreshing);
+    public bool Refreshing => _catalog.Current.Refreshing || _manualPending;
+    /// <summary>Check for updates: always reads the catalog again (a click never waits for the 6-hour schedule or
+    /// for "checked a moment ago"); a click while a check runs joins it. Busy shows at once.</summary>
+    public ICommand RefreshCommand => new AsyncCommand(RefreshAsync);
 
     public async Task RefreshAsync()
     {
-        Raise(nameof(Refreshing));
-        await _catalog.RefreshAsync();
+        _manualPending = true;
+        (CatalogText, CatalogTone) = ("Checking for updates…", Tone.Neutral);
+        Raise(nameof(CatalogText)); Raise(nameof(CatalogTone)); Raise(nameof(Refreshing));
+        try { await _catalog.RefreshAsync(manual: true); }
+        finally { _manualPending = false; RefreshStatusText(); Raise(nameof(Refreshing)); }
     }
+
+    private bool _manualPending;
 
     private void OnCatalog(CatalogState s)
     {
@@ -99,6 +121,15 @@ public sealed class PluginsViewModel : ObservableObject
         Raise(nameof(CatalogText)); Raise(nameof(CatalogTone)); Raise(nameof(Refreshing));
         CommandManager.InvalidateRequerySuggested();   // "Check for updates" becomes available again
         if (s.Feed is null) return;
+        if (s.Feed.Sequence != _recoveredSequence)
+        {
+            _recoveredSequence = s.Feed.Sequence;
+            try
+            {
+                foreach (var e in _recovery.Run(s.Feed)) _log.Info($"version recovered: {e.ProductId} {e.BuildId} {e.From} -> {e.To} ({e.Store})");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _log.Warn($"version recovery deferred: {ex.Message}"); }
+        }
         _history.Merge(s.Feed, DateTimeOffset.UtcNow);
         _history.Save();
         var ids = s.Feed.Products.Select(p => p.ProductId).ToHashSet();
@@ -110,7 +141,6 @@ public sealed class PluginsViewModel : ObservableObject
             {
                 vm = new ProductViewModel(this, product);
                 Products.Add(vm);
-                _ = LoadArtAsync(vm);
             }
             if (!vm.Busy) Apply(vm, product, vm.Detection);
         }
@@ -129,6 +159,10 @@ public sealed class PluginsViewModel : ObservableObject
         Raise(nameof(CatalogText)); Raise(nameof(CatalogTone));
     }
 
+    private long _recoveredSequence = -1;
+
+    /// <summary>"Checked just now · 1 update", "Checked just now · no newer published versions", "Couldn't check:
+    /// no connection · last checked 10:42". Every phrase is backed by the last check's outcome.</summary>
     private (string, Tone) Describe(CatalogState s)
     {
         string Ago(DateTimeOffset? t) => t is null ? "never" : (DateTimeOffset.UtcNow - t.Value) switch
@@ -138,28 +172,49 @@ public sealed class PluginsViewModel : ObservableObject
             var d when d < TimeSpan.FromDays(1) => $"{(int)d.TotalHours} h ago",
             _ => t.Value.ToLocalTime().ToString("d MMM HH:mm"),
         };
-        var next = s.NextAttemptUtc is { } n && n > DateTimeOffset.UtcNow ? $" Next try at {n.ToLocalTime():HH:mm}." : "";
-        return s.Health switch
+        var updates = Products.Count(p => p.HasUpdate);
+        var found = updates switch { 0 => "no newer published versions", 1 => "1 update", var n => $"{n} updates" };
+        var o = s.LastOutcome;
+        if (s.Refreshing || _manualPending) return ("Checking for updates…", Tone.Neutral);
+        if (o is { Result: CheckResult.Deferred }) return ($"{o.Message} Last checked {Ago(s.LastSuccessUtc)}.", Tone.Attention);
+        if (s.Health == CatalogHealth.Expired)
+            return ($"The saved catalog is out of date (signed until {s.Feed!.ExpiresUtc.ToLocalTime():d MMM}). Newer releases may exist. Last checked {Ago(s.LastSuccessUtc)}.", Tone.Attention);
+        if (o is { Result: CheckResult.Failed } || s.Health == CatalogHealth.CheckFailed)
         {
-            _ when s.Refreshing => ("Checking for updates…", Tone.Neutral),
-            CatalogHealth.Current => ($"Catalog checked {Ago(s.LastSuccessUtc)}.", Tone.Good),
-            CatalogHealth.CheckFailed => ($"Couldn't check for updates ({s.LastError}). Showing the catalog from {Ago(s.LastSuccessUtc)}.{next}", Tone.Attention),
-            CatalogHealth.Expired => ($"The saved catalog is out of date (signed until {s.Feed!.ExpiresUtc.ToLocalTime():d MMM}). Newer releases may exist.{next}", Tone.Attention),
-            _ when s.LastError is not null => ($"Can't load the catalog: {s.LastError}.{next}", Tone.Bad),
-            _ => ("Loading the catalog…", Tone.Neutral),
-        };
+            var why = o?.Error switch
+            {
+                CheckError.Offline => "no connection",
+                CheckError.Timeout => "GitHub did not answer in time",
+                CheckError.RateLimited => "GitHub is limiting requests",
+                CheckError.Permission => "access to the catalog was refused",
+                CheckError.NotFound => "the catalog is not at its address",
+                CheckError.Invalid => "the catalog did not pass verification",
+                _ => s.LastError ?? "the catalog server failed",
+            };
+            var retry = s.NextAttemptUtc is { } n && n > DateTimeOffset.UtcNow && o?.Error == CheckError.RateLimited ? $" Try again after {n.ToLocalTime():HH:mm}." : "";
+            return s.Feed is null
+                ? ($"Couldn't load the catalog: {why}.{retry}", Tone.Bad)
+                : ($"Couldn't check for updates: {why} · last checked {Ago(s.LastSuccessUtc)}.{retry}", Tone.Attention);
+        }
+        if (s.Health == CatalogHealth.Current) return ($"Checked {Ago(s.LastSuccessUtc)} · {found}", updates > 0 ? Tone.Attention : Tone.Neutral);
+        return ("Loading the catalog…", Tone.Neutral);
     }
 
-    /// <summary>Only a product added to the catalog after this build lacks a packaged cover: it shows its catalog artwork.</summary>
-    private async Task LoadArtAsync(ProductViewModel vm)
-    {
-        if (vm.Cover is null) vm.Cover = await _images.LoadAsync(vm.Product.Artwork, 960);
-    }
+    /// <summary>A product without a page (added to the catalog after this build) shows its catalog artwork.</summary>
+    public Task<ImageSource?> LoadCatalogArtAsync(CatalogProduct p) => _images.LoadAsync(p.Artwork, 480);
 
     /// <summary>The one decision every surface reads (card, plug-in page, filter counts, batches, preflight).</summary>
-    public Resolution Resolve(CatalogProduct p, Detection d) => ReleaseResolver.Resolve(p, d, _settings.IncludeBeta, _launcherVersion, _windowsBuild);
+    public Resolution Resolve(CatalogProduct p, Detection d) => ReleaseResolver.Resolve(p, d, _launcherVersion, _windowsBuild);
 
-    private void Apply(ProductViewModel vm, CatalogProduct product, Detection d) => vm.Update(product, d, Resolve(product, d), _history.For(product.ProductId));
+    private void Apply(ProductViewModel vm, CatalogProduct product, Detection d)
+    {
+        var res = Resolve(product, d);
+        var problems = new List<string>();
+        var view = PresentationSelector.Choose(product, res.Latest, Pages.Packaged(product.ProductId), _pageState.LastAccepted(product.ProductId), problems);
+        foreach (var x in problems) _log.Warn(x);
+        if (view.Page is { } page) _pageState.Accept(page);
+        vm.Update(product, d, res, _history.For(product.ProductId), view);
+    }
 
     /// <summary>Detection runs off the UI thread; browsing stays responsive.</summary>
     public async Task DetectAllAsync()
@@ -177,6 +232,7 @@ public sealed class PluginsViewModel : ObservableObject
         }
         View.Refresh();
         RaiseCounts();
+        RefreshStatusText();
     }
 
     private async Task DetectOneAsync(ProductViewModel vm)
@@ -197,17 +253,26 @@ public sealed class PluginsViewModel : ObservableObject
     public bool FilterAll { get => _filter == "all"; set { if (value) Filter = "all"; } }
     public bool FilterInstalled { get => _filter == "installed"; set { if (value) Filter = "installed"; } }
     public bool FilterUpdates { get => _filter == "updates"; set { if (value) Filter = "updates"; } }
-    public string Search { get => _search; set { if (Set(ref _search, value)) View.Refresh(); } }
+    public string Search { get => _search; set { if (Set(ref _search, value)) { View.Refresh(); RaiseCounts(); } } }
     public string AllLabel => $"All  {Products.Count}";
     public string InstalledLabel => $"Installed  {Products.Count(p => p.IsInstalled)}";
     public string UpdatesLabel => $"Updates  {Products.Count(p => p.HasUpdate)}";
     public bool Empty => !View.Cast<object>().Any();
-    public string EmptyText => _filter switch
+    public string EmptyText => _search.Length > 0 ? $"No plug-in matches \"{_search}\"." : _filter switch
     {
-        "updates" => "Everything installed is up to date.",
+        "updates" => "Nothing installed has a newer published version.",
         "installed" => "No R4N plug-ins are installed yet.",
-        _ => Products.Count == 0 ? "The catalog has not been loaded yet." : "Nothing matches your search.",
+        _ => Products.Count == 0 ? "The catalog has not been loaded yet." : "Nothing to show.",
     };
+    /// <summary>The one next step for an empty result.</summary>
+    public string EmptyAction => _search.Length > 0 ? "Clear search" : _filter != "all" ? "Show all plug-ins" : "Check for updates";
+    public ICommand EmptyActionCommand => new RelayCommand(() =>
+    {
+        if (_search.Length > 0) { Search = ""; Raise(nameof(Search)); }
+        else if (_filter != "all") Filter = "all";
+        else RefreshCommand.Execute(null);
+        RaiseCounts();
+    });
 
     private bool Matches(ProductViewModel p) =>
         (_filter switch { "installed" => p.IsInstalled, "updates" => p.HasUpdate, _ => true }) &&
@@ -217,7 +282,7 @@ public sealed class PluginsViewModel : ObservableObject
     private void RaiseCounts()
     {
         Raise(nameof(InstallEligibleCount)); Raise(nameof(UpdateEligibleCount));
-        Raise(nameof(AllLabel)); Raise(nameof(InstalledLabel)); Raise(nameof(UpdatesLabel)); Raise(nameof(Empty)); Raise(nameof(EmptyText));
+        Raise(nameof(AllLabel)); Raise(nameof(InstalledLabel)); Raise(nameof(UpdatesLabel)); Raise(nameof(Empty)); Raise(nameof(EmptyText)); Raise(nameof(EmptyAction));
     }
 
     // ---- navigation: grid <-> plug-in page -----------------------------------------------------------------
@@ -242,9 +307,21 @@ public sealed class PluginsViewModel : ObservableObject
     {
         if (Viewer is not null) { CloseViewer(); return; }
         if (_selected is null) return;
+        StopAudio();
         Selected = null;
         Navigated?.Invoke(false);
     });
+
+    /// <summary>Home: closes the viewer and the plug-in page; filters, search, batch selection and scroll stay as
+    /// they were. Running operations carry on. Idempotent; adds no history.</summary>
+    public void GoHome()
+    {
+        if (Viewer is not null) CloseViewer();
+        if (_selected is null) return;
+        StopAudio();
+        Selected = null;
+        Navigated?.Invoke(false);
+    }
     public ICommand CloseDetailsCommand => BackCommand;
 
     // ---- screenshot viewer ------------------------------------------------------------------------------------
@@ -254,7 +331,8 @@ public sealed class PluginsViewModel : ObservableObject
     public ProductViewModel? Viewer { get => _viewer; private set { if (Set(ref _viewer, value)) Raise(nameof(ViewerOpen)); } }
     public bool ViewerOpen => _viewer is not null;
     public ShotItem? ViewerShot => _viewer is { } v && _viewerIndex < v.Shots.Count ? v.Shots[_viewerIndex] : null;
-    public ImageSource? ViewerImage => ViewerShot is { } s ? MediaLibrary.Load(s.Shot.Resource, 1600) : null;
+    private ImageSource? _viewerImage;
+    public ImageSource? ViewerImage { get => _viewerImage; private set => Set(ref _viewerImage, value); }
     public string ViewerPosition => _viewer is { } v ? $"{_viewerIndex + 1} of {v.Shots.Count}" : "";
     public void OpenViewer(ProductViewModel vm, int index) { _viewerIndex = index; Viewer = vm; RaiseViewer(); }
     public void CloseViewer() => Viewer = null;
@@ -262,7 +340,14 @@ public sealed class PluginsViewModel : ObservableObject
     public ICommand NextShotCommand => new RelayCommand(() => Step(1), () => _viewer is { Shots.Count: > 1 });
     public ICommand PrevShotCommand => new RelayCommand(() => Step(-1), () => _viewer is { Shots.Count: > 1 });
     private void Step(int d) { if (_viewer is null) return; _viewerIndex = (_viewerIndex + d + _viewer.Shots.Count) % _viewer.Shots.Count; RaiseViewer(); }
-    private void RaiseViewer() { Raise(nameof(ViewerShot)); Raise(nameof(ViewerImage)); Raise(nameof(ViewerPosition)); }
+    private async void RaiseViewer()
+    {
+        Raise(nameof(ViewerShot)); Raise(nameof(ViewerPosition));
+        ViewerImage = null;
+        var shot = ViewerShot;
+        var img = await Pages.ImageAsync(shot?.Asset, 2048);
+        if (shot == ViewerShot) ViewerImage = img;
+    }
 
     // ---- operations ------------------------------------------------------------------------------------------
 
@@ -300,6 +385,9 @@ public sealed class PluginsViewModel : ObservableObject
             Activity = $"{name}: {p.Message}";
             if (p.Stage is OpStage.Installing or OpStage.Verifying) Cancellable = false;   // past the last safe point
         });
+        // Repair is a maintenance task: a quick success stays visible for its sampled 2-3 s floor (never added to slow
+        // work, never to a failure); the work itself starts now
+        var ticket = kind == OpKind.Repair ? _floor.Begin("repair:" + vm.Id) : null;
         OpResult result;
         try
         {
@@ -309,8 +397,9 @@ public sealed class PluginsViewModel : ObservableObject
         {
             result = new OpResult(false, OpStage.Failed, ex.Message);
         }
+        Busy = false;                                    // the real work is over: other products can be worked on
+        if (ticket is not null) await _floor.CompleteAsync(ticket, result.Success);
         vm.EndOperation(result, kind, release);
-        Busy = false;
         Cancellable = false;
         Activity = "";
         _opCts.Dispose();
@@ -320,15 +409,25 @@ public sealed class PluginsViewModel : ObservableObject
         if (result.Success) _log.Info($"{kind} {vm.Id} done");
     }
 
+    /// <summary>Check files: read-only, runs at once; a quick success is shown after its sampled 2-3 s floor.</summary>
     public async Task CheckAsync(ProductViewModel vm)
     {
+        if (_floor.IsActive("check:" + vm.Id)) return;          // the same task is already on screen
         vm.BeginOperation("Checking files");
-        var r = await Task.Run(() => _engine.CheckAsync(vm.Product, new Progress<OpProgress>(vm.OnProgress), CancellationToken.None));
+        OpResult r;
+        try
+        {
+            r = await _floor.RunAsync("check:" + vm.Id,
+                () => Task.Run(() => _engine.CheckAsync(vm.Product, new Progress<OpProgress>(vm.OnProgress), CancellationToken.None)), x => x.Success);
+        }
+        catch (Exception ex) { r = new OpResult(false, OpStage.Failed, ex.Message); }
         vm.EndOperation(r, OpKind.Repair, null);
         vm.RefreshAll();
     }
 
-    public bool Checking { get => _checking; private set { if (Set(ref _checking, value)) CommandManager.InvalidateRequerySuggested(); } }
+    public bool Checking { get => _checking; private set { if (Set(ref _checking, value)) { CommandManager.InvalidateRequerySuggested(); Raise(nameof(FleetBusy)); Raise(nameof(FleetIndeterminate)); } } }
+    public bool FleetBusy => _checking;
+    public bool FleetIndeterminate => _checking && !Motion.Reduced;
 
     // ---- Repair (Settings): scan everything read-only first, then repair confirmed damage only ----------------
 
@@ -357,11 +456,23 @@ public sealed class PluginsViewModel : ObservableObject
         Checking = true;
         _scan = null;
         RepairLines.Clear();
+        RepairText = "Checking every installation… Nothing is changed while checking.";
+        var ticket = _floor.Begin("fleet-scan");            // one interval for the whole job
         try
         {
             var installed = Products.Where(p => p.IsInstalled).OrderBy(p => p.Name).Select(p => p.Product).ToList();
-            var report = await Fleet().ScanAsync(installed, new Progress<(int Done, int Total, string Name)>(x =>
-                { if (x.Done < x.Total) RepairText = $"Checking {x.Name} ({x.Done + 1} of {x.Total})… Nothing is changed while checking."; }), CancellationToken.None);
+            ScanReport report;
+            try
+            {
+                report = await Fleet().ScanAsync(installed, new Progress<(int Done, int Total, string Name)>(x =>
+                    { if (x.Done < x.Total) RepairText = $"Checking {x.Name} ({x.Done + 1} of {x.Total})… Nothing is changed while checking."; }), CancellationToken.None);
+            }
+            catch
+            {
+                await _floor.CompleteAsync(ticket, false);
+                throw;
+            }
+            await _floor.CompleteAsync(ticket, true);
             _scan = report;
             foreach (var i in report.Items)
             {
@@ -384,10 +495,21 @@ public sealed class PluginsViewModel : ObservableObject
                 "Repair")) return;
         Busy = true;
         Checking = true;
+        var ticket = _floor.Begin("fleet-repair");
         try
         {
-            var outcomes = await Fleet().RepairAsync(scan, new Progress<(int Done, int Total, string Name)>(x =>
-                { if (x.Done < x.Total) RepairText = $"Repairing {x.Name} ({x.Done + 1} of {x.Total})…"; }), CancellationToken.None);
+            IReadOnlyList<RepairOutcome> outcomes;
+            try
+            {
+                outcomes = await Fleet().RepairAsync(scan, new Progress<(int Done, int Total, string Name)>(x =>
+                    { if (x.Done < x.Total) RepairText = $"Repairing {x.Name} ({x.Done + 1} of {x.Total})…"; }), CancellationToken.None);
+            }
+            catch
+            {
+                await _floor.CompleteAsync(ticket, false);
+                throw;
+            }
+            await _floor.CompleteAsync(ticket, outcomes.All(o => o.Success));
             RepairLines.Clear();
             foreach (var o in outcomes) RepairLines.Add(o.Message);
             var failed = outcomes.Count(o => !o.Success);
@@ -532,25 +654,39 @@ public sealed class PluginsViewModel : ObservableObject
         _receipts.Get(vm.Id) is { } r && r.Version == vm.InstalledVersion?.ToString() && r.LastVerifiedUtc is { } t
             ? $"Last verified {t.ToLocalTime():d MMM yyyy HH:mm}" : "";
 
-    // ---- previews --------------------------------------------------------------------------------------------
+    // ---- listening examples --------------------------------------------------------------------------------
 
-    public async Task TogglePreviewAsync(ProductViewModel vm, PreviewItem item)
+    /// <summary>Play fetches the clip only now (verified by digest), stops any other clip first; Stop releases the decoder.</summary>
+    public async Task ToggleAudioAsync(ProductViewModel vm, AudioItem item)
     {
         if (item.Playing) { _player.Stop(); return; }
-        var release = vm.ReleaseForNotes;
-        if (release is null) return;
+        _player.Stop();
+        item.Error = null;
+        item.Loading = true;
         try
         {
+            var file = await Pages.AudioFileAsync(item.Asset, CancellationToken.None);
+            if (file is null) { item.Error = "This example is not available right now (offline, or the file did not verify). Try again later."; return; }
+            if (Selected != vm) return;                     // the producer left the page meanwhile
+            _playingAudio = item;
             item.Playing = true;
-            var file = await _packages.EnsureAsync(vm.Id, release.Version, item.File, null, CancellationToken.None);
-            _player.Play(file, item.File.Sha256);
+            _player.Play(file, item.Asset.Sha256);
+            _audioTick.Start();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or System.Net.Http.HttpRequestException or TimeoutException or InvalidOperationException)
         {
-            item.Playing = false;
-            vm.ShowResult($"The preview could not be played: {ex.Message}", Tone.Bad);
+            item.Error = $"The example could not be played: {ex.Message}";
         }
+        finally { item.Loading = false; }
     }
+
+    public void Seek(AudioItem item, double seconds)
+    {
+        if (_playingAudio == item) _player.Seek(TimeSpan.FromSeconds(seconds));
+    }
+
+    public void StopAudio() => _player.Stop();
+    public void StopAudioFor(ProductViewModel vm) { if (_playingAudio is { } a && vm.Audio.Contains(a)) _player.Stop(); }
 
     // ---- banner & settings -----------------------------------------------------------------------------------
 
@@ -558,21 +694,6 @@ public sealed class PluginsViewModel : ObservableObject
     public Tone BannerTone { get => _bannerTone; private set => Set(ref _bannerTone, value); }
     public ICommand DismissBannerCommand => new RelayCommand(() => Banner = "");
     private void SetBanner(string text, Tone tone) { BannerTone = tone; Banner = text; }
-
-    public bool IncludeBeta
-    {
-        get => _settings.IncludeBeta;
-        set
-        {
-            if (_settings.IncludeBeta == value) return;
-            _settings.IncludeBeta = value;
-            _settings.Save(_paths.SettingsFile);
-            Raise();
-            foreach (var vm in Products.Where(p => !p.Busy)) Apply(vm, vm.Product, vm.Detection);
-            View.Refresh();
-            RaiseCounts();
-        }
-    }
 
     public ObservableCollection<string> CustomFolders { get; private set; } = [];
     public ICommand AddFolderCommand => new AsyncCommand(async () =>

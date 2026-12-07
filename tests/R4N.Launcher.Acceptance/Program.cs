@@ -60,7 +60,7 @@ var catalog = new CatalogService(http, paths.CatalogCache, new SigstoreVerifier(
 var state = await catalog.RefreshAsync();
 var feed = state.Feed;
 Row("Signed catalog downloads and verifies (Sigstore, catalog workflow identity)", feed is not null,
-    feed is null ? state.LastError ?? "no feed" : $"sequence {feed.Sequence}, {feed.Products.Count} products: {string.Join(", ", feed.Products.Select(p => $"{p.DisplayName} {string.Join("/", p.Releases.Select(r => r.Version + (r.IsBeta ? "β" : "")))}"))}; problems: {state.Problems.Count}");
+    feed is null ? state.LastError ?? "no feed" : $"sequence {feed.Sequence}, {feed.Products.Count} products: {string.Join(", ", feed.Products.Select(p => $"{p.DisplayName} {string.Join("/", p.Releases.Select(r => r.Version))}"))}; problems: {state.Problems.Count}");
 if (feed is null) return Finish();
 var tamperedOk = false;
 try
@@ -139,7 +139,8 @@ foreach (var product in feed.Products.OrderBy(p => p.DisplayName))
         $"{un.Message} After: installed={gone.IsInstalled}");
 }
 
-// update -> rollback -> update with a product that has two published versions (beta channel opt-in)
+// update -> rollback -> update with a product that has two published versions (since 1.2.0 a published
+// pre-release is an ordinary candidate: Latest is the highest published version)
 var multi = feed.Products.FirstOrDefault(p => p.Releases.Count >= 2 && (only is null || only.Contains(p.ProductId)));
 if (multi is not null)
 {
@@ -147,10 +148,9 @@ if (multi is not null)
     var newest = sel.Eligible[0];
     var older = sel.Eligible[1];
     var a = await Run(multi, OpKind.Install, older);
-    var stableSel = ReleaseSelector.Select(multi, detector.Detect(multi).Version, launcher, system.WindowsBuild);
-    var betaSel = ReleaseSelector.Select(multi, detector.Detect(multi).Version, launcher, system.WindowsBuild);
-    Row($"{multi.DisplayName}: beta {newest.Version} offered only when beta is on", a.Success && stableSel.Update is null == newest.IsBeta && betaSel.Update?.Version == newest.Version,
-        $"installed {older.Version}; stable-only update: {stableSel.Update?.Version ?? "none"}; with beta: {betaSel.Update?.Version ?? "none"}");
+    var afterOlder = ReleaseSelector.Select(multi, detector.Detect(multi).Version, launcher, system.WindowsBuild);
+    Row($"{multi.DisplayName}: {newest.Version} is Latest and offered as the update, whatever its publication channel", a.Success && afterOlder.Update?.Version == newest.Version && afterOlder.Latest?.Version == newest.Version,
+        $"installed {older.Version}; update offered: {afterOlder.Update?.Version ?? "none"}; Latest {afterOlder.Latest?.Version}");
     var up = await Run(multi, OpKind.Update, newest);
     var v1 = detector.Detect(multi).Version;
     var down = await Run(multi, OpKind.Rollback, older);
@@ -183,8 +183,8 @@ if (only is null || only.Count > 1)
                    .Where(x => x.rel is not null).OrderBy(x => x.rel!.Installer.Size).Take(3).Select(x => x.p).ToList();
     if (trio.Count >= 2)
     {
-        var lv = SemVersion.Parse("1.1.0");
-        Resolution Res(CatalogProduct p) => ReleaseResolver.Resolve(p, detector.Detect(p), false, lv, system.WindowsBuild);
+        var lv = SemVersion.Parse("1.2.0");
+        Resolution Res(CatalogProduct p) => ReleaseResolver.Resolve(p, detector.Detect(p), lv, system.WindowsBuild);
         var batch = new BatchCoordinator();
         batch.Enter(BatchMode.Install);
         var emptyAtEntry = batch.Selected.Count == 0;
@@ -232,7 +232,7 @@ if (only is null || only.Count > 1)
 
         if (Environment.GetEnvironmentVariable("R4N_ACCEPTANCE_LEAVE_FLEET") == "1")
         {
-            // for the UI evidence that follows: a mixed fleet (one damaged), and Cry's beta installed
+            // for the UI evidence that follows: a mixed fleet (one damaged), and Cry's pre-release 1.1.0 installed
             var d0 = detector.Detect(trio[0]);
             var f0 = d0.Build!.Files.OrderBy(f => f.Size).First();
             File.WriteAllText(FileVerifier.ToLocal(d0.Vst3Dir!, f0.Path), "damaged for the UI evidence run");

@@ -20,22 +20,22 @@ dotnet run --project src/R4N.Launcher -c Release
 ## Package exactly as CI does
 
 ```powershell
-dotnet publish src/R4N.Launcher/R4N.Launcher.csproj -c Release -o publish -p:Version=1.1.0
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=1.1.0 "/DPublishDir=$PWD\publish" installer\R4N-Launcher.iss
+dotnet publish src/R4N.Launcher/R4N.Launcher.csproj -c Release -o publish -p:Version=1.2.0
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=1.2.0 "/DPublishDir=$PWD\publish" installer\R4N-Launcher.iss
 ```
 
-The setup is written to `dist\R4N-Launcher-1.1.0-Windows-x64-Setup.exe`. The publish is self-contained (the
+The setup is written to `dist\R4N-Launcher-1.2.0-Windows-x64-Setup.exe`. The publish is self-contained (the
 .NET runtime is inside), so a clean PC needs nothing else. **Runtime patching:** the bundled .NET runtime only
 gets security fixes when a new launcher is built. Rebuild and release when .NET 10 servicing updates come out
 (monthly, usually on Patch Tuesday). A push to any branch rebuilds with the latest SDK and runtime.
 
 ## Release the launcher
 
-Set the new version in `release.json` (`{"version": "1.1.0"}`) and push: every push builds, tests and measures,
+Set the new version in `release.json` (`{"version": "1.2.0"}`) and push: every push builds, tests and measures,
 but **a push never publishes**. To publish, run the `launcher` workflow by hand (Actions › launcher › Run workflow)
-on the branch with **publish** ticked. It then creates release `launcher-v1.1.0` with the setup, once, and only after
+on the branch with **publish** ticked. It then creates release `launcher-v1.2.0` with the setup, once, and only after
 the unit tests (Linux and Windows), the real-package acceptance run and the measurements have passed. The installer
-keeps the same AppId, so 1.1.0 installs over 1.0.x and keeps settings, prompts, pins, receipts and installed plug-ins.
+keeps the same AppId, so 1.2.0 installs over 1.1.x and 1.0.x and keeps settings, prompts, pins, receipts and installed plug-ins.
 
 ## Useful switches
 

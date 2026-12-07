@@ -87,7 +87,9 @@ public partial class App : Application
         }
 
         var history = new ReleaseHistoryStore(Path.Combine(paths.Root, "release-history.json"));
-        var plugins = new PluginsViewModel(catalog, detector, engine, packages, receipts, history, new ImageLoader(http, paths.Images), settings, paths, _log,
+        var images = new ImageLoader(http, paths.Images);
+        var pages = new PresentationLibrary(images, http, Path.Combine(paths.Root, "media"));
+        var plugins = new PluginsViewModel(catalog, detector, engine, packages, receipts, history, images, pages, settings, paths, _log,
                                            version, system.WindowsBuild);
         var window = new MainWindow(new MainViewModel(plugins, prompts, promptsError, settings, paths, version));
         MainWindow = window;

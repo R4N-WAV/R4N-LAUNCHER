@@ -76,7 +76,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-ChildItem dist | Format-Table Name, Length
 
-      - name: Start from the shipped 1.0.1 (upgrade path)
+      - name: Start from the shipped 1.0.1 (upgrade path 1.0.1 -> 1.1.0 -> 1.2.0)
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -102,6 +102,33 @@ jobs:
           (Get-FileHash "$data\prompts.db").Hash > prompts-before.txt
           "1.0.1 installed, run once and seeded"
 
+      - name: Then the 1.1.0 the owner tested (built from its commit), run once over the 1.0.1 profile
+        shell: pwsh
+        run: |
+          git fetch --depth=1 origin ddf946ea0393711edb9e7c68ee827fe3719aa136
+          git worktree add old110 FETCH_HEAD
+          dotnet publish old110/src/R4N.Launcher/R4N.Launcher.csproj -c Release -o publish110 -p:Version=1.1.0
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppVersion=1.1.0" "/DPublishDir=$PWD\publish110" old110\installer\R4N-Launcher.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $setup = Get-ChildItem old110\dist\*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "1.1.0 setup failed" }
+          $exe = "$env:LOCALAPPDATA\Programs\R4N Launcher\R4N Launcher.exe"
+          (Get-Item $exe).VersionInfo.ProductVersion
+          $env:R4N_LAUNCHER_METRICS = "$PWD\old110-run.json"
+          $l = Start-Process $exe -PassThru
+          for ($i = 0; $i -lt 360 -and -not (Test-Path old110-run.json); $i++) { Start-Sleep -Milliseconds 500 }
+          Get-Content old110-run.json
+          $l.CloseMainWindow() | Out-Null; $l.WaitForExit(15000) | Out-Null
+          # the 1.1.0 "offer beta versions" preference, as a producer who turned it off would have it
+          $data = "$env:LOCALAPPDATA\R4N\Launcher"
+          $s = Get-Content "$data\settings.json" -Raw | ConvertFrom-Json
+          $s | Add-Member -NotePropertyName includeBeta -NotePropertyValue $false -Force
+          $s | ConvertTo-Json -Depth 5 | Set-Content "$data\settings.json" -Encoding UTF8
+          "1.1.0 installed over 1.0.1 and run once"
+
       - name: Install the launcher like a producer would (per user, silent)
         shell: pwsh
         run: |
@@ -125,6 +152,28 @@ jobs:
           Get-Content acceptance-report.md >> $env:GITHUB_STEP_SUMMARY
           exit $code
 
+      - name: A receipt as 1.1.0 wrote it for IH1 (the renumbered build, recorded as 1.0.0)
+        if: success() || failure()
+        shell: pwsh
+        run: |
+          $dirs = @("$env:ProgramData\R4N\Launcher\receipts", "$env:LOCALAPPDATA\R4N\Launcher\receipts")
+          $f = $dirs | ForEach-Object { Join-Path $_ "r4n.ih1.json" } | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $f) { "no IH1 receipt (IH1 was not installed by the acceptance run)"; exit 0 }
+          $r = Get-Content $f -Raw | ConvertFrom-Json
+          $r.version = "1.0.0"
+          $r.PSObject.Properties.Remove('publishedVersion')
+          $r | ConvertTo-Json -Depth 5 | Set-Content $f -Encoding UTF8
+          "seeded $f with version 1.0.0 for build $($r.buildId)"
+          "RECEIPT=$f" >> $env:GITHUB_ENV
+
+      - name: Display at 1920x1080 for the layout screenshots (when the runner allows it)
+        if: success() || failure()
+        shell: powershell
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop; "1920x1080" } catch { "resolution unchanged: $_" }
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+
       - name: Measure the packaged launcher (startup, idle, exit) and take screenshots
         if: success() || failure()
         shell: powershell
@@ -145,7 +194,15 @@ jobs:
           $keys | ForEach-Object { $v = Get-ItemProperty $_.PSPath; "$($_.PSChildName): $($v.DisplayName) $($v.DisplayVersion)" }
           if ($keys.Count -ne 1) { throw "expected one R4N Launcher entry in Apps & Features, found $($keys.Count)" }
           if ($keys[0].PSChildName -ne "{3F6A2C1E-8B47-4D2A-9E5B-7C1D4F8A2B60}_is1") { throw "installer identity changed" }
+          if ($s.PSObject.Properties.Name -contains 'includeBeta') { "the 1.1.0 beta preference is kept in the file, and no longer filters anything" }
           New-Item -ItemType Directory -Force measurements | Out-Null
+          # version recovery in the packaged launcher: the seeded receipt now reads 0.6.0 and the ledger says why
+          if ($env:RECEIPT) {
+            $r = Get-Content $env:RECEIPT -Raw | ConvertFrom-Json
+            "IH1 receipt after 1.2.0 ran: version $($r.version), published as $($r.publishedVersion)" | Tee-Object -FilePath measurements\recovery.txt
+            if ($r.version -ne "0.6.0" -or $r.publishedVersion -ne "1.0.0") { throw "the receipt was not recovered" }
+            Get-Content "$data\version-recovery.jsonl" | Tee-Object -FilePath measurements\recovery.txt -Append
+          }
           "upgrade check passed" | Tee-Object -FilePath measurements\upgrade.txt
 
       - name: Uninstall the launcher; prompts and plug-ins stay

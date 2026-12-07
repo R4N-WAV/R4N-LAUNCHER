@@ -10,13 +10,24 @@
         <KeyBinding Key="Left" Modifiers="Alt" Command="{Binding BackCommand}" />
         <KeyBinding Key="BrowserBack" Command="{Binding BackCommand}" />
     </UserControl.InputBindings>
+    <UserControl.Resources>
+        <!-- "Installed 1.5.0" / "Latest 1.6.0": the two facts, always in the same place -->
+        <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Meta}">
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style x:Key="FieldValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,1,0,0" />
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- ================================ GRID ================================ -->
+        <!-- ================================ LIBRARY (HOME) ================================ -->
         <Grid x:Name="GridPage" Visibility="{Binding IsGrid, Converter={StaticResource BoolToCollapsed}}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -24,48 +35,58 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- toolbar (normal): filters and search, then actions; wraps onto a second line when narrow -->
-            <WrapPanel Margin="20,16,20,4" Visibility="{Binding BatchActive, Converter={StaticResource InvertBoolToCollapsed}}">
-                <StackPanel Orientation="Horizontal" Margin="0,0,24,8">
-                    <RadioButton Style="{StaticResource Chip}" Content="{Binding AllLabel}" IsChecked="{Binding FilterAll}" GroupName="filter" Margin="0,0,8,0" AutomationProperties.Name="Show all plug-ins" />
-                    <RadioButton Style="{StaticResource Chip}" Content="{Binding InstalledLabel}" IsChecked="{Binding FilterInstalled}" GroupName="filter" Margin="0,0,8,0" AutomationProperties.Name="Show installed plug-ins" />
-                    <RadioButton Style="{StaticResource Chip}" Content="{Binding UpdatesLabel}" IsChecked="{Binding FilterUpdates}" GroupName="filter" Margin="0,0,12,0" AutomationProperties.Name="Show plug-ins with updates" />
-                    <Grid Width="200">
-                        <TextBox x:Name="SearchBox" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search plug-ins" VerticalAlignment="Center" />
-                        <TextBlock Text="Search  (Ctrl+F)" Style="{StaticResource MutedText}" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
-                                   Visibility="{Binding Search, Converter={StaticResource NullToVisible}}" />
-                    </Grid>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,8" VerticalAlignment="Center">
-                    <Button Content="Install multiple" Command="{Binding InstallMultipleCommand}" Margin="0,0,8,0" AutomationProperties.Name="Install multiple"
-                            ToolTip="Choose several plug-ins to install one after another" />
-                    <Button Content="Update multiple" Command="{Binding UpdateMultipleCommand}" Margin="0,0,8,0" AutomationProperties.Name="Update multiple"
-                            ToolTip="Choose several updates to apply one after another" />
-                    <Button Content="Check for updates" Command="{Binding RefreshCommand}" Margin="0,0,8,0" ToolTip="F5" />
-                    <Button x:Name="SettingsButton" Content="Settings" AutomationProperties.Name="Settings"
-                            Command="{Binding DataContext.OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=Window}}" ToolTip="Ctrl+, · Beta versions, VST3 folders, motion, Repair, About" />
-                </StackPanel>
-            </WrapPanel>
+            <!-- heading, check status, tools: one left edge with the first card; commands wrap before they clip -->
+            <StackPanel x:Name="Header" Margin="{Binding Gutter, ElementName=Root}">
+                <TextBlock x:Name="HomeHeading" Text="Library" Style="{StaticResource PageTitle}" AutomationProperties.HeadingLevel="Level1" AutomationProperties.Name="Library" />
+                <TextBlock Text="{Binding CatalogText}" Foreground="{Binding CatalogTone, Converter={StaticResource ToneToBrush}}" Margin="0,4,0,0"
+                           TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" x:Name="CheckStatus" />
 
-            <!-- toolbar (Install multiple / Update multiple) -->
-            <Border Margin="20,16,20,10" Padding="12,8" Style="{StaticResource Card}" BorderBrush="{StaticResource Accent}"
-                    Visibility="{Binding BatchActive, Converter={StaticResource BoolToCollapsed}}" AutomationProperties.Name="Batch selection">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Content="Select all eligible" Command="{Binding SelectAllEligibleCommand}" Margin="8,0,0,0" AutomationProperties.Name="Select all eligible" />
-                        <Button Content="{Binding BatchRunText}" Command="{Binding RunBatchCommand}" Style="{StaticResource Primary}" Margin="8,0,0,0" AutomationProperties.Name="Run batch" />
-                        <Button Content="Cancel" Command="{Binding ExitBatchCommand}" Margin="8,0,0,0" AutomationProperties.Name="Cancel batch"
-                                ToolTip="Leaves the selection. While a batch runs: stops before the next plug-in (a running installer finishes)." />
+                <!-- tools (normal) -->
+                <WrapPanel Margin="0,18,0,0" Visibility="{Binding BatchActive, Converter={StaticResource InvertBoolToCollapsed}}">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,24,10">
+                        <RadioButton Style="{StaticResource Chip}" Content="{Binding AllLabel}" IsChecked="{Binding FilterAll}" GroupName="filter" Margin="0,0,8,0" AutomationProperties.Name="Show all plug-ins" />
+                        <RadioButton Style="{StaticResource Chip}" Content="{Binding InstalledLabel}" IsChecked="{Binding FilterInstalled}" GroupName="filter" Margin="0,0,8,0" AutomationProperties.Name="Show installed plug-ins" />
+                        <RadioButton Style="{StaticResource Chip}" Content="{Binding UpdatesLabel}" IsChecked="{Binding FilterUpdates}" GroupName="filter" Margin="0,0,12,0" AutomationProperties.Name="Show plug-ins with updates" />
+                        <Grid Width="220">
+                            <TextBox x:Name="SearchBox" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search plug-ins" VerticalAlignment="Center" />
+                            <TextBlock Text="Search  (Ctrl+F)" Style="{StaticResource MutedText}" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                       Visibility="{Binding Search, Converter={StaticResource NullToVisible}}" />
+                        </Grid>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding BatchTitle}" Style="{StaticResource H2}" />
-                        <TextBlock Text="{Binding BatchCount}" Style="{StaticResource MutedText}" Margin="12,2,0,0" AutomationProperties.LiveSetting="Polite" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10" VerticalAlignment="Center">
+                        <Button x:Name="CheckButton" Command="{Binding RefreshCommand}" Margin="0,0,8,0" ToolTip="F5 · asks the catalog again now" AutomationProperties.Name="Check for updates">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="Check for updates" />
+                            </StackPanel>
+                        </Button>
+                        <Button Content="Update multiple" Command="{Binding UpdateMultipleCommand}" Margin="0,0,8,0" AutomationProperties.Name="Update multiple"
+                                ToolTip="Choose several updates to apply one after another" />
+                        <Button Content="Install multiple" Command="{Binding InstallMultipleCommand}" AutomationProperties.Name="Install multiple"
+                                ToolTip="Choose several plug-ins to install one after another" />
                     </StackPanel>
-                </DockPanel>
-            </Border>
+                </WrapPanel>
+
+                <!-- tools (Install multiple / Update multiple) -->
+                <Border Margin="0,18,0,10" Padding="14,10" Style="{StaticResource Card}" BorderBrush="{StaticResource Line}"
+                        Visibility="{Binding BatchActive, Converter={StaticResource BoolToCollapsed}}" AutomationProperties.Name="Batch selection">
+                    <WrapPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,6">
+                            <TextBlock Text="{Binding BatchTitle}" Style="{StaticResource H2}" />
+                            <TextBlock Text="{Binding BatchCount}" Style="{StaticResource MutedText}" Margin="12,3,0,0" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <Button Content="Select all eligible" Command="{Binding SelectAllEligibleCommand}" Margin="0,0,8,0" AutomationProperties.Name="Select all eligible" />
+                            <Button Content="{Binding BatchRunText}" Command="{Binding RunBatchCommand}" Style="{StaticResource Primary}" Margin="0,0,8,0" AutomationProperties.Name="Run batch" />
+                            <Button Content="Cancel" Command="{Binding ExitBatchCommand}" AutomationProperties.Name="Cancel batch"
+                                    ToolTip="Leaves the selection. While a batch runs: stops before the next plug-in (a running installer finishes)." />
+                        </StackPanel>
+                    </WrapPanel>
+                </Border>
+            </StackPanel>
 
             <!-- banner (repairs, batches, recovered operations) -->
-            <Border Grid.Row="1" Margin="20,0,20,10" Padding="14,10" Style="{StaticResource Card}"
+            <Border Grid.Row="1" Margin="{Binding BannerMargin, ElementName=Root}" Padding="16,10" Style="{StaticResource Card}"
                     BorderBrush="{Binding BannerTone, Converter={StaticResource ToneToBrush}}"
                     Visibility="{Binding Banner, Converter={StaticResource NullToCollapsed}}">
                 <DockPanel>
@@ -76,7 +97,7 @@
 
             <ScrollViewer x:Name="GridScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
                           SizeChanged="OnGridSize" PanningMode="VerticalOnly">
-                <StackPanel MaxWidth="780" Margin="20,0,20,24" HorizontalAlignment="Center" x:Name="Gallery">
+                <StackPanel Margin="{Binding CardsMargin, ElementName=Root}" HorizontalAlignment="Stretch">
                     <ItemsControl x:Name="Cards" ItemsSource="{Binding View}" AutomationProperties.Name="R4N plug-ins" KeyboardNavigation.TabNavigation="Continue">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -85,110 +106,189 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource Card}" Margin="6" Padding="0" AutomationProperties.Name="{Binding Name}" Tag="{Binding Id}">
-                                    <StackPanel>
-                                        <Grid>
-                                            <Button Style="{StaticResource CoverButton}" Command="{Binding OpenCommand}" AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}"
-                                                    ToolTip="{Binding Name, StringFormat='Open the {0} page'}" Tag="open">
-                                                <Grid>
-                                                    <Border Height="10" />
-                                                    <TextBlock Text="{Binding Monogram}" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource Accent}"
-                                                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40" />
-                                                    <Image Source="{Binding Cover}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                <Border Style="{StaticResource Card}" Margin="{Binding CardMargin, RelativeSource={RelativeSource AncestorType=v:PluginsView}}"
+                                        AutomationProperties.Name="{Binding Name}" Tag="{Binding Id}">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid x:Name="Top">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <!-- the square, logo-led cover on a quiet stage; the stage widens when the card is narrow -->
+                                            <Border x:Name="Stage" CornerRadius="6" Background="Transparent" Padding="0">
+                                                <Grid HorizontalAlignment="Center">
+                                                    <Button x:Name="Art" Style="{StaticResource CoverButton}" Width="{Binding ArtSize, RelativeSource={RelativeSource AncestorType=v:PluginsView}}"
+                                                            Height="{Binding ArtSize, RelativeSource={RelativeSource AncestorType=v:PluginsView}}" Command="{Binding OpenCommand}"
+                                                            AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}" ToolTip="{Binding Name, StringFormat='Open the {0} page'}" Tag="open">
+                                                        <Grid>
+                                                            <TextBlock Text="{Binding Name}" FontFamily="{StaticResource DisplayFont}" FontSize="22" Foreground="{StaticResource Muted}"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasCover, Converter={StaticResource InvertBoolToCollapsed}}" />
+                                                            <Image Source="{Binding Cover}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                        </Grid>
+                                                    </Button>
+                                                    <Border Margin="8" Padding="8,4" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#E6161616" CornerRadius="6"
+                                                            Visibility="{Binding BatchEligible, Converter={StaticResource BoolToCollapsed}}">
+                                                        <CheckBox IsChecked="{Binding BatchSelected}" Content="Select" AutomationProperties.Name="{Binding BatchCheckName}" />
+                                                    </Border>
                                                 </Grid>
-                                            </Button>
-                                            <Border Margin="8" Padding="6,4" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#E6101114" CornerRadius="2"
-                                                    Visibility="{Binding BatchEligible, Converter={StaticResource BoolToCollapsed}}">
-                                                <CheckBox IsChecked="{Binding BatchSelected}" Content="Select" AutomationProperties.Name="{Binding BatchCheckName}" />
                                             </Border>
+                                            <StackPanel x:Name="Info" Grid.Column="1" Margin="20,2,0,0">
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Category}" Style="{StaticResource Meta}" Margin="0,2,0,0" />
+                                                <TextBlock Text="{Binding Purpose}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="66" LineHeight="22"
+                                                           Margin="0,10,0,0" Foreground="{StaticResource Muted}" MaxWidth="460" HorizontalAlignment="Left" />
+                                                <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusTone, Converter={StaticResource ToneToBrush}}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                                           ToolTip="{Binding Reason}" Visibility="{Binding StatusText, Converter={StaticResource NullToCollapsed}}" />
+                                                <TextBlock Text="{Binding BatchState}" Foreground="{Binding BatchTone, Converter={StaticResource ToneToBrush}}" TextWrapping="Wrap"
+                                                           Visibility="{Binding BatchState, Converter={StaticResource NullToCollapsed}}" AutomationProperties.LiveSetting="Polite" />
+                                                <ProgressBar Margin="0,10,0,0" Value="{Binding ProgressValue, Mode=OneWay}" IsIndeterminate="{Binding ProgressAnimated, Mode=OneWay}"
+                                                             Visibility="{Binding Busy, Converter={StaticResource BoolToCollapsed}}" AutomationProperties.Name="Progress" MaxWidth="260" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
                                         </Grid>
-                                        <StackPanel Margin="12,10,12,12">
-                                            <DockPanel>
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Category}" Style="{StaticResource MutedText}" FontSize="11.5" VerticalAlignment="Center" />
-                                                <TextBlock Text="{Binding Name}" Style="{StaticResource H2}" />
-                                            </DockPanel>
-                                            <TextBlock Text="{Binding InstalledText}" Margin="0,4,0,0" />
-                                            <TextBlock Text="{Binding AvailableText}" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding AvailableText}" />
-                                            <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusTone, Converter={StaticResource ToneToBrush}}" TextTrimming="CharacterEllipsis"
-                                                       ToolTip="{Binding Reason}" Visibility="{Binding StatusText, Converter={StaticResource NullToCollapsed}}" />
-                                            <TextBlock Text="{Binding BatchState}" Foreground="{Binding BatchTone, Converter={StaticResource ToneToBrush}}" TextWrapping="Wrap"
-                                                       Visibility="{Binding BatchState, Converter={StaticResource NullToCollapsed}}" AutomationProperties.LiveSetting="Polite" />
-                                            <ProgressBar Margin="0,8,0,0" Value="{Binding ProgressValue, Mode=OneWay}" IsIndeterminate="{Binding ProgressIndeterminate, Mode=OneWay}"
-                                                         Visibility="{Binding Busy, Converter={StaticResource BoolToCollapsed}}" AutomationProperties.Name="Progress" />
-                                            <DockPanel Margin="0,10,0,0">
-                                                <Button DockPanel.Dock="Right" Content="Details" Style="{StaticResource Ghost}" Command="{Binding OpenCommand}"
+                                        <!-- the consistent bottom band: Installed · Latest · Details · action -->
+                                        <Grid Grid.Row="2" x:Name="Band" Margin="0,16,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <Border Grid.ColumnSpan="2" Grid.RowSpan="2" BorderBrush="#383836" BorderThickness="0,1,0,0" Margin="0,-12,0,0" />
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <StackPanel MinWidth="96" Margin="0,0,24,0" AutomationProperties.Name="{Binding InstalledText}">
+                                                    <TextBlock Text="Installed" Style="{StaticResource FieldLabel}" />
+                                                    <TextBlock Text="{Binding InstalledValue}" Style="{StaticResource FieldValue}" />
+                                                </StackPanel>
+                                                <StackPanel MinWidth="96" AutomationProperties.Name="{Binding LatestText}">
+                                                    <TextBlock Text="Latest" Style="{StaticResource FieldLabel}" />
+                                                    <TextBlock Text="{Binding LatestValue}" Style="{StaticResource FieldValue}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel x:Name="Actions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Content="Details" Style="{StaticResource Ghost}" Command="{Binding OpenCommand}" Margin="0,0,8,0"
                                                         AutomationProperties.Name="{Binding Name, StringFormat='{}{0} details'}" />
-                                                <Button Content="{Binding PrimaryText}" Command="{Binding PrimaryCommand}" HorizontalAlignment="Left" MinWidth="128"
-                                                        AutomationProperties.Name="{Binding PrimaryText}">
+                                                <Button Content="{Binding PrimaryText}" Command="{Binding PrimaryCommand}" MinWidth="112"
+                                                        AutomationProperties.Name="{Binding PrimaryAutomationName}" ToolTip="{Binding Reason}">
                                                     <Button.Style>
                                                         <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding PrimaryIsAccent}" Value="True">
-                                                                    <Setter Property="Background" Value="{StaticResource Accent}" />
-                                                                    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
-                                                                    <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
+                                                                    <Setter Property="Template" Value="{StaticResource PrimaryButtonTemplate}" />
+                                                                    <Setter Property="Foreground" Value="{StaticResource Ink}" />
                                                                     <Setter Property="FontWeight" Value="SemiBold" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
                                                     </Button.Style>
                                                 </Button>
-                                            </DockPanel>
-                                        </StackPanel>
-                                    </StackPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Grid>
                                 </Border>
+                                <DataTemplate.Triggers>
+                                    <!-- narrow card: the cover centred on its stage, text below, actions under the versions -->
+                                    <DataTrigger Binding="{Binding CardWide, RelativeSource={RelativeSource AncestorType=v:PluginsView}}" Value="False">
+                                        <Setter TargetName="Stage" Property="Grid.ColumnSpan" Value="2" />
+                                        <Setter TargetName="Stage" Property="Background" Value="{StaticResource ArtStage}" />
+                                        <Setter TargetName="Stage" Property="Padding" Value="16" />
+                                        <Setter TargetName="Info" Property="Grid.Row" Value="1" />
+                                        <Setter TargetName="Info" Property="Grid.Column" Value="0" />
+                                        <Setter TargetName="Info" Property="Grid.ColumnSpan" Value="2" />
+                                        <Setter TargetName="Info" Property="Margin" Value="0,14,0,0" />
+                                        <Setter TargetName="Actions" Property="Grid.Row" Value="1" />
+                                        <Setter TargetName="Actions" Property="Grid.Column" Value="0" />
+                                        <Setter TargetName="Actions" Property="Margin" Value="0,12,0,0" />
+                                        <Setter TargetName="Actions" Property="HorizontalAlignment" Value="Left" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Text="{Binding EmptyText}" Style="{StaticResource MutedText}" Margin="6,20" Visibility="{Binding Empty, Converter={StaticResource BoolToCollapsed}}" />
+                    <StackPanel Margin="0,8,0,0" Visibility="{Binding Empty, Converter={StaticResource BoolToCollapsed}}" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding EmptyText}" Style="{StaticResource MutedText}" TextWrapping="Wrap" />
+                        <Button Content="{Binding EmptyAction}" Command="{Binding EmptyActionCommand}" HorizontalAlignment="Left" Margin="0,12,0,0" />
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
         </Grid>
 
-        <!-- ================================ PLUG-IN PAGE ================================ -->
+        <!-- ================================ PRODUCT PAGE ================================ -->
         <ScrollViewer x:Name="DetailPage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
                       Visibility="{Binding HasSelection, Converter={StaticResource BoolToCollapsed}}">
-            <StackPanel MaxWidth="780" Margin="20,14,20,28" HorizontalAlignment="Stretch" DataContext="{Binding Selected}">
-                <Button x:Name="BackButton" Content="‹  All plug-ins" Style="{StaticResource Ghost}" HorizontalAlignment="Left" Margin="-8,0,0,8"
-                        Command="{Binding DataContext.BackCommand, ElementName=Root}" AutomationProperties.Name="Back to all plug-ins" ToolTip="Esc or Alt+Left" />
-                <Border CornerRadius="3" ClipToBounds="True" Background="{StaticResource Raised}">
-                    <Image Source="{Binding Cover}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" MaxHeight="420" AutomationProperties.Name="{Binding Name, StringFormat='{}{0} cover'}" />
-                </Border>
-                <DockPanel Margin="0,16,0,0">
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding Category}" Style="{StaticResource MutedText}" VerticalAlignment="Bottom" />
-                    <TextBlock Text="{Binding Name}" Style="{StaticResource H1}" AutomationProperties.HeadingLevel="Level1" />
-                </DockPanel>
-                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                <TextBlock Text="{Binding Delivery}" TextWrapping="Wrap" Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,6,0,0"
-                           Visibility="{Binding Delivery, Converter={StaticResource NullToCollapsed}}" />
+            <StackPanel Margin="{Binding Gutter, ElementName=Root}" MaxWidth="1080" HorizontalAlignment="Left" DataContext="{Binding Selected}">
+                <Button x:Name="BackButton" Style="{StaticResource Ghost}" HorizontalAlignment="Left" Margin="-10,-6,0,14"
+                        Command="{Binding DataContext.BackCommand, ElementName=Root}" AutomationProperties.Name="Back to all plug-ins" ToolTip="Esc or Alt+Left">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE72B;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="Library" />
+                    </StackPanel>
+                </Button>
 
-                <!-- status and actions -->
-                <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="14">
-                    <StackPanel>
-                        <TextBlock Text="{Binding InstalledText}" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding AvailableText}" Style="{StaticResource MutedText}" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusTone, Converter={StaticResource ToneToBrush}}" TextWrapping="Wrap" Margin="0,6,0,0"
-                                   AutomationProperties.LiveSetting="Polite" />
-                        <TextBlock Text="{Binding Reason}" Style="{StaticResource MutedText}" TextWrapping="Wrap" FontSize="12.5" Margin="0,2,0,0" />
-                        <TextBlock Text="{Binding Evidence}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12" />
-                        <TextBlock Text="{Binding LastVerified}" Style="{StaticResource MutedText}" FontSize="12" Visibility="{Binding LastVerified, Converter={StaticResource NullToCollapsed}}" />
-                        <ProgressBar Margin="0,10,0,0" Value="{Binding ProgressValue, Mode=OneWay}" IsIndeterminate="{Binding ProgressIndeterminate, Mode=OneWay}"
-                                     Visibility="{Binding Busy, Converter={StaticResource BoolToCollapsed}}" />
-                        <Border Margin="0,10,0,0" Padding="12,9" CornerRadius="3" BorderThickness="1" BorderBrush="{Binding ResultTone, Converter={StaticResource ToneToBrush}}"
+                <!-- hero: cover, name, purpose, Installed and Latest, the action -->
+                <Grid x:Name="Hero">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Border x:Name="HeroArt" Width="240" Height="240" CornerRadius="8" ClipToBounds="True" Background="{StaticResource ArtStage}" VerticalAlignment="Top">
+                        <Grid>
+                            <TextBlock Text="{Binding Name}" FontFamily="{StaticResource DisplayFont}" FontSize="26" Foreground="{StaticResource Muted}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasCover, Converter={StaticResource InvertBoolToCollapsed}}" />
+                            <Image Source="{Binding Cover}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="{Binding Name, StringFormat='{}{0} cover'}" />
+                        </Grid>
+                    </Border>
+                    <StackPanel x:Name="HeroInfo" Grid.Column="1" Margin="28,0,0,0">
+                        <TextBlock Text="{Binding Category}" Style="{StaticResource Meta}" />
+                        <TextBlock x:Name="DetailHeading" Text="{Binding Name}" Style="{StaticResource PageTitle}" AutomationProperties.HeadingLevel="Level1" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding Purpose}" Style="{StaticResource Prose}" FontSize="16" LineHeight="24" Margin="0,8,0,0" />
+                        <TextBlock Text="{Binding Qualifier}" Style="{StaticResource Meta}" Margin="0,6,0,0" Visibility="{Binding Qualifier, Converter={StaticResource NullToCollapsed}}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                            <StackPanel MinWidth="110" Margin="0,0,28,0" AutomationProperties.Name="{Binding InstalledText}">
+                                <TextBlock Text="Installed" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="{Binding InstalledValue}" Style="{StaticResource FieldValue}" FontSize="17" />
+                            </StackPanel>
+                            <StackPanel MinWidth="110" AutomationProperties.Name="{Binding LatestText}">
+                                <TextBlock Text="Latest" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="{Binding LatestValue}" Style="{StaticResource FieldValue}" FontSize="17" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusTone, Converter={StaticResource ToneToBrush}}" TextWrapping="Wrap" Margin="0,14,0,0"
+                                   AutomationProperties.LiveSetting="Polite" Visibility="{Binding StatusText, Converter={StaticResource NullToCollapsed}}" />
+                        <TextBlock Text="{Binding Reason}" Style="{StaticResource Prose}" Foreground="{StaticResource Muted}" FontSize="13" LineHeight="20" Margin="0,4,0,0" />
+                        <ProgressBar Margin="0,12,0,0" Value="{Binding ProgressValue, Mode=OneWay}" IsIndeterminate="{Binding ProgressAnimated, Mode=OneWay}" MaxWidth="320" HorizontalAlignment="Left" Width="320"
+                                     Visibility="{Binding Busy, Converter={StaticResource BoolToCollapsed}}" AutomationProperties.Name="Progress" />
+                        <TextBlock Text="{Binding Stage}" Style="{StaticResource Meta}" Margin="0,6,0,0" Visibility="{Binding Busy, Converter={StaticResource BoolToCollapsed}}" />
+                        <Border Margin="0,12,0,0" Padding="12,9" CornerRadius="6" BorderThickness="1" BorderBrush="{Binding ResultTone, Converter={StaticResource ToneToBrush}}" MaxWidth="640" HorizontalAlignment="Left"
                                 Visibility="{Binding Result, Converter={StaticResource NullToCollapsed}}">
                             <TextBlock Text="{Binding Result}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                         </Border>
-                        <WrapPanel Margin="0,12,0,0">
-                            <Button Content="{Binding PrimaryText}" Command="{Binding PrimaryCommand}" Style="{StaticResource Primary}" Margin="0,0,8,8" x:Name="DetailPrimary" />
+                        <WrapPanel Margin="0,16,0,0">
+                            <Button Content="{Binding PrimaryText}" Command="{Binding PrimaryCommand}" Style="{StaticResource Primary}" Margin="0,0,8,8" x:Name="DetailPrimary" MinWidth="120"
+                                    AutomationProperties.Name="{Binding PrimaryAutomationName}" />
                             <Button Content="{Binding UnverifiedText}" Command="{Binding InstallVersionCommand}" Margin="0,0,8,8"
                                     ToolTip="The publisher has not said whether this release changes the version you have. Installing it is your choice."
                                     Visibility="{Binding IsUnverified, Converter={StaticResource BoolToCollapsed}}" />
-                            <Button Content="Open folder" Command="{Binding OpenFolderCommand}" Margin="0,0,8,8" ToolTip="Shows the plug-in in File Explorer"
-                                    Visibility="{Binding CanOpenFolder, Converter={StaticResource BoolToCollapsed}}" />
                             <Button Content="Check files" Command="{Binding CheckCommand}" Margin="0,0,8,8" ToolTip="Read-only check of the installed files"
                                     Visibility="{Binding CanCheck, Converter={StaticResource BoolToCollapsed}}" />
                             <Button Content="Repair" Command="{Binding RepairCommand}" Margin="0,0,8,8" ToolTip="Restores damaged or missing files of the installed version"
                                     Visibility="{Binding CanRepair, Converter={StaticResource BoolToCollapsed}}" />
+                            <Button Content="Open folder" Command="{Binding OpenFolderCommand}" Margin="0,0,8,8" ToolTip="Shows the plug-in in File Explorer"
+                                    Visibility="{Binding CanOpenFolder, Converter={StaticResource BoolToCollapsed}}" />
                             <Button Content="Reinstall latest" Command="{Binding ReinstallCommand}" Margin="0,0,8,8"
                                     ToolTip="The installed build cannot be matched to a published one; this installs the latest version instead"
                                     Visibility="{Binding CanReinstall, Converter={StaticResource BoolToCollapsed}}" />
@@ -196,50 +296,146 @@
                                     Visibility="{Binding CanUninstall, Converter={StaticResource BoolToCollapsed}}" />
                         </WrapPanel>
                     </StackPanel>
+                </Grid>
+
+                <!-- a newer release without its page yet: said plainly; the page below is labelled with its version -->
+                <Border Margin="0,20,0,0" Padding="14,10" CornerRadius="6" BorderThickness="1" BorderBrush="{StaticResource Line}" MaxWidth="720" HorizontalAlignment="Left"
+                        Visibility="{Binding Gap, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock Text="{Binding Gap}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                 </Border>
 
-                <!-- screenshots -->
-                <TextBlock Text="SCREENSHOTS" Style="{StaticResource Label}" Margin="0,22,0,8" />
-                <ItemsControl ItemsSource="{Binding Shots}" AutomationProperties.Name="Screenshots">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Margin="0,0,8,8">
-                                <Button Style="{StaticResource CoverButton}" Command="{Binding OpenCommand}" AutomationProperties.Name="{Binding Title, StringFormat='View screenshot: {0}'}"
-                                        ToolTip="{Binding Caption}">
-                                    <Image Source="{Binding Thumb}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                <!-- what it does: a musician's task, the real control, what you hear -->
+                <StackPanel Visibility="{Binding HasFeatures, Converter={StaticResource BoolToCollapsed}}">
+                    <TextBlock Text="What it does" Style="{StaticResource Section}" AutomationProperties.HeadingLevel="Level2" />
+                    <ItemsControl ItemsSource="{Binding Features}" AutomationProperties.Name="Features">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,20" MaxWidth="680" HorizontalAlignment="Left">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Title}" FontSize="16.5" FontWeight="SemiBold" />
+                                        <Border Margin="12,1,0,0" Padding="7,1" CornerRadius="4" BorderThickness="1" BorderBrush="{StaticResource Line}" VerticalAlignment="Center"
+                                                Visibility="{Binding ControlText, Converter={StaticResource NullToCollapsed}}">
+                                            <TextBlock Text="{Binding ControlText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Muted}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Body}" Style="{StaticResource Prose}" Margin="0,6,0,0" Foreground="{StaticResource Muted}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- screenshots: one selected image with its caption, a strip of thumbnails, full size on demand -->
+                <TextBlock Text="Screenshots" Style="{StaticResource Section}" AutomationProperties.HeadingLevel="Level2" />
+                <StackPanel Visibility="{Binding HasShots, Converter={StaticResource BoolToCollapsed}}" x:Name="Gallery">
+                    <StackPanel.InputBindings>
+                        <KeyBinding Key="Right" Command="{Binding NextShotCommand}" />
+                        <KeyBinding Key="Left" Command="{Binding PrevShotCommand}" />
+                    </StackPanel.InputBindings>
+                    <Button Style="{StaticResource CoverButton}" Command="{Binding EnlargeCommand}" HorizontalAlignment="Left" MaxWidth="880" MinHeight="220"
+                            AutomationProperties.Name="{Binding SelectedShot.Title, StringFormat='View full size: {0}'}" ToolTip="View full size">
+                        <Grid>
+                            <TextBlock Text="Loading…" Style="{StaticResource Meta}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40" />
+                            <Image Source="{Binding SelectedShotImage}" Stretch="Uniform" MaxHeight="480" RenderOptions.BitmapScalingMode="HighQuality"
+                                   AutomationProperties.Name="{Binding SelectedShot.Alt}" />
+                        </Grid>
+                    </Button>
+                    <DockPanel Margin="0,10,0,0" MaxWidth="880" HorizontalAlignment="Left">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                            <TextBlock Text="{Binding ShotPosition}" Style="{StaticResource Meta}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource IconButton}" Content="&#xE76B;" Command="{Binding PrevShotCommand}" AutomationProperties.Name="Previous screenshot" ToolTip="Previous (Left)" />
+                            <Button Style="{StaticResource IconButton}" Content="&#xE76C;" Command="{Binding NextShotCommand}" AutomationProperties.Name="Next screenshot" ToolTip="Next (Right)" />
+                            <Button Content="Full size" Style="{StaticResource Ghost}" Command="{Binding EnlargeCommand}" AutomationProperties.Name="View screenshot full size" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{Binding SelectedShot.Title}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding SelectedShot.Caption}" Style="{StaticResource Prose}" Foreground="{StaticResource Muted}" FontSize="13" LineHeight="20" />
+                        </StackPanel>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Shots}" Margin="0,12,0,0" AutomationProperties.Name="Screenshots" KeyboardNavigation.DirectionalNavigation="Continue">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource CoverButton}" Command="{Binding SelectCommand}" Width="132" Height="80" Margin="0,0,8,8"
+                                        AutomationProperties.Name="{Binding Title, StringFormat='View screenshot: {0}'}" ToolTip="{Binding Caption}">
+                                    <Grid>
+                                        <Image Source="{Binding Thumb}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                        <Border BorderThickness="2" CornerRadius="6" BorderBrush="{StaticResource Text}"
+                                                Visibility="{Binding Current, Converter={StaticResource BoolToCollapsed}}" />
+                                    </Grid>
                                 </Button>
-                                <TextBlock Text="{Binding Title}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock Text="{Binding ShotsEmpty}" Style="{StaticResource MutedText}" TextWrapping="Wrap"
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <TextBlock Text="{Binding ShotsEmpty}" Style="{StaticResource Prose}" Foreground="{StaticResource Muted}"
                            Visibility="{Binding HasShots, Converter={StaticResource InvertBoolToCollapsed}}" />
 
-                <!-- changelog -->
-                <TextBlock Text="WHAT'S NEW" Style="{StaticResource Label}" Margin="0,22,0,8" />
-                <ItemsControl ItemsSource="{Binding Changelog}" AutomationProperties.Name="Changelog">
+                <!-- listening examples: only when the publisher supplied them; nothing plays by itself -->
+                <StackPanel Visibility="{Binding HasAudio, Converter={StaticResource BoolToCollapsed}}">
+                    <TextBlock Text="Listen" Style="{StaticResource Section}" AutomationProperties.HeadingLevel="Level2" />
+                    <ItemsControl ItemsSource="{Binding Audio}" AutomationProperties.Name="Listening examples">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,10" MaxWidth="720" HorizontalAlignment="Left" Padding="14,12">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Left" Content="{Binding ButtonText}" Command="{Binding Command}" MinWidth="80" Margin="0,0,14,0"
+                                                    AutomationProperties.Name="{Binding AutomationName}" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Elapsed}" Style="{StaticResource Meta}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Caption}" Style="{StaticResource Meta}" TextWrapping="Wrap" Visibility="{Binding Caption, Converter={StaticResource NullToCollapsed}}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <Slider Margin="0,10,0,0" Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds, Mode=TwoWay}"
+                                                IsEnabled="{Binding Playing}" AutomationProperties.Name="{Binding Title, StringFormat='Position in {0}'}" />
+                                        <TextBlock Text="{Binding Error}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Visibility="{Binding Error, Converter={StaticResource NullToCollapsed}}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding HasFacts, Converter={StaticResource BoolToCollapsed}}">
+                    <TextBlock Text="Formats and system" Style="{StaticResource Section}" AutomationProperties.HeadingLevel="Level2" />
+                    <ItemsControl ItemsSource="{Binding Facts}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock DockPanel.Dock="Left" Text="–" Style="{StaticResource MutedText}" Margin="0,0,10,0" />
+                                    <TextBlock Text="{Binding}" Style="{StaticResource Prose}" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <TextBlock Text="{Binding Missing}" Style="{StaticResource Prose}" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,12,0,0"
+                           Visibility="{Binding Missing, Converter={StaticResource NullToCollapsed}}" />
+
+                <TextBlock Text="Release history" Style="{StaticResource Section}" AutomationProperties.HeadingLevel="Level2" />
+                <ItemsControl ItemsSource="{Binding Changelog}" AutomationProperties.Name="Release history" MaxWidth="720" HorizontalAlignment="Left">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,8,0,10" AutomationProperties.Name="{Binding AutomationName}">
+                            <Border BorderBrush="#383836" BorderThickness="0,0,0,1" Padding="0,10,0,12" AutomationProperties.Name="{Binding AutomationName}">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding Version}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Date}" Style="{StaticResource MutedText}" Margin="10,0,0,0" />
-                                        <Border Margin="10,0,0,0" Padding="6,0" CornerRadius="2" BorderThickness="1" BorderBrush="{StaticResource Line}"
+                                        <TextBlock Text="{Binding Date}" Style="{StaticResource Meta}" Margin="12,1,0,0" />
+                                        <Border Margin="12,0,0,0" Padding="7,0" CornerRadius="4" BorderThickness="1" BorderBrush="{StaticResource Line}"
                                                 Visibility="{Binding Tag, Converter={StaticResource NullToCollapsed}}">
-                                            <TextBlock Text="{Binding Tag}" FontSize="11" Style="{StaticResource MutedText}" />
+                                            <TextBlock Text="{Binding Tag}" FontSize="11.5" Style="{StaticResource MutedText}" />
                                         </Border>
                                     </StackPanel>
-                                    <ItemsControl ItemsSource="{Binding Bullets}" Margin="0,4,0,0">
+                                    <ItemsControl ItemsSource="{Binding Bullets}" Margin="0,6,0,0">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <DockPanel Margin="0,2,0,0">
-                                                    <TextBlock DockPanel.Dock="Left" Text="–" Style="{StaticResource MutedText}" Margin="0,0,8,0" />
-                                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                                    <TextBlock DockPanel.Dock="Left" Text="–" Style="{StaticResource MutedText}" Margin="0,0,10,0" />
+                                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" />
                                                 </DockPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -251,56 +447,50 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Button Content="Open release page" Command="{Binding OpenReleaseCommand}" Style="{StaticResource Ghost}" HorizontalAlignment="Left" Margin="-8,6,0,0" />
+                <Button Content="Open release page" Command="{Binding OpenReleaseCommand}" Style="{StaticResource Ghost}" HorizontalAlignment="Left" Margin="-10,8,0,0" />
 
-                <TextBlock Text="PREVIEWS" Style="{StaticResource Label}" Margin="0,22,0,8" Visibility="{Binding HasPreviews, Converter={StaticResource BoolToCollapsed}}" />
-                <ItemsControl ItemsSource="{Binding Previews}">
+                <TextBlock Text="Versions you can install" Style="{StaticResource Section}" AutomationProperties.HeadingLevel="Level2" />
+                <ItemsControl ItemsSource="{Binding Versions}" MaxWidth="720" HorizontalAlignment="Left">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <DockPanel Margin="0,0,0,6">
-                                <Button DockPanel.Dock="Right" Content="{Binding ButtonText}" Command="{Binding Command}" MinWidth="70" AutomationProperties.Name="{Binding Title}" />
-                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
-                            </DockPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <TextBlock Text="VERSIONS YOU CAN INSTALL" Style="{StaticResource Label}" Margin="0,22,0,8" />
-                <ItemsControl ItemsSource="{Binding Versions}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <DockPanel Margin="0,0,0,6">
+                            <DockPanel Margin="0,0,0,8">
                                 <Button DockPanel.Dock="Right" Content="{Binding ActionText}" Command="{Binding Command}" MinWidth="150" />
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Version}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{Binding Published}" Style="{StaticResource MutedText}" FontSize="12" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Published}" Style="{StaticResource Meta}" />
+                                        <TextBlock Text="{Binding Note}" Style="{StaticResource Meta}" Margin="10,0,0,0" />
+                                    </StackPanel>
                                 </StackPanel>
                             </DockPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <TextBlock Text="ON THIS PC" Style="{StaticResource Label}" Margin="0,22,0,8" Visibility="{Binding Locations, Converter={StaticResource NullToCollapsed}}" />
-                <ItemsControl ItemsSource="{Binding Locations}">
+                <TextBlock Text="On this PC" Style="{StaticResource Section}" AutomationProperties.HeadingLevel="Level2" Visibility="{Binding Locations, Converter={StaticResource NullToCollapsed}}" />
+                <TextBlock Text="{Binding Evidence}" Style="{StaticResource Meta}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding LastVerified}" Style="{StaticResource Meta}" Visibility="{Binding LastVerified, Converter={StaticResource NullToCollapsed}}" />
+                <ItemsControl ItemsSource="{Binding Locations}" Margin="0,6,0,0">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <TextBox Text="{Binding Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="{StaticResource MonoFont}" FontSize="12"
-                                     Margin="0,0,0,4" BorderThickness="0" Background="Transparent" />
+                                     Margin="0,0,0,4" BorderThickness="0" Background="Transparent" Padding="0" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <ItemsControl ItemsSource="{Binding Notes}">
+                <ItemsControl ItemsSource="{Binding Notes}" MaxWidth="720" HorizontalAlignment="Left">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource Warn}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource Warn}" Margin="0,6,0,0" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <TextBlock Text="{Binding PageSource}" Style="{StaticResource Meta}" Margin="0,28,0,0" />
             </StackPanel>
         </ScrollViewer>
 
         <!-- ================================ SCREENSHOT VIEWER ================================ -->
-        <Grid Grid.RowSpan="2" Background="#F00B0C0E" Visibility="{Binding ViewerOpen, Converter={StaticResource BoolToCollapsed}}" x:Name="Viewer"
+        <Grid Grid.RowSpan="2" Background="#F2101010" Visibility="{Binding ViewerOpen, Converter={StaticResource BoolToCollapsed}}" x:Name="Viewer"
               AutomationProperties.Name="Screenshot viewer" KeyboardNavigation.TabNavigation="Cycle">
             <Grid.InputBindings>
                 <KeyBinding Key="Escape" Command="{Binding CloseViewerCommand}" />
@@ -312,30 +502,27 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <DockPanel Margin="20,12">
+            <DockPanel Margin="24,12">
                 <Button DockPanel.Dock="Right" Content="Close" Command="{Binding CloseViewerCommand}" x:Name="ViewerClose" AutomationProperties.Name="Close screenshot viewer" ToolTip="Esc" />
                 <TextBlock Text="{Binding ViewerPosition}" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
             </DockPanel>
-            <Image Grid.Row="1" Source="{Binding ViewerImage}" Stretch="Uniform" Margin="60,0" RenderOptions.BitmapScalingMode="HighQuality"
-                   AutomationProperties.Name="{Binding ViewerShot.Title}" />
-            <Button Grid.Row="1" Content="‹" FontSize="22" HorizontalAlignment="Left" Margin="12,0" Command="{Binding PrevShotCommand}" AutomationProperties.Name="Previous screenshot" />
-            <Button Grid.Row="1" Content="›" FontSize="22" HorizontalAlignment="Right" Margin="12,0" Command="{Binding NextShotCommand}" AutomationProperties.Name="Next screenshot" />
-            <StackPanel Grid.Row="2" Margin="20,10,20,18" HorizontalAlignment="Center">
+            <Image Grid.Row="1" Source="{Binding ViewerImage}" Stretch="Uniform" StretchDirection="DownOnly" Margin="64,0" RenderOptions.BitmapScalingMode="HighQuality"
+                   AutomationProperties.Name="{Binding ViewerShot.Alt}" />
+            <Button Grid.Row="1" Style="{StaticResource IconButton}" Content="&#xE76B;" FontSize="16" HorizontalAlignment="Left" Margin="16,0" Command="{Binding PrevShotCommand}" AutomationProperties.Name="Previous screenshot" />
+            <Button Grid.Row="1" Style="{StaticResource IconButton}" Content="&#xE76C;" FontSize="16" HorizontalAlignment="Right" Margin="16,0" Command="{Binding NextShotCommand}" AutomationProperties.Name="Next screenshot" />
+            <StackPanel Grid.Row="2" Margin="24,10,24,20" HorizontalAlignment="Center">
                 <TextBlock Text="{Binding ViewerShot.Title}" FontWeight="SemiBold" HorizontalAlignment="Center" />
                 <TextBlock Text="{Binding ViewerShot.Caption}" Style="{StaticResource MutedText}" TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="760" />
             </StackPanel>
         </Grid>
 
-        <!-- status line -->
-        <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="20,8">
+        <!-- a running operation, wherever the producer is -->
+        <Border Grid.Row="1" BorderBrush="#2A2A28" BorderThickness="0,1,0,0" Padding="24,8" Background="{StaticResource Chrome}"
+                Visibility="{Binding Activity, Converter={StaticResource NullToCollapsed}}">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <TextBlock Text="{Binding Activity}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <Button Content="Cancel" Command="{Binding CancelCommand}" Style="{StaticResource Ghost}"
-                            Visibility="{Binding Cancellable, Converter={StaticResource BoolToCollapsed}}" />
-                </StackPanel>
-                <TextBlock Text="{Binding CatalogText}" Foreground="{Binding CatalogTone, Converter={StaticResource ToneToBrush}}" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+                <Button DockPanel.Dock="Right" Content="Cancel" Command="{Binding CancelCommand}" Style="{StaticResource Ghost}"
+                        Visibility="{Binding Cancellable, Converter={StaticResource BoolToCollapsed}}" />
+                <TextBlock Text="{Binding Activity}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
             </DockPanel>
         </Border>
     </Grid>

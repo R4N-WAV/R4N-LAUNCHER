@@ -81,23 +81,34 @@ public static class ClipboardService
     }
 }
 
-/// <summary>Plays a product's audio preview on request only. The audio device is released as soon as playback
-/// stops or ends; nothing plays by itself.</summary>
+/// <summary>Plays one listening example at a time, only on request. The decoder is released as soon as playback
+/// stops, ends, fails or the producer leaves the page; nothing plays by itself.</summary>
 public sealed class PreviewPlayer
 {
     private MediaPlayer? _player;
     public event Action? Stopped;
+    public event Action<string>? Failed;
     public string? PlayingKey { get; private set; }
+    public bool IsPlaying => _player is not null;
+    public TimeSpan Position => _player?.Position ?? TimeSpan.Zero;
+    public TimeSpan? Duration => _player is { NaturalDuration.HasTimeSpan: true } p ? p.NaturalDuration.TimeSpan : null;
 
     public void Play(string file, string key)
     {
         Stop();
         _player = new MediaPlayer();
         _player.MediaEnded += (_, _) => Stop();
-        _player.MediaFailed += (_, _) => Stop();
+        _player.MediaFailed += (_, e) => { Failed?.Invoke(e.ErrorException?.Message ?? "the file could not be decoded"); Stop(); };
         _player.Open(new Uri(file));
         _player.Play();
         PlayingKey = key;
+    }
+
+    public void Seek(TimeSpan to)
+    {
+        if (_player is null) return;
+        var d = Duration;
+        _player.Position = to < TimeSpan.Zero ? TimeSpan.Zero : d is { } dd && to > dd ? dd : to;
     }
 
     public void Stop()
@@ -119,11 +130,12 @@ public static class Dialogs
     public static bool Confirm(string title, string message, string confirm, bool danger = false) =>
         Show(title, message, confirm, null, danger) == DialogChoice.Primary;
 
-    public static DialogChoice Ask(string title, string message, string primary, string secondary) => Show(title, message, primary, secondary, false);
+    public static DialogChoice Ask(string title, string message, string primary, string secondary, string cancelText = "Cancel") =>
+        Show(title, message, primary, secondary, false, cancelText: cancelText);
 
     public static void Info(string title, string message) => Show(title, message, "OK", null, false, cancel: false);
 
-    private static DialogChoice Show(string title, string message, string primary, string? secondary, bool danger, bool cancel = true)
+    private static DialogChoice Show(string title, string message, string primary, string? secondary, bool danger, bool cancel = true, string cancelText = "Cancel")
     {
         var owner = Application.Current?.MainWindow;
         var result = DialogChoice.Cancel;
@@ -143,7 +155,7 @@ public static class Dialogs
             b.Click += (_, _) => { result = choice; w.Close(); };
             return b;
         }
-        if (cancel) buttons.Children.Add(Make("Cancel", DialogChoice.Cancel, "BaseButton", isCancel: true));
+        if (cancel) buttons.Children.Add(Make(cancelText, DialogChoice.Cancel, "BaseButton", isCancel: true));
         if (secondary is not null) buttons.Children.Add(Make(secondary, DialogChoice.Secondary, "BaseButton"));
         var main = Make(primary, DialogChoice.Primary, danger ? "Danger" : "Primary", isDefault: !danger, isCancel: !cancel);
         buttons.Children.Add(main);

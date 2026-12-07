@@ -35,12 +35,30 @@ public class XamlTests
                 Assert.True(defined.Contains(m.Groups[1].Value), $"{Path.GetFileName(f)} uses undefined resource {m.Groups[1].Value}");
     }
 
-    /// <summary>1.0.1's tab template left the selected-content host unnamed, so UI Automation (screen readers, the
-    /// CI's UI checks) saw the tabs but nothing inside them.</summary>
+    /// <summary>1.2.0 shell: no TabControl (1.0.1's unnamed content host hid the pages from UI Automation); the rail
+    /// and the Home mark are named for screen readers; caption controls are hit-test visible inside the chrome.</summary>
     [Fact]
-    public void Tab_template_exposes_its_content_to_ui_automation()
+    public void Shell_is_named_for_ui_automation_and_its_title_bar_controls_are_clickable()
     {
-        var theme = File.ReadAllText(Path.Combine(AppDir(), "Theme", "Theme.xaml"));
-        Assert.Contains("x:Name=\"PART_SelectedContentHost\" ContentSource=\"SelectedContent\"", theme);
+        var shell = File.ReadAllText(Path.Combine(AppDir(), "MainWindow.xaml"));
+        Assert.DoesNotContain("<TabControl", shell);
+        Assert.Contains("AutomationProperties.Name=\"R4N Launcher home\"", shell);
+        Assert.Contains("AutomationProperties.Name=\"Navigation\"", shell);
+        foreach (var name in new[] { "HomeButton", "MinButton", "MaxButton", "CloseButton" })
+        {
+            var at = shell.IndexOf($"x:Name=\"{name}\"", StringComparison.Ordinal);
+            Assert.True(at > 0, name);
+            var tag = shell[shell.LastIndexOf('<', at)..shell.IndexOf('>', at)];
+            Assert.Contains("WindowChrome.IsHitTestVisibleInChrome=\"True\"", tag);
+        }
+    }
+
+    /// <summary>No pink accent and no blue-black surfaces remain (owner feedback V2).</summary>
+    [Fact]
+    public void Theme_is_neutral()
+    {
+        var all = string.Join("\n", Directory.EnumerateFiles(AppDir(), "*.xaml", SearchOption.AllDirectories).Select(File.ReadAllText));
+        foreach (var old in new[] { "#FF5C8A", "#FF7AA0", "#0E0F12", "#16171C", "#1E2027" })
+            Assert.DoesNotContain(old, all, StringComparison.OrdinalIgnoreCase);
     }
 }

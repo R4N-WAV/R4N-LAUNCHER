@@ -15,8 +15,16 @@ public sealed class PromptItem(PromptsViewModel owner, PromptSummary s) : Observ
     public Guid Id => _s.Id;
     public override string ToString() => Title;
     public string Title => string.IsNullOrWhiteSpace(_s.Title) ? "Untitled prompt" : _s.Title;
-    public string Preview => _s.Preview.Length == 0 ? "(empty)" : _s.Preview;
+    public string Preview => _s.Preview.Length == 0 ? "No text yet" : FirstLine(_s.Preview);
     public bool Pinned => _s.Pinned;
+    /// <summary>The list shows pinned prompts once, under one heading, in the store's own order.</summary>
+    public string Group => Pinned ? "Pinned" : "Prompts";
+    public string AutomationName => Pinned ? $"{Title}, pinned" : Title;
+    private static string FirstLine(string text)
+    {
+        var line = text.Replace("\r", "").Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? "";
+        return line.Length > 140 ? line[..140] : line;
+    }
     public string PinText => Pinned ? "Unpin" : "Pin";
     public string Edited => _s.EditedUtc.ToLocalTime().ToString("d MMM yyyy");
     public bool Copied { get => _copied; set { if (Set(ref _copied, value)) Raise(nameof(CopyText)); } }
@@ -38,10 +46,14 @@ public sealed class PromptsViewModel : ObservableObject
     private bool _suppressSelection;
 
     public ObservableCollection<PromptItem> Items { get; } = [];
+    /// <summary>The list as shown: the store's order, grouped by pin state (a projection; the store is never reordered).</summary>
+    public System.ComponentModel.ICollectionView View { get; }
 
     public PromptsViewModel(PromptStore store)
     {
         _store = store;
+        View = new System.Windows.Data.CollectionViewSource { Source = Items }.View;
+        View.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(PromptItem.Group)));
         _searchDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _searchDebounce.Tick += (_, _) => { _searchDebounce.Stop(); Reload(); };
         _undoTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(12) };
@@ -66,7 +78,8 @@ public sealed class PromptsViewModel : ObservableObject
         }
         finally { _suppressSelection = false; }
         HiddenByFilter = _editing is { } e && Items.All(i => i.Id != e);
-        Raise(nameof(Count)); Raise(nameof(EmptyText)); Raise(nameof(IsEmpty)); Raise(nameof(EditorPinned));
+        Raise(nameof(Count)); Raise(nameof(EmptyText)); Raise(nameof(IsEmpty)); Raise(nameof(EditorPinned)); Raise(nameof(PinText));
+        View.Refresh();
     }
 
     private bool _hiddenByFilter;
@@ -134,21 +147,30 @@ public sealed class PromptsViewModel : ObservableObject
         _savedBody = _body = p?.Body ?? "";   // the full body is loaded only for the editor
         HiddenByFilter = _editing is { } e && Items.All(i => i.Id != e);
         Raise(nameof(EditTitle)); Raise(nameof(EditBody)); Raise(nameof(IsDirty)); Raise(nameof(HasEditor)); Raise(nameof(EditorPinned)); Raise(nameof(DirtyText));
+        Raise(nameof(PinText)); Raise(nameof(EditorHeading));
+        Opened?.Invoke(_editing);
     }
 
+    /// <summary>A prompt was opened (or the editor closed): the view switches to the editor when narrow.</summary>
+    public event Action<Guid?>? Opened;
+    /// <summary>Where keyboard focus should go next (a prompt row by id, or null for New prompt).</summary>
+    public event Action<Guid?>? FocusRequested;
+
     public bool HasEditor => _editing is not null;
-    public string EditTitle { get => _title; set { if (Set(ref _title, value)) { Raise(nameof(IsDirty)); Raise(nameof(DirtyText)); } } }
+    public string EditTitle { get => _title; set { if (Set(ref _title, value)) { Raise(nameof(IsDirty)); Raise(nameof(DirtyText)); Raise(nameof(EditorHeading)); } } }
     public string EditBody { get => _body; set { if (Set(ref _body, value)) { Raise(nameof(IsDirty)); Raise(nameof(DirtyText)); } } }
     public bool IsDirty => _editing is not null && (_title != _savedTitle || _body != _savedBody);
-    public string DirtyText => IsDirty ? "Unsaved changes" : _editing is null ? "" : HiddenByFilter ? "Saved; hidden by the search filter" : "Saved";
-    public bool EditorPinned => _selected?.Pinned ?? false;
+    public string DirtyText => IsDirty ? "Unsaved changes" : _editing is null ? "" : HiddenByFilter ? "Saved · hidden by the search filter" : "Saved";
+    public bool EditorPinned => _editing is { } id && Items.FirstOrDefault(i => i.Id == id) is { Pinned: true } || _selected?.Pinned == true;
+    public string PinText => EditorPinned ? "Unpin" : "Pin";
+    public string EditorHeading => _title.Length > 0 ? _title : "Untitled prompt";
     public string Notice { get => _notice; private set => Set(ref _notice, value); }
 
     /// <summary>Asks about unsaved edits before leaving them. Returns false to stay.</summary>
     public bool ConfirmLeave()
     {
         if (!IsDirty) return true;
-        switch (Dialogs.Ask("Save changes?", $"\"{(_title.Length > 0 ? _title : "Untitled prompt")}\" has changes that are not saved.", "Save", "Discard"))
+        switch (Dialogs.Ask("Save changes?", $"\"{(_title.Length > 0 ? _title : "Untitled prompt")}\" has changes that are not saved.", "Save", "Discard", "Keep editing"))
         {
             case DialogChoice.Primary: return Save();
             case DialogChoice.Secondary: _title = _savedTitle; _body = _savedBody; Raise(nameof(IsDirty)); return true;
@@ -185,9 +207,10 @@ public sealed class PromptsViewModel : ObservableObject
             Notice = "";
             return true;
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when (ex is ArgumentException or IOException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
         {
-            Notice = ex.Message;
+            // the text stays in the editor, unsaved; Save again retries
+            Notice = $"Not saved: {ex.Message} Your text is still here; press Save to try again.";
             return false;
         }
     }
@@ -207,6 +230,9 @@ public sealed class PromptsViewModel : ObservableObject
     {
         if (_editing is not { } id) return;
         var title = _title.Length > 0 ? _title : "Untitled prompt";
+        var order = View.Cast<PromptItem>().ToList();
+        var at = order.FindIndex(i => i.Id == id);
+        var next = at < 0 ? null : (at + 1 < order.Count ? order[at + 1] : at > 0 ? order[at - 1] : null);
         _store.Delete(id);                                   // soft delete: Undo restores the same prompt
         _undoId = id;
         UndoText = $"Deleted \"{(title.Length > 40 ? title[..40] + "…" : title)}\".";
@@ -215,6 +241,9 @@ public sealed class PromptsViewModel : ObservableObject
         _suppressSelection = true; _selected = null; Raise(nameof(Selected)); _suppressSelection = false;
         Open(null);
         Reload();
+        // focus moves to the neighbouring prompt (it opens), or to New prompt when the list is empty
+        if (next is not null && Items.FirstOrDefault(i => i.Id == next.Id) is { } n) Activate(n);
+        FocusRequested?.Invoke(next?.Id);
     }, () => HasEditor);
 
     private string _undoText = "";
@@ -234,30 +263,59 @@ public sealed class PromptsViewModel : ObservableObject
     public void TogglePin(PromptItem item)
     {
         _store.SetPinned(item.Id, !item.Pinned);
-        Reload();
-        Raise(nameof(EditorPinned));
+        Reload();                                            // the open prompt and its selection stay as they are
+        Raise(nameof(EditorPinned)); Raise(nameof(PinText));
     }
 
-    public ICommand TogglePinSelectedCommand => new RelayCommand(() => { if (_selected is not null) TogglePin(_selected); }, () => HasEditor);
-
-    /// <summary>Copies the complete saved body exactly (line breaks, tabs, code fences, trailing spaces).</summary>
-    public async Task CopyAsync(PromptItem item)
+    public ICommand TogglePinSelectedCommand => new RelayCommand(() =>
     {
-        var body = _store.Body(item.Id);
-        if (body is null) return;
-        if (await ClipboardService.CopyAsync(body))
+        if (_editing is { } id && Items.FirstOrDefault(i => i.Id == id) is { } item) TogglePin(item);
+        else if (_editing is { } hidden) { _store.SetPinned(hidden, !EditorPinned); Reload(); }
+    }, () => HasEditor);
+
+    private bool _copyFailed;
+    private Func<Task>? _retryCopy;
+    public bool CopyFailed { get => _copyFailed; private set => Set(ref _copyFailed, value); }
+    public ICommand RetryCopyCommand => new AsyncCommand(async () => { if (_retryCopy is { } r) await r(); }, () => CopyFailed);
+
+    /// <summary>A row's Copy: the complete saved body of that prompt, exactly (line breaks, tabs, trailing spaces).</summary>
+    public Task CopyAsync(PromptItem item)
+    {
+        var body = item.Id == _editing ? _body : _store.Body(item.Id);
+        return body is null ? Task.CompletedTask : CopyTextAsync(body, item, () => CopyAsync(item));
+    }
+
+    /// <summary>The editor's Copy: exactly the text on screen, saved or not.</summary>
+    public Task CopyEditorAsync() =>
+        _editing is { } id ? CopyTextAsync(_body, Items.FirstOrDefault(i => i.Id == id), CopyEditorAsync) : Task.CompletedTask;
+
+    private bool _editorCopied;
+    public bool EditorCopied { get => _editorCopied; private set { if (Set(ref _editorCopied, value)) Raise(nameof(EditorCopyText)); } }
+    public string EditorCopyText => EditorCopied ? "Copied" : "Copy";
+
+    private async Task CopyTextAsync(string text, PromptItem? item, Func<Task> retry)
+    {
+        if (await ClipboardService.CopyAsync(text))
         {
+            CopyFailed = false; _retryCopy = null;
             foreach (var i in Items) i.Copied = false;
-            item.Copied = true;
-            Notice = item.Id == _editing && IsDirty ? "Copied the saved version. Save to include your latest changes." : "";
+            if (item is not null) item.Copied = true;
+            if (item?.Id == _editing) EditorCopied = true;
+            Notice = "";
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
-            t.Tick += (_, _) => { t.Stop(); item.Copied = false; };
+            t.Tick += (_, _) => { t.Stop(); if (item is not null) item.Copied = false; EditorCopied = false; };
             t.Start();
         }
-        else Notice = "The clipboard is busy (another app is using it). Try again.";
+        else
+        {
+            // the editor is untouched; Retry copies the same text again
+            _retryCopy = retry;
+            CopyFailed = true;
+            Notice = "The clipboard is busy (another app is using it). Nothing was copied.";
+        }
     }
 
-    public ICommand CopySelectedCommand => new AsyncCommand(async () => { if (_selected is not null) await CopyAsync(_selected); }, () => HasEditor);
+    public ICommand CopySelectedCommand => new AsyncCommand(CopyEditorAsync, () => HasEditor);
 
     // ---- import / export ------------------------------------------------------------------------------------
 
