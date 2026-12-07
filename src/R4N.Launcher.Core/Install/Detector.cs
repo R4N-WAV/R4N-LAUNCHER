@@ -77,6 +77,15 @@ public sealed class Detector(IUninstallRegistry registry, IVst3Locations locatio
                     ?? copies.FirstOrDefault(c => string.Equals(Path.GetDirectoryName(c.Path), Path.GetFullPath(locations.SystemRoot), StringComparison.OrdinalIgnoreCase))?.Path;
 
         var recordVersion = SemVersion.ParseLoose(record?.DisplayVersion);
+        // an installer record written by a release that was published under a renumbered label (see
+        // CatalogRelease.PublishedVersion) carries that label; it names the corrected build, unless a release
+        // of the product genuinely has that version
+        if (recordVersion is not null && product.Releases.All(r => r.SemVer != recordVersion) &&
+            product.Releases.Where(r => r.PublishedVersion is { } pv && SemVersion.ParseLoose(pv) == recordVersion).ToList() is [var renamed])
+        {
+            notes.Add($"Apps & Features shows {recordVersion}, the label {product.DisplayName} {renamed.Version} was published under.");
+            recordVersion = renamed.SemVer;
+        }
         var ownedCopy = copies.FirstOrDefault(c => c.Path == owned) ?? (record is null ? copies.FirstOrDefault() : null);
         var fpVersion = SemVersion.ParseLoose(ownedCopy?.FingerprintVersion);
         SemVersion? version;

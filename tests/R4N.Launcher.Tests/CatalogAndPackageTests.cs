@@ -167,6 +167,150 @@ public class CatalogServiceTests : IDisposable
         Assert.Single(h.Requests);
     }
 
+    [Fact]
+    public async Task Manual_check_reads_the_source_again_right_after_a_success()
+    {
+        var seq = 1;
+        var h = new ScriptedHandler(_ => Ok(_pki.Envelope(Samples.Feed(seq)), $"\"{seq}\""));
+        var s = Service(h);
+        await s.RefreshAsync();
+        seq = 2;
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        var auto = await s.RefreshAsync();                          // automatic: answered from memory
+        Assert.Equal(1, auto.Feed!.Sequence);
+        var manual = await s.RefreshAsync(manual: true);            // a click: the source is read again
+        Assert.Equal(2, manual.Feed!.Sequence);
+        Assert.Equal(CheckResult.Updated, manual.LastOutcome!.Result);
+        Assert.Equal(2, h.Requests.Count);
+        Assert.True(h.Requests[1].Headers.CacheControl?.NoCache);
+        var again = await s.RefreshAsync(manual: true);
+        Assert.Equal(CheckResult.Unchanged, again.LastOutcome!.Result);
+        Assert.Equal(3, h.Requests.Count);
+    }
+
+    [Fact]
+    public async Task Manual_check_is_not_held_back_by_the_launchers_own_failure_backoff()
+    {
+        var offline = true;
+        var h = new ScriptedHandler(_ => offline ? throw new HttpRequestException("offline", new System.Net.Sockets.SocketException()) : Ok(_pki.Envelope(Samples.Feed(4))));
+        var s = Service(h);
+        var st = await s.RefreshAsync();
+        Assert.Equal(CheckError.Offline, st.LastOutcome!.Error);
+        Assert.NotNull(st.NextAttemptUtc);
+        await s.RefreshAsync();                                    // automatic, within backoff: no request
+        Assert.Single(h.Requests);
+        offline = false;
+        st = await s.RefreshAsync(manual: true);
+        Assert.Equal(2, h.Requests.Count);
+        Assert.Equal(4, st.Feed!.Sequence);
+        Assert.Equal(CatalogHealth.Current, st.Health);
+    }
+
+    [Fact]
+    public async Task Manual_check_respects_a_wait_the_server_imposed_and_says_until_when()
+    {
+        var h = new ScriptedHandler(_ =>
+        {
+            var r = new HttpResponseMessage((HttpStatusCode)429);
+            r.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromMinutes(5));
+            return r;
+        });
+        var s = Service(h);
+        var st = await s.RefreshAsync(manual: true);
+        Assert.Equal(CheckError.RateLimited, st.LastOutcome!.Error);
+        st = await s.RefreshAsync(manual: true);
+        Assert.Single(h.Requests);
+        Assert.Equal(CheckResult.Deferred, st.LastOutcome!.Result);
+        Assert.Contains("wait", st.LastOutcome.Message);
+    }
+
+    [Fact]
+    public async Task A_click_during_a_background_read_queues_one_fresh_read()
+    {
+        var gate = new ManualResetEventSlim();
+        var seq = 1;
+        var h = new ScriptedHandler(_ => { if (seq == 1) gate.Wait(TimeSpan.FromSeconds(10)); return Ok(_pki.Envelope(Samples.Feed(seq)), $"\"{seq}\""); });
+        var s = Service(h);
+        var background = Task.Run(() => s.RefreshAsync());
+        while (h.Requests.Count == 0) await Task.Delay(10);
+        var click1 = s.RefreshAsync(manual: true);
+        var click2 = s.RefreshAsync(manual: true);                 // shares the queued read
+        seq = 2;
+        gate.Set();
+        await background;
+        var st = await click1;
+        await click2;
+        Assert.Equal(2, h.Requests.Count);
+        Assert.Equal(2, st.Feed!.Sequence);
+    }
+
+    [Theory]
+    [InlineData(404, CheckError.NotFound)]
+    [InlineData(403, CheckError.Permission)]
+    [InlineData(401, CheckError.Permission)]
+    [InlineData(500, CheckError.Server)]
+    public async Task Failures_are_told_apart(int status, CheckError expected)
+    {
+        var st = await Service(new ScriptedHandler(_ => new HttpResponseMessage((HttpStatusCode)status))).RefreshAsync(manual: true);
+        Assert.Equal(CheckResult.Failed, st.LastOutcome!.Result);
+        Assert.Equal(expected, st.LastOutcome.Error);
+    }
+
+    [Fact]
+    public async Task Github_rate_limit_403_is_a_rate_limit_not_a_permission_problem()
+    {
+        var h = new ScriptedHandler(_ =>
+        {
+            var r = new HttpResponseMessage(HttpStatusCode.Forbidden);
+            r.Headers.TryAddWithoutValidation("x-ratelimit-remaining", "0");
+            r.Headers.TryAddWithoutValidation("x-ratelimit-reset", DateTimeOffset.UtcNow.AddMinutes(10).ToUnixTimeSeconds().ToString());
+            return r;
+        });
+        var st = await Service(h).RefreshAsync(manual: true);
+        Assert.Equal(CheckError.RateLimited, st.LastOutcome!.Error);
+    }
+
+    [Fact]
+    public async Task Malformed_catalog_keeps_the_last_good_one()
+    {
+        var good = true;
+        var s = Service(new ScriptedHandler(_ => good ? Ok(_pki.Envelope(Samples.Feed(3))) : Ok(Encoding.UTF8.GetBytes("{not json"))));
+        await s.RefreshAsync();
+        good = false;
+        var st = await s.RefreshAsync(manual: true);
+        Assert.Equal(3, st.Feed!.Sequence);
+        Assert.Equal(CheckError.Invalid, st.LastOutcome!.Error);
+        Assert.Equal(CatalogHealth.CheckFailed, st.Health);
+    }
+
+    /// <summary>Data Pack §4 incident replay at the service boundary: a warmed cache with Cry 1.0.0 and 1.1.0 (beta),
+    /// Cry 1.5.0 installed, 1.6.0 published (flagged pre-release) with a changed payload; one click, before any
+    /// interval has passed, must make Update actionable.</summary>
+    [Fact]
+    public async Task Incident_replay_one_click_discovers_cry_160()
+    {
+        CatalogProduct Cry(params CatalogRelease[] r) => Samples.Product("r4n.cry", r);
+        var feed = Samples.Feed(1, Cry(Samples.Release("1.0.0"), Samples.Release("1.1.0", channel: "beta")));
+        var h = new ScriptedHandler(req => req.Headers.IfNoneMatch.Count > 0 && feed.Sequence == 1 ? new HttpResponseMessage(HttpStatusCode.NotModified) : Ok(_pki.Envelope(feed), $"\"{feed.Sequence}\""));
+        var s = Service(h);
+        await s.RefreshAsync();                                     // warm
+        var installed = new R4N.Launcher.Core.Install.Detection("r4n.cry",
+            new R4N.Launcher.Core.Platform.UninstallEntry("{11111111-2222-3333-4444-555555555555}_is1", "HKLM", "Cry", "1.5.0", @"C:\VST3\", "u.exe", null, "R4N"),
+            R4N.Launcher.Core.Versioning.SemVersion.Parse("1.5.0"), R4N.Launcher.Core.Install.VersionEvidence.InstallerRecord, null, @"C:\VST3\Test.vst3", [], []);
+        var launcher = R4N.Launcher.Core.Versioning.SemVersion.Parse("1.2.0");
+        var before = ReleaseResolver.Resolve(s.Current.Feed!.Products[0], installed, launcher, 26100);
+        Assert.Equal(ResolutionState.InstalledNewer, before.State);
+
+        feed = Samples.Feed(2, Cry(Samples.Release("1.0.0"), Samples.Release("1.1.0", channel: "beta"), Samples.Release("1.6.0", channel: "beta")));
+        _clock.Advance(TimeSpan.FromSeconds(2));                   // well inside every interval
+        var st = await s.RefreshAsync(manual: true);
+        Assert.Equal(CheckResult.Updated, st.LastOutcome!.Result);
+        var after = ReleaseResolver.Resolve(st.Feed!.Products[0], installed, launcher, 26100);
+        Assert.Equal("Installed 1.5.0", after.InstalledText);
+        Assert.Equal("Latest 1.6.0", after.LatestText);
+        Assert.True(after.CanUpdate);
+    }
+
     public void Dispose() { _pki.Dispose(); _tmp.Dispose(); }
 }
 

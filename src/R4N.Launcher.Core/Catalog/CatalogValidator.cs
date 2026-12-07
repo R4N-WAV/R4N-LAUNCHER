@@ -95,6 +95,9 @@ public static partial class CatalogValidator
                 else if (eq.Count == 0) r.EquivalentTo = null;
             }
             if (r.EquivalenceBasis is { Length: > 400 }) r.EquivalenceBasis = r.EquivalenceBasis[..400];
+            if (r.PublishedVersion is { } pv && !SemVersion.TryParse(pv, out _)) { r.PublishedVersion = null; r.CorrectionBasis = null; }
+            if (r.CorrectionBasis is { Length: > 400 }) r.CorrectionBasis = r.CorrectionBasis[..400];
+            if (r.VersionReview is { Length: > 400 }) r.VersionReview = r.VersionReview[..400];
         }
         if (p.History is { } h)
         {

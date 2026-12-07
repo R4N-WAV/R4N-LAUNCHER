@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "about": "Publisher-reviewed facts the signed release manifests do not carry. Release facts apply only to the exact buildId named; a rebuild with another buildId inherits nothing. Every statement names its source. Merged into catalog.json by build_feed.py and embedded in the launcher for catalogs signed before this file existed.",
+  "about": "Publisher-reviewed facts the signed release manifests do not carry. Release facts apply only to the exact buildId named; a rebuild with another buildId inherits nothing. Every statement names its source. Merged into catalog.json by build_feed.py and embedded in the launcher for catalogs signed before this file existed. A \"correction\" maps a release that was published under a renumbered label (the 1.0.0 the publisher kit gave builds that already had a version) back to the product's own version; the published label is kept as publishedVersion for audit and to recognise installer records. A \"review\" marks a release whose version record conflicts with other evidence: it stays visible and installable, but is never an automatic update or downgrade.",
   "products": {
     "r4n.anbu": {
       "releases": {
@@ -19,19 +19,51 @@
       "releases": {
         "r4n.atelier@1.0.0+7fd3cbb8ae45.66a292be51d9": {
           "notes": [
-            "First numbered release of Atelier.",
-            "Same plug-in as 0.4: since v0.4 (ec77714) only the version number and the release tooling changed."
+            "Atelier 0.4, published on 2026-12-06 under the label 1.0.0 by the release tooling; the plug-in is unchanged since 0.4.",
+            "The selected block in the centre, a picture for every block, sidechain key input."
           ],
-          "equivalentTo": ["0.4.0"],
-          "equivalenceBasis": "the source differs from v0.4 (ec77714) only in the version number and release tooling (git diff ec77714..7fd3cbb)",
-          "source": "R4N-WAV/Sonic-Lab history ec77714..7fd3cbb"
+          "source": "R4N-WAV/Sonic-Lab history ec77714..7fd3cbb",
+          "correction": {
+            "version": "0.4.0",
+            "publishedAs": "1.0.0",
+            "basis": "R4N-WAV/Sonic-Lab 10bf691 (2026-12-06) changed CMakeLists.txt project(Atelier VERSION 0.4.0) to 1.0.0 and added release tooling only (git diff ec77714..7fd3cbb). Release v1.0.0 is the 0.4 build with a new label."
+          }
         }
       },
       "history": [
-        { "version": "0.4.0", "date": "2026-10-31", "notes": ["The selected block in the centre, a picture for every block, sidechain key input."], "source": "R4N-WAV/Sonic-Lab ec77714" },
-        { "version": "0.3.0", "date": "2026-10-31", "notes": ["Maison look drawn from the logo.", "Calmer two-page installer."], "source": "R4N-WAV/Sonic-Lab 20ed393" },
-        { "version": "0.2.0", "date": "2026-10-31", "notes": ["Bridge node graph, block editors and Blueprint export."], "source": "R4N-WAV/Sonic-Lab 073335b" },
-        { "version": "0.1.0", "date": "2026-10-30", "notes": ["First build: VST3 plug-in, analysis and installer."], "source": "R4N-WAV/Sonic-Lab 4be2d80" }
+        {
+          "version": "0.4.0",
+          "date": "2026-10-31",
+          "notes": [
+            "The selected block in the centre, a picture for every block, sidechain key input."
+          ],
+          "source": "R4N-WAV/Sonic-Lab ec77714"
+        },
+        {
+          "version": "0.3.0",
+          "date": "2026-10-31",
+          "notes": [
+            "Maison look drawn from the logo.",
+            "Calmer two-page installer."
+          ],
+          "source": "R4N-WAV/Sonic-Lab 20ed393"
+        },
+        {
+          "version": "0.2.0",
+          "date": "2026-10-31",
+          "notes": [
+            "Bridge node graph, block editors and Blueprint export."
+          ],
+          "source": "R4N-WAV/Sonic-Lab 073335b"
+        },
+        {
+          "version": "0.1.0",
+          "date": "2026-10-30",
+          "notes": [
+            "First build: VST3 plug-in, analysis and installer."
+          ],
+          "source": "R4N-WAV/Sonic-Lab 4be2d80"
+        }
       ]
     },
     "r4n.cry": {
@@ -58,20 +90,63 @@
       "releases": {
         "r4n.ih1@1.0.0+bad885debfbb.900f423861e3": {
           "notes": [
-            "First numbered release of IH1.",
-            "Same plug-in as 0.6.0: since then only the version number, the installer title and the release tooling changed."
+            "IH1 0.6.0, published on 2026-12-06 under the label 1.0.0 by the release tooling; the plug-in itself is unchanged since 0.6.0.",
+            "Preset bank audit: 245 presets, with fixes.",
+            "Menus and preset browser laid out without overlapping text."
           ],
-          "equivalentTo": ["0.6.0"],
-          "equivalenceBasis": "every 0.6.0-labelled commit (29c14ce..97decae) changes only docs and the UI test; 1.0.0 (bad885d) changes only the version, installer title and release tooling",
-          "source": "R4N-WAV/ih1 history 29c14ce..bad885d"
+          "source": "R4N-WAV/ih1 history 29c14ce..bad885d",
+          "correction": {
+            "version": "0.6.0",
+            "publishedAs": "1.0.0",
+            "basis": "R4N-WAV/ih1 3880f57 (2026-12-06) changed CMakeLists.txt project(IH1 VERSION 0.6.0) to 1.0.0, the installer title and the release tooling only; no plug-in source changed since 0.6.0 (29c14ce..97decae: docs and UI test only). Release v1.0.0 (bad885d) is that 0.6.0 build with a new label."
+          }
         }
       },
       "history": [
-        { "version": "0.6.0", "date": "2026-11-23", "notes": ["Preset bank audit: 245 presets, with fixes.", "Menus and preset browser laid out without overlapping text."], "source": "R4N-WAV/ih1 29c14ce, 6bc2a6c" },
-        { "version": "0.5.0", "date": "2026-11-22", "notes": ["Round 5 changes, with combination macros covered by the feedback audit."], "source": "R4N-WAV/ih1 4d4be2c" },
-        { "version": "0.4.0", "date": "2026-11-21", "notes": ["Faster formation view.", "Searchable preset metadata and stage analysis tooltips.", "Dark branded installer."], "source": "R4N-WAV/ih1 7df6365" },
-        { "version": "0.3.0", "date": "2026-11-21", "notes": ["Branded setup wizard and ZIP packaging."], "source": "R4N-WAV/ih1 b36f84d" },
-        { "version": "0.2.1", "date": "2026-11-20", "notes": ["Visible build ID.", "The installer replaces the old bundle and warns about stray copies."], "source": "R4N-WAV/ih1 46ac682" }
+        {
+          "version": "0.6.0",
+          "date": "2026-11-23",
+          "notes": [
+            "Preset bank audit: 245 presets, with fixes.",
+            "Menus and preset browser laid out without overlapping text."
+          ],
+          "source": "R4N-WAV/ih1 29c14ce, 6bc2a6c"
+        },
+        {
+          "version": "0.5.0",
+          "date": "2026-11-22",
+          "notes": [
+            "Round 5 changes, with combination macros covered by the feedback audit."
+          ],
+          "source": "R4N-WAV/ih1 4d4be2c"
+        },
+        {
+          "version": "0.4.0",
+          "date": "2026-11-21",
+          "notes": [
+            "Faster formation view.",
+            "Searchable preset metadata and stage analysis tooltips.",
+            "Dark branded installer."
+          ],
+          "source": "R4N-WAV/ih1 7df6365"
+        },
+        {
+          "version": "0.3.0",
+          "date": "2026-11-21",
+          "notes": [
+            "Branded setup wizard and ZIP packaging."
+          ],
+          "source": "R4N-WAV/ih1 b36f84d"
+        },
+        {
+          "version": "0.2.1",
+          "date": "2026-11-20",
+          "notes": [
+            "Visible build ID.",
+            "The installer replaces the old bundle and warns about stray copies."
+          ],
+          "source": "R4N-WAV/ih1 46ac682"
+        }
       ]
     },
     "r4n.isai": {
@@ -80,7 +155,8 @@
           "notes": [
             "Up to 16 voices, modulation matrix, filter modes, arpeggiator and 224 factory sounds."
           ],
-          "source": "R4N-WAV/R4N-LAUNCHER catalog description and the Isai distribution release notes"
+          "source": "R4N-WAV/R4N-LAUNCHER catalog description and the Isai distribution release notes",
+          "review": "it was published as 1.0.0 from the private Isai repository, while an earlier installed reading showed 0.13.0, and the source version of build 2043922e0379 could not be checked."
         }
       },
       "delivery": "A distribution copy, byte for byte identical to release v1.0.0 of R4N-WAV/Isai, whose source is private."
@@ -89,14 +165,26 @@
       "releases": {
         "r4n.kural@1.0.0+e7e20c2baf4e.0c78bfd9fc4b": {
           "notes": [
-            "First numbered release of Kural.",
+            "Kural 0.2.0, published on 2026-12-06 under the label 1.0.0 by the release tooling; the plug-in is unchanged since 0.2.0 (7a93c42).",
             "Follows your vocal and sings up to four harmony voices in the key you choose."
           ],
-          "source": "R4N-WAV/Kural release v1.0.0 and catalog description"
+          "source": "R4N-WAV/Kural history 7a93c42..e7e20c2 and release v1.0.0",
+          "correction": {
+            "version": "0.2.0",
+            "publishedAs": "1.0.0",
+            "basis": "R4N-WAV/Kural 69d56be (2026-12-06) changed CMakeLists.txt project(Kural VERSION 0.2.0) to 1.0.0, the installer welcome text and the release tooling only (git diff 7a93c42..e7e20c2). Release v1.0.0 is the 0.2.0 build with a new label."
+          }
         }
       },
       "history": [
-        { "version": "0.2.0", "date": "2026-11-01", "notes": ["First harmony voices, harmony panel and voice lines on the pitch screen."], "source": "R4N-WAV/Kural f843577" }
+        {
+          "version": "0.2.0",
+          "date": "2026-11-01",
+          "notes": [
+            "First harmony voices, harmony panel and voice lines on the pitch screen."
+          ],
+          "source": "R4N-WAV/Kural f843577"
+        }
       ]
     },
     "r4n.neethi": {
@@ -125,19 +213,71 @@
       "releases": {
         "r4n.x@1.0.0+e7ded83067e2.7a417583ec9b": {
           "notes": [
-            "First numbered release of X, built from the 0.5.2 candidate source.",
+            "X 0.5.2, published on 2026-12-06 under the label 1.0.0 by the release tooling.",
             "The 3D VANTA unit as the plug-in interface, detail pages and a re-levelled preset library (from 0.3.1 to 0.5.2)."
           ],
-          "source": "R4N-WAV/xbass a454f9e..e7ded83 and release v1.0.0"
+          "source": "R4N-WAV/xbass a454f9e..e7ded83 and release v1.0.0",
+          "correction": {
+            "version": "0.5.2",
+            "publishedAs": "1.0.0",
+            "basis": "R4N-WAV/xbass a252856 (2026-12-06) changed CMakeLists.txt project(X VERSION 0.5.2) to 1.0.0, the VERSION line of the About page, quiet install/uninstall modes in X Setup and release tooling (git diff 43fa23f..e7ded83). The sound, presets and interface are the 0.5.2 candidate's."
+          }
         }
       },
       "history": [
-        { "version": "0.5.2", "channel": "beta", "date": "2026-12-05", "notes": ["Release candidate: before/after pack and golden baseline."], "source": "R4N-WAV/xbass a454f9e" },
-        { "version": "0.5.1", "date": "2026-12-04", "notes": ["114 parameters with legacy state migration.", "Detail pages with sheets, About page.", "Re-levelled preset library."], "source": "R4N-WAV/xbass 49e4247" },
-        { "version": "0.5.0", "channel": "beta", "date": "2026-12-04", "notes": ["RELEASE knob per engine.", "Host tail derived from the patch."], "source": "R4N-WAV/xbass 6610b0a" },
-        { "version": "0.4.0", "date": "2026-12-04", "notes": ["Adaptive detail pages and a 100-preset library."], "source": "R4N-WAV/xbass b41a65b" },
-        { "version": "0.3.1", "date": "2026-12-04", "notes": ["The 3D unit as the plug-in interface."], "source": "R4N-WAV/xbass bd0bbfa" },
-        { "version": "0.3.0", "date": "2026-12-03", "notes": ["VANTA engine documentation and screenshots."], "source": "R4N-WAV/xbass 4ac1515" }
+        {
+          "version": "0.5.2",
+          "channel": "beta",
+          "date": "2026-12-05",
+          "notes": [
+            "Release candidate: before/after pack and golden baseline."
+          ],
+          "source": "R4N-WAV/xbass a454f9e"
+        },
+        {
+          "version": "0.5.1",
+          "date": "2026-12-04",
+          "notes": [
+            "114 parameters with legacy state migration.",
+            "Detail pages with sheets, About page.",
+            "Re-levelled preset library."
+          ],
+          "source": "R4N-WAV/xbass 49e4247"
+        },
+        {
+          "version": "0.5.0",
+          "channel": "beta",
+          "date": "2026-12-04",
+          "notes": [
+            "RELEASE knob per engine.",
+            "Host tail derived from the patch."
+          ],
+          "source": "R4N-WAV/xbass 6610b0a"
+        },
+        {
+          "version": "0.4.0",
+          "date": "2026-12-04",
+          "notes": [
+            "Adaptive detail pages and a 100-preset library."
+          ],
+          "source": "R4N-WAV/xbass b41a65b"
+        },
+        {
+          "version": "0.3.1",
+          "date": "2026-12-04",
+          "notes": [
+            "The 3D unit as the plug-in interface."
+          ],
+          "source": "R4N-WAV/xbass bd0bbfa"
+        },
+        {
+          "version": "0.3.0",
+          "date": "2026-12-03",
+          "notes": [
+            "VANTA engine documentation and screenshots."
+          ],
+          "source": "R4N-WAV/xbass 4ac1515"
+        }
       ]
     }
   }

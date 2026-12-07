@@ -90,10 +90,23 @@ public sealed class CatalogRelease
     /// <summary>The evidence behind <see cref="EquivalentTo"/>.</summary>
     public string? EquivalenceBasis { get; set; }
 
+    /// <summary>Set by a publisher correction (catalog/reviewed.json "correction"): the version label the release was
+    /// originally published under, when that label was a renumbering of an existing build rather than the
+    /// product's own version. <see cref="Version"/> then holds the corrected canonical version. Kept for audit and
+    /// to recognise installer records that still carry the published label.</summary>
+    public string? PublishedVersion { get; set; }
+    /// <summary>The evidence behind a version correction.</summary>
+    public string? CorrectionBasis { get; set; }
+    /// <summary>Set when the publisher's version record for this release conflicts with other evidence and has not
+    /// been resolved. The release stays visible but is never offered as an automatic update or downgrade.</summary>
+    public string? VersionReview { get; set; }
+
     [JsonIgnore] private string? _contentId;
     /// <summary>Identity of the installed payload (see <see cref="ContentIdentity"/>); independent of the installer bytes.</summary>
     [JsonIgnore] public string ContentId => _contentId ??= ContentIdentity.Compute(Files);
     [JsonIgnore] public SemVersion SemVer => SemVersion.Parse(Version);
+    /// <summary>Published as a GitHub pre-release or with a pre-release suffix. Informational only since 1.2.0:
+    /// it never hides a release, and it adds no suffix to the version label.</summary>
     [JsonIgnore] public bool IsBeta => Channel == "beta" || SemVer.IsPrerelease;
 }
 

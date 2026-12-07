@@ -6,8 +6,6 @@ namespace R4N.Launcher.Core.Util;
 
 public sealed class Settings
 {
-    /// <summary>Offer beta (pre-release) versions too. Off: only stable releases are offered as installs and updates.</summary>
-    public bool IncludeBeta { get; set; }
     /// <summary>Extra VST3 folders the producer uses (scanned for existing copies only).</summary>
     public List<string> CustomVst3Folders { get; set; } = [];
     public string LastTab { get; set; } = "plugins";

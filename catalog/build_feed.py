@@ -317,6 +317,16 @@ def apply_reviewed(feed: dict, reviewed: dict, problems: list) -> dict:
             if rel is None:
                 problems.append(f"{pid}: reviewed facts name {bid}, which is not published; ignored")
                 continue
+            corr = facts.get("correction")
+            if corr:
+                taken = {r["version"] for r in prod["releases"] if r is not rel}
+                if not SEMVER.match(corr.get("version", "")) or rel["version"] != corr.get("publishedAs") or corr["version"] in taken:
+                    problems.append(f"{bid}: correction to {corr.get('version')!r} does not apply; ignored")
+                else:
+                    rel["publishedVersion"], rel["version"] = rel["version"], corr["version"]
+                    rel["correctionBasis"] = corr.get("basis", "")[:400]
+            if facts.get("review"):
+                rel["versionReview"] = facts["review"][:400]
             for k in REVIEWED_RELEASE_KEYS:
                 if facts.get(k):
                     rel[k] = facts[k]
@@ -326,6 +336,7 @@ def apply_reviewed(feed: dict, reviewed: dict, problems: list) -> dict:
                     rel.pop("equivalentTo", None)
                     rel.pop("equivalenceBasis", None)
                     break
+        prod["releases"].sort(key=lambda r: semver_key(r["version"]), reverse=True)
         published = {r["version"] for r in prod["releases"]}
         hist = [h for h in rv.get("history") or [] if SEMVER.match(h.get("version", "")) and h["version"] not in published]
         if hist:

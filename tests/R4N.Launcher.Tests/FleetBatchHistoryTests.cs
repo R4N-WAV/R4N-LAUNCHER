@@ -170,8 +170,9 @@ public class SettingsTests
         var f = Path.Combine(dir.Path, "settings.json");
         File.WriteAllText(f, """{"includeBeta":true,"futureThing":{"a":1},"motion":"reduced"}""");
         var s = Settings.Load(f);
-        Assert.True(s.IncludeBeta);
         Assert.Equal("reduced", s.Motion);
+        // the 1.1.0 "offer beta versions" preference no longer filters anything; it is kept untouched, not obeyed
+        Assert.True(s.Unknown!["includeBeta"].GetBoolean());
         s.Save(f);
         using var doc = JsonDocument.Parse(File.ReadAllText(f));
         Assert.Equal(1, doc.RootElement.GetProperty("futureThing").GetProperty("a").GetInt32());

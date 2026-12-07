@@ -11,29 +11,34 @@ public enum ResolutionState
     Available,
     /// <summary>Not installed; nothing this PC can install (needs a newer launcher/Windows, or no release).</summary>
     Unavailable,
-    /// <summary>Installed version equals the newest release offered to this PC.</summary>
+    /// <summary>Installed version equals Latest.</summary>
     Current,
-    /// <summary>A newer, compatible release whose installed payload differs from what is installed.</summary>
+    /// <summary>Latest is newer, installable here, and its plug-in payload differs from what is installed.</summary>
     UpdateAvailable,
-    /// <summary>A newer release exists, but it installs the same plug-in payload (repack, renumbered build).</summary>
+    /// <summary>Latest is newer but installs the same plug-in payload (repack, renumbered build): nothing to install.</summary>
     NoPluginChanges,
-    /// <summary>A newer release exists, but nothing shows that it changes the legacy build that is installed.</summary>
+    /// <summary>Latest is newer, but nothing shows that it changes the legacy build that is installed, or the
+    /// publisher's record for it is under review.</summary>
     UpdateUnverified,
-    /// <summary>The installed version is newer than every release offered to this PC (a beta, or a local build).</summary>
+    /// <summary>The installed version is newer than every published release (a local or unpublished build).</summary>
     InstalledNewer,
     /// <summary>Installed, but the version cannot be identified.</summary>
     VersionUnknown,
     /// <summary>Found without its installer record: shown, not changed.</summary>
     NotManaged,
+    /// <summary>Latest is newer than the installed version, but this PC cannot install it (launcher or Windows too old).</summary>
+    LatestNotInstallable,
 }
 
+/// <param name="Latest">The highest published version (any publication channel). Shown as "Latest" everywhere.</param>
+/// <param name="Installable">The highest release this PC can install.</param>
 public sealed record Resolution(
     string ProductId,
     ResolutionState State,
     SemVersion? Installed,
     CatalogRelease? InstalledBuild,
-    CatalogRelease? LatestOffered,
-    CatalogRelease? LatestPublished,
+    CatalogRelease? Latest,
+    CatalogRelease? Installable,
     CatalogRelease? Target,
     string Reason,
     IReadOnlyList<CatalogRelease> Eligible,
@@ -46,82 +51,103 @@ public sealed record Resolution(
     public static Resolution Empty(string id) =>
         new(id, ResolutionState.Unavailable, null, null, null, null, null, "", [], [], []);
 
-    /// <summary>"Latest 1.0.0", or with a newer release this PC is not offered: "Latest stable 1.0.0 · 1.1.0 beta published".</summary>
-    public string AvailableText
+    /// <summary>"Installed 1.5.0" / "Not installed" / "Installed · version unknown". Display only.</summary>
+    public string InstalledText => Installed is { } v ? $"Installed {v}" : State switch
     {
-        get
-        {
-            if (LatestOffered is { } l)
-            {
-                var head = $"Latest {(l.IsBeta ? "beta " : "")}{l.Version}";
-                if (LatestPublished is { } p && p.SemVer > l.SemVer)
-                    head = $"Latest {(l.IsBeta ? "" : "stable ")}{l.Version} · {p.Version}{(p.IsBeta ? " beta" : "")} published";
-                return head;
-            }
-            if (NeedsAction.Count > 0) return $"{NeedsAction[0].Release.Version} needs a newer launcher or Windows";
-            return LatestPublished is { } q ? $"{q.Version}{(q.IsBeta ? " beta" : "")} published (not offered)" : "No published release";
-        }
-    }
+        ResolutionState.VersionUnknown => "Installed · version unknown",
+        ResolutionState.NotManaged => "Installed · version unknown",
+        _ => "Not installed",
+    };
+
+    /// <summary>"Latest 1.6.0", or "No published version". One fact, no channel summary.</summary>
+    public string LatestText => Latest is { } l ? $"Latest {l.Version}" : "No published version";
+
+    /// <summary>Kept for bindings written before 1.2.0: the same text as <see cref="LatestText"/>.</summary>
+    public string AvailableText => LatestText;
 
     public string StatusText => State switch
     {
         ResolutionState.Current => "Up to date",
-        ResolutionState.UpdateAvailable => $"Update available: {Target!.Version}",
+        ResolutionState.UpdateAvailable => $"Update to {Target!.Version}",
         ResolutionState.NoPluginChanges => $"No plug-in changes in {Target?.Version}",
-        ResolutionState.UpdateUnverified => "Update unverified",
-        ResolutionState.InstalledNewer => InstalledBuild?.IsBeta == true ? "Beta build installed (newer than stable)" : "Installed version is newer",
-        ResolutionState.VersionUnknown => "Version unknown",
+        ResolutionState.UpdateUnverified => "Update needs review",
+        ResolutionState.InstalledNewer => "Installed is ahead of Latest",
+        ResolutionState.VersionUnknown => "Verify installation",
         ResolutionState.NotManaged => "Not managed by the launcher",
-        ResolutionState.Unavailable => Installed is null ? "Not available for this PC" : "",
+        ResolutionState.LatestNotInstallable => NeedsAction.Count > 0 ? $"{Latest?.Version} {NeedsAction[0].Reason}" : $"{Latest?.Version} can't be installed on this PC",
+        ResolutionState.Unavailable => Installed is null ? (Latest is null ? "No published version" : "Not available for this PC") : "",
         _ => "",
     };
 
-    public bool StatusNeedsAttention => State is ResolutionState.UpdateAvailable or ResolutionState.VersionUnknown or ResolutionState.NotManaged;
+    public bool StatusNeedsAttention => State is ResolutionState.UpdateAvailable or ResolutionState.VersionUnknown or ResolutionState.NotManaged
+        or ResolutionState.LatestNotInstallable;
 }
 
-/// <summary>The one decision procedure (Data Pack §2). Inputs: what is installed (with evidence), the verified
-/// catalog and the channel/compatibility settings. A locally detected version never becomes a published fact; an
-/// older release is never an update; a newer release counts as an update only when its payload verifiably differs
-/// from the installed build.</summary>
+/// <summary>The one decision procedure (Data Pack §3). Inputs: what is installed (with evidence) and the verified
+/// catalog. A locally detected version never becomes a published fact; an older release is never an update; a
+/// newer release counts as an update only when its payload verifiably differs from the installed build.</summary>
 public static class ReleaseResolver
 {
-    public static Resolution Resolve(CatalogProduct product, Detection d, bool includeBeta, SemVersion launcherVersion, int windowsBuild)
+    public static Resolution Resolve(CatalogProduct product, Detection d, SemVersion launcherVersion, int windowsBuild)
     {
         var installed = d.IsInstalled ? d.Version : null;
-        var sel = ReleaseSelector.Select(product, installed, includeBeta, launcherVersion, windowsBuild);
-        var published = product.Releases.OrderByDescending(r => r.SemVer).FirstOrDefault();
+        var sel = ReleaseSelector.Select(product, installed, launcherVersion, windowsBuild);
         var latest = sel.Latest;
+        var installable = sel.Installable;
         Resolution R(ResolutionState s, CatalogRelease? target, string reason) =>
-            new(product.ProductId, s, installed, d.Build, latest, published, target, reason, sel.Eligible, sel.Rollbacks, sel.NeedsAction);
+            new(product.ProductId, s, installed, d.Build, latest, installable, target, reason, sel.Eligible, sel.Rollbacks, sel.NeedsAction);
+
+        if (latest is null)
+            return R(d.IsInstalled ? ResolutionState.InstalledNewer : ResolutionState.Unavailable, null,
+                d.IsInstalled ? "No version of this product is published, so there is nothing to compare with." : "No version is published.");
 
         if (!d.IsInstalled)
-            return latest is not null
-                ? R(ResolutionState.Available, latest, $"{product.DisplayName} {latest.Version} can be installed.")
-                : R(ResolutionState.Unavailable, null, sel.NeedsAction.Count > 0
-                    ? $"{product.DisplayName} {sel.NeedsAction[0].Release.Version} {sel.NeedsAction[0].Reason}."
-                    : published is not null ? $"{product.DisplayName} {published.Version} is a {published.Channel} release; turn on beta versions in Settings to see it." : "No release is published.");
-        if (!d.Manageable)
-            return R(ResolutionState.NotManaged, latest, "This copy was not installed by its installer. The launcher shows it but does not change it.");
-        if (installed is null)
-            return R(ResolutionState.VersionUnknown, latest, "The installed files match no published build and the installer record has no usable version.");
-
-        var newer = sel.Eligible.Where(r => r.SemVer > installed).ToList();
-        if (newer.Count == 0)
         {
-            if (latest is null)
-                return R(ResolutionState.Current, null, "No release newer than the installed version is offered to this PC.");
-            if (latest.SemVer == installed)
-                return R(ResolutionState.Current, null, $"{installed} is the newest release offered to this PC.");
-            // installed is ahead of everything offered: never a downgrade offer
-            var why = d.Build is { } b
-                ? b.IsBeta && !includeBeta
-                    ? $"{installed} is a published beta release. The newest stable release is {latest.Version}; turn on beta versions in Settings to follow beta releases."
-                    : $"{installed} is a published release that is newer than the newest release offered to this PC ({latest.Version})."
-                : $"{installed} is newer than every published release ({latest.Version}). It was not installed from a release the catalog lists.";
-            return R(ResolutionState.InstalledNewer, null, why);
+            if (installable is null)
+                return R(ResolutionState.Unavailable, null, sel.NeedsAction.Count > 0
+                    ? $"{product.DisplayName} {sel.NeedsAction[0].Release.Version} {sel.NeedsAction[0].Reason}."
+                    : $"{product.DisplayName} {latest.Version} has no package this PC can install.");
+            return R(ResolutionState.Available, installable, installable == latest
+                ? $"{product.DisplayName} {latest.Version} can be installed."
+                : $"{product.DisplayName} {latest.Version} {sel.NeedsAction.FirstOrDefault()?.Reason ?? "can't be installed here"}; {installable.Version} can be installed.");
+        }
+        if (!d.Manageable)
+            return R(ResolutionState.NotManaged, null, "This copy was not installed by its installer. The launcher shows it but does not change it.");
+        if (installed is null)
+            return R(ResolutionState.VersionUnknown, null, "The installed files match no published build and the installer record has no usable version. Check files or reinstall to identify it.");
+
+        if (latest.SemVer < installed)
+            return R(ResolutionState.InstalledNewer, null, d.Build is not null
+                ? $"{installed} is newer than the newest published release ({latest.Version}). Nothing is downgraded."
+                : $"{installed} is newer than every published release ({latest.Version}). It was not installed from a release the catalog lists, so it is never replaced by an older one.");
+
+        if (latest.SemVer == installed)
+        {
+            if (d.Build is not null && d.Build.ContentId != latest.ContentId)
+                return R(ResolutionState.UpdateUnverified, null, $"Two different builds carry version {installed}. Review the release before changing anything.");
+            return R(ResolutionState.Current, null, $"{installed} is the latest published version.");
         }
 
-        var target = newer[0];   // the highest eligible; a newer one that needs action never hides it
+        // Latest is newer than the installed version
+        var target = sel.Eligible.FirstOrDefault(r => r.SemVer > installed);
+        if (target is null || target != latest)
+        {
+            var why = sel.NeedsAction.FirstOrDefault(n => n.Release == latest)?.Reason ?? "can't be installed on this PC";
+            if (target is null)
+                return R(ResolutionState.LatestNotInstallable, null, $"{latest.Version} {why}.");
+            // an intermediate installable release exists; it is still offered, the reason names Latest
+            return Decide(product, d, installed, target, R) is { State: ResolutionState.UpdateAvailable } u
+                ? u with { Reason = $"{latest.Version} {why}. {target.Version} can be installed now: {u.Reason}" }
+                : R(ResolutionState.LatestNotInstallable, null, $"{latest.Version} {why}.");
+        }
+        return Decide(product, d, installed, target, R);
+    }
+
+    private static Resolution Decide(CatalogProduct product, Detection d, SemVersion installed, CatalogRelease target,
+                                     Func<ResolutionState, CatalogRelease?, string, Resolution> R)
+    {
+        if (target.VersionReview is { Length: > 0 } review)
+            return R(ResolutionState.UpdateUnverified, target, $"The publisher's record for {target.Version} is under review: {review} It is not offered as an update.");
         if (d.Build is { } build)
         {
             return Equivalent(target, build.Version) || target.ContentId == build.ContentId
@@ -129,8 +155,8 @@ public static class ReleaseResolver
                 : R(ResolutionState.UpdateAvailable, target, $"{target.Version} changes the installed files of {build.Version}.");
         }
 
-        // a legacy build the catalog does not list (installed before numbered releases): only the publisher's
-        // reviewed equivalence, or a later release that differs from the first published one, says anything
+        // a build the catalog does not list (installed before numbered releases, or a local build): only the
+        // publisher's reviewed equivalence, or a later release that differs from the first published one, says anything
         var iv = installed.ToString();
         var declared = product.Releases.Where(r => r.SemVer > installed && Equivalent(r, iv)).OrderBy(r => r.SemVer).ToList();
         if (declared.Count > 0)
@@ -143,6 +169,10 @@ public static class ReleaseResolver
         var first = product.Releases.Where(r => r.SemVer > installed).OrderBy(r => r.SemVer).First();
         if (first != target && first.ContentId != target.ContentId)
             return R(ResolutionState.UpdateAvailable, target, $"{target.Version} changes the plug-in files since {first.Version}, the first release after {iv}.");
+        if (first == target && product.Releases.Any(r => r.SemVer < installed))
+            // the installed version sits between two published releases: it is a release the catalog no longer
+            // lists or a local build, and the newer release is a real, later publication
+            return R(ResolutionState.UpdateAvailable, target, $"{target.Version} is a later publication than the installed {iv}.");
         return R(ResolutionState.UpdateUnverified, target,
             $"{target.Version} is the first numbered release after the installed {iv}, and the publisher has not stated whether it changes the plug-in. It is not offered as an update; you can still install it from this page.");
     }

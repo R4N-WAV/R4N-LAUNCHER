@@ -35,60 +35,144 @@ public class ReleaseResolverTests
             @"C:\Program Files\Common Files\VST3\" + p.Releases[0].Bundle.Name, [], []);
     }
 
-    // the owner's screenshot (1.0.1): installed versions as Apps & Features shows them
+    // the owner's screenshot (1.0.1): installed versions as Apps & Features showed them. Since 1.2.0 the
+    // renumbered 1.0.0 releases of Atelier, IH1, Kural and X read as the versions they are (0.4.0, 0.6.0, 0.2.0,
+    // 0.5.2), and Latest is the highest published version whatever its publication channel.
     [Theory]
-    [InlineData("r4n.anbu", "1.0.0", true, ResolutionState.Current)]
-    [InlineData("r4n.atelier", "0.4.0", false, ResolutionState.NoPluginChanges)]
-    [InlineData("r4n.cry", "1.1.0", true, ResolutionState.InstalledNewer)]
-    [InlineData("r4n.ih1", "0.6.0", false, ResolutionState.NoPluginChanges)]
-    [InlineData("r4n.isai", "0.13.0", false, ResolutionState.UpdateUnverified)]
-    [InlineData("r4n.kural", "0.2.0", false, ResolutionState.UpdateUnverified)]
-    [InlineData("r4n.neethi", "1.0.0", true, ResolutionState.Current)]
-    [InlineData("r4n.thudi", "1.0.0", true, ResolutionState.Current)]
-    [InlineData("r4n.x", "0.1.0", false, ResolutionState.UpdateUnverified)]
-    public void Screenshot_rows_reconcile_with_no_false_offer(string id, string installed, bool fingerprint, ResolutionState expected)
+    [InlineData("r4n.anbu", "1.0.0", true, ResolutionState.Current, "1.0.0")]
+    [InlineData("r4n.atelier", "0.4.0", false, ResolutionState.Current, "0.4.0")]
+    [InlineData("r4n.cry", "1.1.0", true, ResolutionState.Current, "1.1.0")]
+    [InlineData("r4n.ih1", "0.6.0", false, ResolutionState.Current, "0.6.0")]
+    [InlineData("r4n.isai", "0.13.0", false, ResolutionState.UpdateUnverified, "1.0.0")]
+    [InlineData("r4n.kural", "0.2.0", false, ResolutionState.Current, "0.2.0")]
+    [InlineData("r4n.neethi", "1.0.0", true, ResolutionState.Current, "1.0.0")]
+    [InlineData("r4n.thudi", "1.0.0", true, ResolutionState.Current, "1.0.0")]
+    [InlineData("r4n.x", "0.1.0", false, ResolutionState.UpdateUnverified, "0.5.2")]
+    public void Screenshot_rows_reconcile_with_no_false_offer(string id, string installed, bool fingerprint, ResolutionState expected, string latest)
     {
         var p = RealFeed().Products.Single(x => x.ProductId == id);
-        var r = ReleaseResolver.Resolve(p, Installed(p, installed, fingerprint), includeBeta: false, Launcher, 26100);
+        var r = ReleaseResolver.Resolve(p, Installed(p, installed, fingerprint), Launcher, 26100);
         Assert.Equal(expected, r.State);
-        Assert.False(r.CanUpdate, $"{id}: {r.Reason}");   // the whole fleet: nothing to update on this machine
+        Assert.Equal("Latest " + latest, r.LatestText);
+        Assert.Equal("Installed " + installed, r.InstalledText);
+        Assert.False(r.CanUpdate, $"{id}: {r.Reason}");
     }
 
     [Fact]
-    public void Screenshot_fleet_counts_zero_updates_and_names_cry_beta()
+    public void No_channel_summary_anywhere()
     {
         var feed = RealFeed();
-        var rows = new (string, string, bool)[]
+        foreach (var p in feed.Products)
+            foreach (var installed in p.Releases.Select(r => r.Version).Append("0.0.1"))
+            {
+                var r = ReleaseResolver.Resolve(p, Installed(p, installed, p.Releases.Any(x => x.Version == installed)), Launcher, 26100);
+                foreach (var text in new[] { r.LatestText, r.InstalledText, r.StatusText })
+                {
+                    Assert.DoesNotContain("stable", text);
+                    Assert.DoesNotContain("beta", text);
+                    Assert.DoesNotContain("published", text);
+                }
+            }
+    }
+
+    [Fact]
+    public void Corrected_releases_keep_the_published_label_for_audit()
+    {
+        var feed = RealFeed();
+        foreach (var (id, v) in new[] { ("r4n.ih1", "0.6.0"), ("r4n.atelier", "0.4.0"), ("r4n.kural", "0.2.0"), ("r4n.x", "0.5.2") })
         {
-            ("r4n.anbu", "1.0.0", true), ("r4n.atelier", "0.4.0", false), ("r4n.cry", "1.1.0", true), ("r4n.ih1", "0.6.0", false),
-            ("r4n.isai", "0.13.0", false), ("r4n.kural", "0.2.0", false), ("r4n.neethi", "1.0.0", true), ("r4n.thudi", "1.0.0", true), ("r4n.x", "0.1.0", false),
-        };
-        var res = rows.Select(t => { var p = feed.Products.Single(x => x.ProductId == t.Item1); return ReleaseResolver.Resolve(p, Installed(p, t.Item2, t.Item3), false, Launcher, 26100); }).ToList();
-        Assert.Equal(0, res.Count(r => r.CanUpdate));
-        var cry = res.Single(r => r.ProductId == "r4n.cry");
-        Assert.Equal("Latest stable 1.0.0 · 1.1.0 beta published", cry.AvailableText);
-        Assert.Equal("Beta build installed (newer than stable)", cry.StatusText);
-        Assert.Contains("beta", cry.Reason);
-        Assert.Null(cry.Target);                            // never a downgrade offer
+            var r = feed.Products.Single(x => x.ProductId == id).Releases.Single();
+            Assert.Equal(v, r.Version);
+            Assert.Equal("1.0.0", r.PublishedVersion);
+            Assert.False(string.IsNullOrWhiteSpace(r.CorrectionBasis));
+            Assert.Null(r.EquivalentTo);
+        }
+        // genuine 1.0.0 releases are kept exactly
+        foreach (var id in new[] { "r4n.anbu", "r4n.thudi", "r4n.neethi", "r4n.isai" })
+        {
+            var r = feed.Products.Single(x => x.ProductId == id).Releases.Single();
+            Assert.Equal("1.0.0", r.Version);
+            Assert.Null(r.PublishedVersion);
+        }
+        Assert.Equal(["1.1.0", "1.0.0"], feed.Products.Single(x => x.ProductId == "r4n.cry").Releases.Select(r => r.Version));
+        Assert.NotNull(feed.Products.Single(x => x.ProductId == "r4n.isai").Releases[0].VersionReview);
+        // a corrected version is no longer listed as history
+        Assert.DoesNotContain(feed.Products.Single(x => x.ProductId == "r4n.ih1").History!, h => h.Version == "0.6.0");
     }
 
     [Fact]
-    public void Cry_with_beta_on_is_current()
+    public void Applying_the_corrections_twice_changes_nothing()
     {
-        var p = RealFeed().Products.Single(x => x.ProductId == "r4n.cry");
-        var r = ReleaseResolver.Resolve(p, Installed(p, "1.1.0", true), includeBeta: true, Launcher, 26100);
-        Assert.Equal(ResolutionState.Current, r.State);
-        Assert.Equal("Latest beta 1.1.0", r.AvailableText);
+        var feed = RealFeed();
+        var before = System.Text.Json.JsonSerializer.Serialize(feed, CatalogFeed.Json);
+        ReviewedFacts.Embedded.Apply(feed);
+        Assert.Equal(before, System.Text.Json.JsonSerializer.Serialize(feed, CatalogFeed.Json));
     }
 
     [Fact]
-    public void Cry_100_installed_beta_off_is_current_and_beta_on_is_an_update()
+    public void A_record_carrying_the_published_label_names_the_corrected_build()
     {
-        var p = RealFeed().Products.Single(x => x.ProductId == "r4n.cry");
-        Assert.Equal(ResolutionState.Current, ReleaseResolver.Resolve(p, Installed(p, "1.0.0", true), false, Launcher, 26100).State);
-        var on = ReleaseResolver.Resolve(p, Installed(p, "1.0.0", true), true, Launcher, 26100);
-        Assert.Equal(ResolutionState.UpdateAvailable, on.State);
-        Assert.Equal("1.1.0", on.Target!.Version);
+        var p = RealFeed().Products.Single(x => x.ProductId == "r4n.ih1");
+        var reg = new FakeRegistry();
+        reg.Entries[p.Releases[0].Installer.UninstallKey] = (new UninstallEntry(p.Releases[0].Installer.UninstallKey, "HKLM", "IH1", "1.0.0", @"C:\nowhere\", "u.exe", null, "R4N"));
+        using var t = new TempDir();
+        var d = new Detector(reg, new FakeLocations(t.Sub("sys"), t.Sub("user"))).Detect(p);
+        Assert.Equal("0.6.0", d.Version!.ToString());
+        Assert.Contains(d.Notes, n => n.Contains("published under"));
+    }
+
+    [Fact]
+    public void Incident_replay_cry_150_installed_160_published_as_prerelease()
+    {
+        // installed 1.5.0 from a build the catalog does not list; published 1.0.0 stable, 1.1.0 and 1.6.0 flagged pre-release
+        var p = Samples.Product("r4n.cry", Samples.Release("1.0.0"), Samples.Release("1.1.0", channel: "beta"), Samples.Release("1.6.0", channel: "beta"));
+        var r = ReleaseResolver.Resolve(p, Det(p, "1.5.0", false), Launcher, 26100);
+        Assert.Equal("Installed 1.5.0", r.InstalledText);
+        Assert.Equal("Latest 1.6.0", r.LatestText);
+        Assert.Equal(ResolutionState.UpdateAvailable, r.State);
+        Assert.True(r.CanUpdate);
+        Assert.Equal("1.6.0", r.Target!.Version);
+        // before 1.6.0 is published, 1.5.0 is ahead of Latest and nothing is downgraded
+        var before = Samples.Product("r4n.cry", Samples.Release("1.0.0"), Samples.Release("1.1.0", channel: "beta"));
+        var b = ReleaseResolver.Resolve(before, Det(before, "1.5.0", false), Launcher, 26100);
+        Assert.Equal(ResolutionState.InstalledNewer, b.State);
+        Assert.Equal("Latest 1.1.0", b.LatestText);
+        Assert.Null(b.Target);
+    }
+
+    [Theory]
+    [InlineData("1.6.0", "1.7.0-beta.1", "1.7.0-beta.1")]   // a published pre-release of a higher version outranks
+    [InlineData("1.6.0-beta.2", "1.6.0", "1.6.0")]          // the release outranks its pre-releases
+    [InlineData("1.6.0-beta.2", "1.6.0-beta.10", "1.6.0-beta.10")] // numeric identifiers compare numerically
+    public void Prerelease_precedence(string a, string b, string latest)
+    {
+        var p = Samples.Product("r4n.test", Samples.Release(a, channel: a.Contains('-') ? "beta" : "stable"), Samples.Release(b, channel: b.Contains('-') ? "beta" : "stable"));
+        Assert.Equal("Latest " + latest, ReleaseResolver.Resolve(p, Detection.None("r4n.test"), Launcher, 26100).LatestText);
+        var r = ReleaseResolver.Resolve(p, Det(p, a, true), Launcher, 26100);
+        Assert.Equal(ResolutionState.UpdateAvailable, r.State);
+        Assert.Equal(latest, r.Target!.Version);
+    }
+
+    [Fact]
+    public void Latest_that_needs_a_newer_launcher_is_shown_with_the_reason_and_no_update()
+    {
+        var p = Samples.Product("r4n.test", Samples.Release("1.0.0"), Samples.Release("2.0.0", minLauncher: "9.0.0"));
+        var r = ReleaseResolver.Resolve(p, Det(p, "1.0.0", true), Launcher, 26100);
+        Assert.Equal("Latest 2.0.0", r.LatestText);
+        Assert.Equal(ResolutionState.LatestNotInstallable, r.State);
+        Assert.False(r.CanUpdate);
+        Assert.Contains("needs R4N Launcher 9.0.0", r.StatusText);
+    }
+
+    [Fact]
+    public void A_release_under_review_is_never_an_automatic_update()
+    {
+        var a = Samples.Release("1.0.0"); a.VersionReview = "conflicting evidence.";
+        var p = Samples.Product("r4n.test", a);
+        var r = ReleaseResolver.Resolve(p, Det(p, "0.13.0", false), Launcher, 26100);
+        Assert.Equal(ResolutionState.UpdateUnverified, r.State);
+        Assert.False(r.CanUpdate);
+        Assert.Equal(ResolutionState.Available, ReleaseResolver.Resolve(p, Detection.None("r4n.test"), Launcher, 26100).State);
     }
 
     [Fact]
@@ -96,24 +180,25 @@ public class ReleaseResolverTests
     {
         var feed = RealFeed();
         var ih1 = feed.Products.Single(x => x.ProductId == "r4n.ih1");
-        Assert.Equal(["0.6.0"], ih1.Releases[0].EquivalentTo!);
         Assert.NotEmpty(ih1.Releases[0].Notes!);
         Assert.Contains(ih1.History!, h => h.Version == "0.2.1");
         Assert.NotNull(feed.Products.Single(x => x.ProductId == "r4n.isai").Delivery);
 
-        // a rebuild of 1.0.0 with another buildId inherits nothing
+        // a rebuild of 1.0.0 with another buildId inherits nothing, its version included
         var rebuilt = Samples.Product("r4n.ih1", Samples.Release("1.0.0"));
         var f2 = new CatalogFeed { Schema = 1, Products = [rebuilt] };
         ReviewedFacts.Embedded.Apply(f2);
         Assert.Null(rebuilt.Releases[0].EquivalentTo);
         Assert.Null(rebuilt.Releases[0].Notes);
+        Assert.Equal("1.0.0", rebuilt.Releases[0].Version);
+        Assert.Null(rebuilt.Releases[0].PublishedVersion);
     }
 
     [Fact]
     public void Sequence_1_catalog_resolves_the_same_way()
     {
         var p = RealFeed("catalog-real-1.json").Products.Single(x => x.ProductId == "r4n.cry");
-        Assert.Equal(ResolutionState.InstalledNewer, ReleaseResolver.Resolve(p, Installed(p, "1.1.0", true), false, Launcher, 26100).State);
+        Assert.Equal(ResolutionState.Current, ReleaseResolver.Resolve(p, Installed(p, "1.1.0", true), Launcher, 26100).State);
     }
 
     // ---- Data Pack §2 fixtures ----
@@ -124,18 +209,18 @@ public class ReleaseResolverTests
     public void Changed_newer_release_is_an_update()
     {
         var p = Samples.Product("r4n.test", Samples.Release("1.0.0"), Samples.Release("1.1.0"));
-        var r = ReleaseResolver.Resolve(p, Det(p, "1.0.0", true), false, Launcher, 26100);
+        var r = ReleaseResolver.Resolve(p, Det(p, "1.0.0", true), Launcher, 26100);
         Assert.Equal(ResolutionState.UpdateAvailable, r.State);
-        Assert.Equal("Update available: 1.1.0", r.StatusText);
+        Assert.Equal("Update to 1.1.0", r.StatusText);
     }
 
     [Fact]
     public void Numeric_ordering_110_over_19()
     {
         var p = Samples.Product("r4n.test", Samples.Release("1.9.0"), Samples.Release("1.10.0"));
-        var r = ReleaseResolver.Resolve(p, Det(p, "1.9.0", true), false, Launcher, 26100);
+        var r = ReleaseResolver.Resolve(p, Det(p, "1.9.0", true), Launcher, 26100);
         Assert.Equal("1.10.0", r.Target!.Version);
-        Assert.Equal(ResolutionState.Current, ReleaseResolver.Resolve(p, Det(p, "1.10.0", true), false, Launcher, 26100).State);
+        Assert.Equal(ResolutionState.Current, ReleaseResolver.Resolve(p, Det(p, "1.10.0", true), Launcher, 26100).State);
     }
 
     [Fact]
@@ -147,7 +232,7 @@ public class ReleaseResolverTests
         Assert.NotEqual(a.Installer.Sha256, b.Installer.Sha256);
         Assert.Equal(a.ContentId, b.ContentId);
         var p = Samples.Product("r4n.test", a, b);
-        var r = ReleaseResolver.Resolve(p, Det(p, "1.0.0", true), false, Launcher, 26100);
+        var r = ReleaseResolver.Resolve(p, Det(p, "1.0.0", true), Launcher, 26100);
         Assert.Equal(ResolutionState.NoPluginChanges, r.State);
         Assert.False(r.CanUpdate);
     }
@@ -156,7 +241,7 @@ public class ReleaseResolverTests
     public void Older_release_is_never_an_update()
     {
         var p = Samples.Product("r4n.test", Samples.Release("1.0.0"), Samples.Release("2.0.0"));
-        var r = ReleaseResolver.Resolve(p, Det(p, "2.0.0", true), false, Launcher, 26100);
+        var r = ReleaseResolver.Resolve(p, Det(p, "2.0.0", true), Launcher, 26100);
         Assert.Equal(ResolutionState.Current, r.State);
         Assert.Null(r.Target);
     }
@@ -165,9 +250,10 @@ public class ReleaseResolverTests
     public void Local_build_newer_than_every_release_is_not_published_fact()
     {
         var p = Samples.Product("r4n.test", Samples.Release("1.0.0"));
-        var r = ReleaseResolver.Resolve(p, Det(p, "3.0.0", false), false, Launcher, 26100);
+        var r = ReleaseResolver.Resolve(p, Det(p, "3.0.0", false), Launcher, 26100);
         Assert.Equal(ResolutionState.InstalledNewer, r.State);
-        Assert.Equal("Latest 1.0.0", r.AvailableText);
+        Assert.Equal("Latest 1.0.0", r.LatestText);
+        Assert.Equal("Installed is ahead of Latest", r.StatusText);
         Assert.Contains("not installed from a release", r.Reason);
     }
 
@@ -175,7 +261,7 @@ public class ReleaseResolverTests
     public void Legacy_build_with_a_later_changed_release_is_an_update()
     {
         var p = Samples.Product("r4n.test", Samples.Release("1.0.0"), Samples.Release("1.1.0"));
-        var r = ReleaseResolver.Resolve(p, Det(p, "0.5.0", false), false, Launcher, 26100);
+        var r = ReleaseResolver.Resolve(p, Det(p, "0.5.0", false), Launcher, 26100);
         Assert.Equal(ResolutionState.UpdateAvailable, r.State);
         Assert.Equal("1.1.0", r.Target!.Version);
     }
@@ -185,7 +271,7 @@ public class ReleaseResolverTests
     {
         var a = Samples.Release("1.0.0"); a.EquivalentTo = ["0.6.0"];
         var p = Samples.Product("r4n.test", a, Samples.Release("1.1.0"));
-        var r = ReleaseResolver.Resolve(p, Det(p, "0.6.0", false), false, Launcher, 26100);
+        var r = ReleaseResolver.Resolve(p, Det(p, "0.6.0", false), Launcher, 26100);
         Assert.Equal(ResolutionState.UpdateAvailable, r.State);
         Assert.Contains("declared equal to 0.6.0", r.Reason);
     }
@@ -211,13 +297,12 @@ public class ReleaseResolverTests
     }
 
     [Fact]
-    public void Not_installed_with_only_a_beta_published_says_so()
+    public void Not_installed_with_only_a_prerelease_published_can_install_it()
     {
         var p = Samples.Product("r4n.test", Samples.Release("1.0.0-beta.1", channel: "beta"));
-        var r = ReleaseResolver.Resolve(p, Detection.None("r4n.test"), false, Launcher, 26100);
-        Assert.Equal(ResolutionState.Unavailable, r.State);
-        Assert.Contains("beta", r.Reason);
-        Assert.Equal(ResolutionState.Available, ReleaseResolver.Resolve(p, Detection.None("r4n.test"), true, Launcher, 26100).State);
+        var r = ReleaseResolver.Resolve(p, Detection.None("r4n.test"), Launcher, 26100);
+        Assert.Equal(ResolutionState.Available, r.State);
+        Assert.Equal("Latest 1.0.0-beta.1", r.LatestText);
     }
 }
 

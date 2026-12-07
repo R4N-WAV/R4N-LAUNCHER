@@ -193,7 +193,7 @@ public sealed class OperationEngine(
         string? latest = null;
         if (family == "xsetup")
         {
-            var r = product.Releases.First(x => !x.IsBeta);
+            var r = d.Build ?? product.Releases[0];   // the installed build's own uninstaller, else the newest
             latest = await packages.EnsureAsync(product.ProductId, r.Version, r.Installer, null, ct).ConfigureAwait(false);
         }
         var lockers = locks.FindLockers(BundleFiles(d));

@@ -77,7 +77,7 @@ var launcher = SemVersion.Parse("1.0.0");
 foreach (var product in feed.Products.OrderBy(p => p.DisplayName))
 {
     if (only is not null && !only.Contains(product.ProductId)) continue;
-    var sel = ReleaseSelector.Select(product, null, includeBeta: false, launcher, system.WindowsBuild);
+    var sel = ReleaseSelector.Select(product, null, launcher, system.WindowsBuild);
     var latest = sel.Latest;
     if (latest is null) { Row($"{product.DisplayName}: stable release available", false, "no eligible stable release"); continue; }
     var before = detector.Detect(product);
@@ -143,12 +143,12 @@ foreach (var product in feed.Products.OrderBy(p => p.DisplayName))
 var multi = feed.Products.FirstOrDefault(p => p.Releases.Count >= 2 && (only is null || only.Contains(p.ProductId)));
 if (multi is not null)
 {
-    var sel = ReleaseSelector.Select(multi, null, includeBeta: true, launcher, system.WindowsBuild);
+    var sel = ReleaseSelector.Select(multi, null, launcher, system.WindowsBuild);
     var newest = sel.Eligible[0];
     var older = sel.Eligible[1];
     var a = await Run(multi, OpKind.Install, older);
-    var stableSel = ReleaseSelector.Select(multi, detector.Detect(multi).Version, includeBeta: false, launcher, system.WindowsBuild);
-    var betaSel = ReleaseSelector.Select(multi, detector.Detect(multi).Version, includeBeta: true, launcher, system.WindowsBuild);
+    var stableSel = ReleaseSelector.Select(multi, detector.Detect(multi).Version, launcher, system.WindowsBuild);
+    var betaSel = ReleaseSelector.Select(multi, detector.Detect(multi).Version, launcher, system.WindowsBuild);
     Row($"{multi.DisplayName}: beta {newest.Version} offered only when beta is on", a.Success && stableSel.Update is null == newest.IsBeta && betaSel.Update?.Version == newest.Version,
         $"installed {older.Version}; stable-only update: {stableSel.Update?.Version ?? "none"}; with beta: {betaSel.Update?.Version ?? "none"}");
     var up = await Run(multi, OpKind.Update, newest);
@@ -179,7 +179,7 @@ if (multi is not null)
 if (only is null || only.Count > 1)
 {
     var trio = feed.Products.Where(p => (only is null || only.Contains(p.ProductId)) && !detector.Detect(p).IsInstalled)
-                   .Select(p => (p, rel: ReleaseSelector.Select(p, null, false, launcher, system.WindowsBuild).Latest))
+                   .Select(p => (p, rel: ReleaseSelector.Select(p, null, launcher, system.WindowsBuild).Latest))
                    .Where(x => x.rel is not null).OrderBy(x => x.rel!.Installer.Size).Take(3).Select(x => x.p).ToList();
     if (trio.Count >= 2)
     {

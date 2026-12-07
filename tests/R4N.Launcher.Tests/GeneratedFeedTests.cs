@@ -8,7 +8,7 @@ namespace R4N.Launcher.Tests;
 
 /// <summary>Runs in the catalog workflow against the feed it has just generated (R4N_GENERATED_FEED), before
 /// anything is signed: every product, every published build installed, a legacy build, nothing installed,
-/// with beta off and on. Locally (no variable) it checks the committed real catalogs instead.</summary>
+/// whatever their publication channel. Locally (no variable) it checks the committed real catalogs instead.</summary>
 public class GeneratedFeedTests
 {
     public static TheoryData<string> Feeds()
@@ -44,18 +44,17 @@ public class GeneratedFeedTests
         foreach (var p in feed.Products)
         {
             foreach (var r in p.Releases) Assert.StartsWith(ContentIdentity.Scheme + ":", r.ContentId);
-            foreach (var beta in new[] { false, true })
             {
-                var none = ReleaseResolver.Resolve(p, Detection.None(p.ProductId), beta, launcher, 26100);
+                var none = ReleaseResolver.Resolve(p, Detection.None(p.ProductId), launcher, 26100);
                 Assert.True(none.State is ResolutionState.Available or ResolutionState.Unavailable, $"{p.ProductId}: {none.State}");
-                Assert.True(none.Target is null || beta || !none.Target.IsBeta, $"{p.ProductId}: a beta offered with beta off");
+                Assert.Equal(p.Releases.Max(r => r.SemVer)!.ToString(), none.Latest!.Version);
 
                 foreach (var installed in p.Releases.Select(r => r.Version).Append("0.0.1"))
                 {
-                    var res = ReleaseResolver.Resolve(p, Installed(p, installed), beta, launcher, 26100);
+                    var res = ReleaseResolver.Resolve(p, Installed(p, installed), launcher, 26100);
                     var v = SemVersion.Parse(installed);
                     Assert.True(res.Target is null || res.Target.SemVer > v, $"{p.ProductId} {installed}: target {res.Target?.Version} is not newer");
-                    Assert.True(!res.CanUpdate || beta || !res.Target!.IsBeta, $"{p.ProductId} {installed}: beta update with beta off");
+                    Assert.Equal(none.Latest.Version, res.Latest!.Version);
                     Assert.False(string.IsNullOrWhiteSpace(res.Reason), $"{p.ProductId} {installed}: no reason");
                     if (p.Releases.Any(r => r.SemVer == v))
                         Assert.True(res.State is ResolutionState.Current or ResolutionState.InstalledNewer or ResolutionState.UpdateAvailable or ResolutionState.NoPluginChanges,

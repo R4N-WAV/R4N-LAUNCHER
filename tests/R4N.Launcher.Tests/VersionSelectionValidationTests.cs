@@ -40,32 +40,35 @@ public class ReleaseSelectorTests
     private static readonly SemVersion Launcher = SemVersion.Parse("1.0.0");
 
     [Fact]
-    public void Stable_only_by_default_and_update_only_when_greater()
+    public void Published_prereleases_count_and_update_only_when_greater()
     {
         var p = Samples.Product("r4n.test", Samples.Release("1.9.9"), Samples.Release("1.10.0"), Samples.Release("2.0.0-beta.1", channel: "beta"));
-        var s = ReleaseSelector.Select(p, SemVersion.Parse("1.9.9"), includeBeta: false, Launcher, 19045);
-        Assert.Equal("1.10.0", s.Latest!.Version);
-        Assert.Equal("1.10.0", s.Update!.Version);
+        var s = ReleaseSelector.Select(p, SemVersion.Parse("1.9.9"), Launcher, 19045);
+        Assert.Equal("2.0.0-beta.1", s.Latest!.Version);
+        Assert.Equal("2.0.0-beta.1", s.Update!.Version);
         Assert.Empty(s.Rollbacks);
-        var same = ReleaseSelector.Select(p, SemVersion.Parse("1.10.0"), false, Launcher, 19045);
+        var same = ReleaseSelector.Select(p, SemVersion.Parse("2.0.0-beta.1"), Launcher, 19045);
         Assert.Null(same.Update);
-        Assert.Equal(["1.9.9"], same.Rollbacks.Select(r => r.Version));
+        Assert.Equal(["1.10.0", "1.9.9"], same.Rollbacks.Select(r => r.Version));
     }
 
     [Fact]
-    public void Beta_when_opted_in()
+    public void A_github_prerelease_flag_adds_no_suffix_and_hides_nothing()
     {
         var p = Samples.Product("r4n.test", Samples.Release("1.0.0"), Samples.Release("1.1.0", channel: "beta"));
-        Assert.Equal("1.1.0", ReleaseSelector.Select(p, SemVersion.Parse("1.0.0"), true, Launcher, 19045).Update!.Version);
-        Assert.Null(ReleaseSelector.Select(p, SemVersion.Parse("1.0.0"), false, Launcher, 19045).Update);
+        var s = ReleaseSelector.Select(p, SemVersion.Parse("1.0.0"), Launcher, 19045);
+        Assert.Equal("1.1.0", s.Update!.Version);
+        Assert.Equal("1.1.0", s.Latest!.Version);
     }
 
     [Fact]
     public void Newer_release_needing_a_newer_launcher_is_reported_not_offered()
     {
         var p = Samples.Product("r4n.test", Samples.Release("1.0.0"), Samples.Release("2.0.0", minLauncher: "3.0.0"));
-        var s = ReleaseSelector.Select(p, SemVersion.Parse("1.0.0"), false, Launcher, 19045);
+        var s = ReleaseSelector.Select(p, SemVersion.Parse("1.0.0"), Launcher, 19045);
         Assert.Null(s.Update);
+        Assert.Equal("2.0.0", s.Latest!.Version);
+        Assert.Equal("1.0.0", s.Installable!.Version);
         Assert.Single(s.NeedsAction);
         Assert.Contains("3.0.0", s.NeedsAction[0].Reason);
     }
@@ -75,7 +78,7 @@ public class ReleaseSelectorTests
     {
         var newer = Samples.Release("2.0.0"); newer.PublishedUtc = DateTimeOffset.UtcNow.AddDays(-10);
         var maint = Samples.Release("1.5.1"); maint.PublishedUtc = DateTimeOffset.UtcNow;
-        var s = ReleaseSelector.Select(Samples.Product("r4n.test", maint, newer), SemVersion.Parse("1.5.0"), false, Launcher, 19045);
+        var s = ReleaseSelector.Select(Samples.Product("r4n.test", maint, newer), SemVersion.Parse("1.5.0"), Launcher, 19045);
         Assert.Equal("2.0.0", s.Update!.Version);
     }
 }
