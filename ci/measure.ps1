@@ -274,34 +274,43 @@ foreach ($name in @('Anbu', 'Atelier', 'Cry', 'IH1', 'Isai', 'Kural', 'Neethi', 
   $back = Find-Element $fp 'Back to all plug-ins' 5
   if ($back) { Invoke-Element $back | Out-Null; Start-Sleep -Milliseconds 700 }
 }
-$timing = @()
-$target = $null
-foreach ($name in @('Anbu', 'Thudi', 'Kural', 'IH1', 'Atelier', 'X', 'Cry')) {
+# Check files: ten quick successes on a healthy installation (busy for the sampled 2-3 s floor), and one on a
+# damaged installation (the acceptance run leaves one damaged), which must report at once
+function Time-Check($name) {
   $o = Find-Element $fp "Open $name" 5
-  if (-not $o) { continue }
+  if (-not $o) { return $null }
   Invoke-Element $o | Out-Null; Start-Sleep -Milliseconds 1200
   $cf = Find-Element $fp 'Check files' 3
-  if ($cf -and -not $cf.Current.IsOffscreen) { $target = $name; break }
-  $back = Find-Element $fp 'Back to all plug-ins' 5
-  if ($back) { Invoke-Element $back | Out-Null; Start-Sleep -Milliseconds 500 }
+  if (-not $cf -or $cf.Current.IsOffscreen) { $b = Find-Element $fp 'Back to all plug-ins' 5; if ($b) { Invoke-Element $b | Out-Null; Start-Sleep -Milliseconds 500 }; return $null }
+  return $cf
+}
+function Busy-Ms($cf) {
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  Invoke-Element $cf | Out-Null
+  $root = [System.Windows.Automation.AutomationElement]::FromHandle($fp.MainWindowHandle)
+  $cond = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), 'Progress'
+  for ($i = 0; $i -lt 50 -and -not $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond); $i++) { Start-Sleep -Milliseconds 5 }
+  for ($i = 0; $i -lt 1000 -and $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond); $i++) { Start-Sleep -Milliseconds 10 }
+  return $sw.ElapsedMilliseconds
+}
+$timing = @(); $target = $null
+foreach ($name in @('Atelier', 'Neethi', 'Cry', 'Anbu', 'Thudi', 'IH1', 'X', 'Isai')) {
+  $cf = Time-Check $name
+  if (-not $cf) { continue }
+  $first = Busy-Ms $cf; Start-Sleep -Milliseconds 300
+  $res = @(Get-Names $fp | Where-Object { $_ -match 'Installation verified|differ from|damaged' }) | Select-Object -First 1
+  if ($res -notmatch 'verified') { $checks["checkFilesNotHealthy_$name"] = "$first ms: $res"; $b = Find-Element $fp 'Back to all plug-ins' 5; if ($b) { Invoke-Element $b | Out-Null; Start-Sleep -Milliseconds 500 }; continue }
+  $target = $name; $timing += $first
+  for ($k = 1; $k -lt 10; $k++) { Start-Sleep -Milliseconds 300; $cf = Find-Element $fp 'Check files' 10; $timing += Busy-Ms $cf }
+  Save-Window $fp (Join-Path $Out 'check-files-done.png')
+  $b = Find-Element $fp 'Back to all plug-ins' 5; if ($b) { Invoke-Element $b | Out-Null; Start-Sleep -Milliseconds 600 }
+  break
 }
 if ($target) {
-  for ($k = 0; $k -lt 10; $k++) {
-    $cf = Find-Element $fp 'Check files' 10
-    for ($i = 0; $i -lt 200 -and -not $cf.Current.IsEnabled; $i++) { Start-Sleep -Milliseconds 20 }
-    $sw = [Diagnostics.Stopwatch]::StartNew()
-    Invoke-Element $cf | Out-Null
-    Start-Sleep -Milliseconds 30
-    for ($i = 0; $i -lt 600 -and -not $cf.Current.IsEnabled; $i++) { Start-Sleep -Milliseconds 10 }
-    $timing += $sw.ElapsedMilliseconds
-    if ($k -eq 0) { Save-Window $fp (Join-Path $Out 'check-files-done.png') }
-  }
   $checks.checkFilesProduct = $target
   $checks.checkFilesVisibleMs = ($timing -join ', ')
   $checks.checkFilesWithin2000to3150 = -not (@($timing | Where-Object { $_ -lt 1990 -or $_ -gt 3150 }).Count)
-  $back = Find-Element $fp 'Back to all plug-ins' 5
-  if ($back) { Invoke-Element $back | Out-Null; Start-Sleep -Milliseconds 600 }
-} else { $checks.checkFilesVisibleMs = 'not run: no installed product with a matched build' }
+} else { $checks.checkFilesVisibleMs = 'not run: no healthy installed product with a matched build' }
 
 # the frame: maximize fills the work area (taskbar clear), restore, minimize
 $max = Find-Element $fp 'Maximize'

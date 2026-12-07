@@ -167,11 +167,11 @@
                                             <Border Grid.ColumnSpan="2" Grid.RowSpan="2" BorderBrush="#383836" BorderThickness="0,1,0,0" Margin="0,-12,0,0" />
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <StackPanel MinWidth="96" Margin="0,0,24,0" AutomationProperties.Name="{Binding InstalledText}">
-                                                    <TextBlock Text="Installed" Style="{StaticResource FieldLabel}" />
+                                                    <TextBlock Text="Installed" Style="{StaticResource FieldLabel}" AutomationProperties.Name="{Binding InstalledText}" />
                                                     <TextBlock Text="{Binding InstalledValue}" Style="{StaticResource FieldValue}" />
                                                 </StackPanel>
                                                 <StackPanel MinWidth="96" AutomationProperties.Name="{Binding LatestText}">
-                                                    <TextBlock Text="Latest" Style="{StaticResource FieldLabel}" />
+                                                    <TextBlock Text="Latest" Style="{StaticResource FieldLabel}" AutomationProperties.Name="{Binding LatestText}" />
                                                     <TextBlock Text="{Binding LatestValue}" Style="{StaticResource FieldValue}" />
                                                 </StackPanel>
                                             </StackPanel>
@@ -259,11 +259,11 @@
                         <TextBlock Text="{Binding Qualifier}" Style="{StaticResource Meta}" Margin="0,6,0,0" Visibility="{Binding Qualifier, Converter={StaticResource NullToCollapsed}}" />
                         <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
                             <StackPanel MinWidth="110" Margin="0,0,28,0" AutomationProperties.Name="{Binding InstalledText}">
-                                <TextBlock Text="Installed" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Installed" Style="{StaticResource FieldLabel}" AutomationProperties.Name="{Binding InstalledText}" />
                                 <TextBlock Text="{Binding InstalledValue}" Style="{StaticResource FieldValue}" FontSize="17" />
                             </StackPanel>
                             <StackPanel MinWidth="110" AutomationProperties.Name="{Binding LatestText}">
-                                <TextBlock Text="Latest" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Latest" Style="{StaticResource FieldLabel}" AutomationProperties.Name="{Binding LatestText}" />
                                 <TextBlock Text="{Binding LatestValue}" Style="{StaticResource FieldValue}" FontSize="17" />
                             </StackPanel>
                         </StackPanel>
@@ -336,7 +336,7 @@
                             AutomationProperties.Name="{Binding SelectedShot.Title, StringFormat='View full size: {0}'}" ToolTip="View full size">
                         <Grid>
                             <TextBlock Text="Loading…" Style="{StaticResource Meta}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40" />
-                            <Image Source="{Binding SelectedShotImage}" Stretch="Uniform" MaxHeight="480" RenderOptions.BitmapScalingMode="HighQuality"
+                            <Image Source="{Binding SelectedShotImage}" Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="480" RenderOptions.BitmapScalingMode="HighQuality"
                                    AutomationProperties.Name="{Binding SelectedShot.Alt}" />
                         </Grid>
                     </Button>
