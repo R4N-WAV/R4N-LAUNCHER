@@ -8,7 +8,12 @@ namespace R4N.Launcher.Core.Operations;
 /// files; the receipt records which build it put there (for repair) and when it was last checked.</summary>
 public sealed record Receipt(
     string ProductId, string Version, string BuildId, string InstallerSha256, string Family, string UninstallKey,
-    string BundlePath, string ManifestSha256, string Operation, DateTimeOffset InstalledUtc, DateTimeOffset? LastVerifiedUtc);
+    string BundlePath, string ManifestSha256, string Operation, DateTimeOffset InstalledUtc, DateTimeOffset? LastVerifiedUtc,
+    string? PublishedVersion = null)
+{
+    /// <summary>Fields written by another launcher version are kept when the receipt is saved again.</summary>
+    [System.Text.Json.Serialization.JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; init; }
+}
 
 public sealed class ReceiptStore
 {
@@ -46,6 +51,12 @@ public sealed class ReceiptStore
             return File.Exists(f) ? JsonSerializer.Deserialize<Receipt>(File.ReadAllText(f), CatalogFeed.Json) : null;
         }
         catch (Exception ex) when (ex is JsonException or IOException) { return null; }
+    }
+
+    public IEnumerable<Receipt> All()
+    {
+        foreach (var f in Directory.EnumerateFiles(_dir, "*.json"))
+            if (Get(Path.GetFileNameWithoutExtension(f)) is { } r && r.ProductId == Path.GetFileNameWithoutExtension(f)) yield return r;
     }
 
     public void Save(Receipt r) => AtomicFile.WriteAllText(FileFor(r.ProductId), JsonSerializer.Serialize(r, CatalogFeed.Json));

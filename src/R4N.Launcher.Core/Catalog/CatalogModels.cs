@@ -43,6 +43,8 @@ public sealed class CatalogProduct
     public List<HistoricalRelease>? History { get; set; }
     /// <summary>Product-specific delivery note, e.g. where its packages come from or what is not available.</summary>
     public string? Delivery { get; set; }
+    /// <summary>The publisher-authored page for one release (catalog 1.2). Optional; validated before use.</summary>
+    public ProductPresentation? Presentation { get; set; }
 }
 
 public sealed class MediaFile : RemoteFile

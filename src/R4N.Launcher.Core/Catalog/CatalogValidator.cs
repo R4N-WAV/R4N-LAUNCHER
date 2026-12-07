@@ -73,6 +73,11 @@ public static partial class CatalogValidator
             if (p.Releases.Count > MaxReleases) p.Releases = p.Releases.Take(MaxReleases).ToList();
             p.Releases.Sort((a, b) => b.SemVer.CompareTo(a.SemVer));
             BoundProductExtras(p, problems);
+            if (p.Presentation is { } page && PresentationValidator.Check(page, p) is { } pwhy)
+            {
+                problems.Add($"{p.ProductId}: product page ignored ({pwhy})");
+                p.Presentation = null;
+            }
             if (p.Releases.Count == 0) { problems.Add($"{p.ProductId}: no valid release"); feed.Products.Remove(p); }
         }
         return problems;

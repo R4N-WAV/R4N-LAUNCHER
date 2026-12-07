@@ -106,10 +106,16 @@ public sealed class ReleaseHistoryStore
     }
 
     /// <summary>Newest first (SemVer, then date); entries of one version from several builds stay separate.</summary>
-    public IReadOnlyList<HistoryEntry> For(string productId) =>
-        _entries.Values.Where(e => e.ProductId == productId)
+    public IReadOnlyList<HistoryEntry> For(string productId)
+    {
+        var mine = _entries.Values.Where(e => e.ProductId == productId).ToList();
+        // a legacy entry whose version is now a published release (a corrected renumbering, IH1 0.6.0) is the same
+        // version: show it once. The stored entry is kept, never rewritten.
+        var released = mine.Where(e => !e.Legacy).Select(e => e.Version).ToHashSet(StringComparer.Ordinal);
+        return mine.Where(e => !e.Legacy || !released.Contains(e.Version))
             .OrderByDescending(e => SemVersion.TryParse(e.Version, out var v) ? v : SemVersion.Parse("0.0.0"))
             .ThenByDescending(e => e.Date ?? DateTimeOffset.MinValue).ToList();
+    }
 
     public void Save()
     {
