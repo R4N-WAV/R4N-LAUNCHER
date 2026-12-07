@@ -9,6 +9,10 @@ name: catalog
 on:
   schedule:
     - cron: "23 * * * *"
+  # a plug-in repository's publish job can ask for a rebuild right after it published (needs a token with
+  # actions or contents write on this repository; without one, run this workflow by hand)
+  repository_dispatch:
+    types: [plugin-released]
   workflow_dispatch:
     inputs:
       force:
@@ -17,7 +21,7 @@ on:
         default: false
   push:
     branches: ["**"]
-    paths: ["catalog/**", "mirror/**", ".github/workflows/catalog.yml"]
+    paths: ["catalog/**", "mirror/**", ".github/workflows/catalog.yml"]   # includes catalog/presentation (pages)
 
 permissions:
   contents: write   # distribution copies and the catalog release

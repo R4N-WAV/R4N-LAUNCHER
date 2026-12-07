@@ -1,0 +1,435 @@
+From b905dde26360ad8d0f5825870c0bb359cdef37d7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 05:52:17 +0000
+Subject: [PATCH] Release Cry through the R4N pipeline: numbered, immutable
+ releases with an r4n-manifest from any branch
+
+Brings the publisher kit (.github/r4n) and the publish job of claude/clever-knuth-7syfzn to this branch,
+which carries the 1.6.0 source but still had the 1.1.0-era step that published only from
+claude/beautiful-cannon-lugmeg (so no v1.5.0 or v1.6.0 release was ever created and the R4N catalog
+could not list them). Nothing is published by this commit: ask for the release with
+.github/r4n/release.json {"version": "1.6.0"}, a v1.6.0 tag, or Run workflow with release = 1.6.0.
+---
+ .github/r4n/publish.sh      |  96 ++++++++++++++++
+ .github/r4n/r4n_manifest.py | 214 ++++++++++++++++++++++++++++++++++++
+ .github/workflows/build.yml |  67 +++++++++--
+ 3 files changed, 367 insertions(+), 10 deletions(-)
+ create mode 100644 .github/r4n/publish.sh
+ create mode 100644 .github/r4n/r4n_manifest.py
+
+diff --git a/.github/r4n/publish.sh b/.github/r4n/publish.sh
+new file mode 100644
+index 0000000..61bf041
+--- /dev/null
++++ b/.github/r4n/publish.sh
+@@ -0,0 +1,96 @@
++#!/usr/bin/env bash
++# R4N release publisher (GitHub Actions, any branch). A release is requested in one of three ways:
++#   - push a tag vX.Y.Z                                  (git tag v1.0.1 && git push origin v1.0.1)
++#   - Actions > the build workflow > Run workflow, with "release" = 1.0.1   (RELEASE_VERSION)
++#   - commit .github/r4n/release.json {"version": "1.0.1"} on the branch to ship (works from the GitHub
++#     website too). This one is declarative: once v1.0.1 exists, later pushes of the branch publish nothing.
++# Without any of these the job only reports "nothing to publish".
++#
++# Turns the files the Windows build job produced into an immutable GitHub release:
++#   1. the version must equal the version in the source (VERSION_FILE / VERSION_REGEX), and must not exist as a release yet
++#   2. the files get versioned names: <Name>-<ver>-Windows-x64-Setup.exe, <Name>-<ver>-VST3-Windows-x64.zip (+ extras)
++#   3. r4n-manifest.json is generated from those final files (r4n_manifest.py)
++#   4. a DRAFT release is created with every file, the uploads are downloaded again and compared byte for byte,
++#      and only then the release is published. A failed check leaves a draft that nobody can install.
++#
++# Required environment (set in the workflow):
++#   PRODUCT_ID, DISPLAY_NAME, DESCRIPTION, CATEGORY (Instrument|Effect), FAMILY (inno|nsis|xsetup), UNINSTALL_KEY,
++#   BUNDLE_NAME (e.g. Kural.vst3), SETUP (path of the built installer), ZIP (path of the portable zip),
++#   VERSION_FILE + VERSION_REGEX (first capture group is the version), GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_REF_NAME
++# Optional: EXTRA_ASSETS (space-separated paths, uploaded as they are), ARTWORK (png), NOTES_FILE (markdown)
++set -euo pipefail
++here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
++
++request=.github/r4n/release.json
++if [ "${GITHUB_REF_TYPE:-}" = tag ]; then
++  tag="$GITHUB_REF_NAME"; how="tag"
++elif [ -n "${RELEASE_VERSION:-}" ]; then
++  tag="v${RELEASE_VERSION#v}"; how="manual run"
++elif [ -f "$request" ]; then
++  tag="v$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"].lstrip("v"))' "$request")"; how="$request"
++else
++  echo "nothing to publish (no version tag, no release input, no $request)"; exit 0
++fi
++[[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::$tag is not vMAJOR.MINOR.PATCH[-pre]"; exit 1; }
++version="${tag#v}"
++echo "release $tag requested by $how, commit $GITHUB_SHA"
++
++if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" >/dev/null 2>&1; then
++  if [ "$how" = "$request" ]; then echo "$tag is already published; nothing to do"; exit 0; fi
++  echo "::error::a release $tag already exists. Releases are immutable: publish a new version number instead."; exit 1
++fi
++src_version=$(python3 -c 'import re,sys; m=re.search(sys.argv[1], open(sys.argv[2], encoding="utf-8").read(), re.M); print(m.group(1) if m else "")' "$VERSION_REGEX" "$VERSION_FILE")
++[ "$src_version" = "$version" ] || { echo "::error::$tag does not match the source version '$src_version' in $VERSION_FILE"; exit 1; }
++# an existing tag must point at the commit that was just built
++existing=""
++if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
++  existing=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
++fi
++if [ -n "$existing" ] && [ "$existing" != "$GITHUB_SHA" ]; then
++  echo "::error::tag $tag already points at $existing, not at the built commit $GITHUB_SHA"; exit 1
++fi
++
++out=release-out; rm -rf "$out"; mkdir -p "$out"
++setup="$out/${DISPLAY_NAME}-${version}-Windows-x64-Setup.exe"
++zip="$out/${DISPLAY_NAME}-${version}-VST3-Windows-x64.zip"
++cp "$SETUP" "$setup"; cp "$ZIP" "$zip"
++extras=()
++for spec in ${EXTRA_ASSETS:-}; do   # "path" or "path=Release-Name-{version}.zip"
++  f="${spec%%=*}"; name="$(basename "$f")"
++  [[ "$spec" == *=* ]] && name="${spec#*=}"; name="${name//\{version\}/$version}"
++  cp "$f" "$out/$name"; extras+=("$out/$name")
++done
++art_args=()
++if [ -n "${ARTWORK:-}" ] && [ -f "$ARTWORK" ]; then cp "$ARTWORK" "$out/${DISPLAY_NAME}-artwork.png"; art_args=(--artwork "$out/${DISPLAY_NAME}-artwork.png"); extras+=("$out/${DISPLAY_NAME}-artwork.png"); fi
++
++python3 "$here/r4n_manifest.py" make \
++  --product-id "$PRODUCT_ID" --display-name "$DISPLAY_NAME" --description "$DESCRIPTION" --category "$CATEGORY" \
++  --version "$version" --repo "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" \
++  --family "$FAMILY" --installer "$setup" --uninstall-key "$UNINSTALL_KEY" \
++  --bundle-name "$BUNDLE_NAME" --bundle-zip "$zip" --portable "$zip" "${art_args[@]}" \
++  --out "$out/r4n-manifest.json"
++
++prerelease=()
++[[ "$version" == *-* ]] && prerelease=(--prerelease)
++notes="${NOTES_FILE:-}"
++if [ -z "$notes" ] || [ ! -f "$notes" ]; then
++  notes="$out/notes.md"
++  printf '%s\n' "$DISPLAY_NAME $version for Windows (VST3, 64-bit), built from \`$GITHUB_SHA\`." "" \
++    "- **${DISPLAY_NAME}-${version}-Windows-x64-Setup.exe**: close your DAW, run it, then rescan plug-ins. Windows may say *Windows protected your PC*: click *More info* > *Run anyway* (the installer is not code-signed)." \
++    "- **${DISPLAY_NAME}-${version}-VST3-Windows-x64.zip**: portable; copy ${BUNDLE_NAME} into C:\\Program Files\\Common Files\\VST3." \
++    "- **r4n-manifest.json**: file list and SHA-256 digests used by the R4N Launcher to install, verify and repair this exact build." > "$notes"
++fi
++
++gh release create "$tag" --target "$GITHUB_SHA" --draft "${prerelease[@]}" --title "$DISPLAY_NAME $version" --notes-file "$notes" \
++  "$setup" "$zip" "$out/r4n-manifest.json" "${extras[@]}"
++
++# compare what GitHub stores with what was built, before anyone can download it
++check=$(mktemp -d)
++gh release download "$tag" --dir "$check"
++for f in "$setup" "$zip" "$out/r4n-manifest.json" "${extras[@]}"; do
++  a=$(sha256sum "$f" | cut -d' ' -f1); b=$(sha256sum "$check/$(basename "$f")" | cut -d' ' -f1)
++  [ "$a" = "$b" ] || { echo "::error::uploaded $(basename "$f") differs from the built file; the release stays a draft"; exit 1; }
++  echo "verified $(basename "$f") $a"
++done
++gh release edit "$tag" --draft=false
++echo "published $tag"
+diff --git a/.github/r4n/r4n_manifest.py b/.github/r4n/r4n_manifest.py
+new file mode 100644
+index 0000000..b4ad492
+--- /dev/null
++++ b/.github/r4n/r4n_manifest.py
+@@ -0,0 +1,214 @@
++#!/usr/bin/env python3
++"""R4N release manifest tool (schema 1).
++
++Every R4N plugin release carries an ``r4n-manifest.json`` next to its packages. The manifest is generated
++from the final packaged files of that exact build: the installer the launcher runs, the VST3 bundle that
++installer puts on disk (file by file, with SHA-256) and optional extras (portable zip, artwork, previews).
++The R4N catalog workflow checks it against the uploaded release assets and signs it into the catalog feed.
++
++    python r4n_manifest.py make   --product-id r4n.kural --display-name Kural ... --out r4n-manifest.json
++    python r4n_manifest.py verify --manifest r4n-manifest.json --vst3-dir "C:/Program Files/Common Files/VST3"
++
++Standard library only (runs on GitHub's Windows and Linux runners without installing anything).
++"""
++from __future__ import annotations
++
++import argparse
++import hashlib
++import json
++import re
++import subprocess
++import sys
++import tempfile
++import zipfile
++from pathlib import Path, PurePosixPath
++
++SCHEMA = 1
++SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
++PRODUCT_ID = re.compile(r"^[a-z0-9]+(\.[a-z0-9-]+)+$")
++UNINSTALL_KEY = re.compile(r"^(\{[0-9A-Fa-f-]{36}\}_is1|[A-Za-z0-9 ._-]{1,64})$")
++FAMILIES = ("inno", "nsis", "xsetup")
++CATEGORIES = ("Instrument", "Effect")
++
++
++def sha256_file(path: Path) -> str:
++    h = hashlib.sha256()
++    with open(path, "rb") as f:
++        for chunk in iter(lambda: f.read(1 << 20), b""):
++            h.update(chunk)
++    return h.hexdigest()
++
++
++def asset(path: Path) -> dict:
++    return {"name": path.name, "sha256": sha256_file(path), "size": path.stat().st_size}
++
++
++def bundle_files_from_dir(bundle_dir: Path) -> list[dict]:
++    if not bundle_dir.is_dir():
++        sys.exit(f"bundle folder not found: {bundle_dir}")
++    files = []
++    for p in sorted(bundle_dir.rglob("*")):
++        if p.is_file():
++            rel = PurePosixPath(bundle_dir.name, *p.relative_to(bundle_dir).parts)
++            files.append({"root": "vst3", "path": str(rel), "sha256": sha256_file(p), "size": p.stat().st_size})
++    if not files:
++        sys.exit(f"bundle folder is empty: {bundle_dir}")
++    return files
++
++
++def bundle_files_from_zip(zip_path: Path, bundle_name: str) -> list[dict]:
++    """Hash the files of <bundle_name>/ inside a portable zip (wherever the bundle folder sits in it)."""
++    files = []
++    with zipfile.ZipFile(zip_path) as z:
++        for info in sorted(z.infolist(), key=lambda i: i.filename):
++            if info.is_dir():
++                continue
++            parts = PurePosixPath(info.filename.replace("\\", "/")).parts
++            if bundle_name not in parts:
++                continue
++            rel = PurePosixPath(*parts[parts.index(bundle_name):])
++            h = hashlib.sha256()
++            with z.open(info) as f:
++                for chunk in iter(lambda: f.read(1 << 20), b""):
++                    h.update(chunk)
++            files.append({"root": "vst3", "path": str(rel), "sha256": h.hexdigest(), "size": info.file_size})
++    if not files:
++        sys.exit(f"{bundle_name} not found inside {zip_path}")
++    return files
++
++
++def bundle_files_from_installer(installer: Path, family: str, bundle_name: str) -> list[dict]:
++    """Unpack an Inno Setup (innoextract) or NSIS (7z) installer and hash the bundle it carries."""
++    with tempfile.TemporaryDirectory() as tmp:
++        if family == "inno":
++            subprocess.run(["innoextract", "-s", "-d", tmp, str(installer)], check=True)
++        elif family == "nsis":
++            subprocess.run(["7z", "x", "-y", f"-o{tmp}", str(installer)], check=True, stdout=subprocess.DEVNULL)
++        else:
++            sys.exit("only inno and nsis installers can be unpacked here")
++        # the Cry NSIS script unpacks into "<bundle>.new" and renames it into place after the old one is moved
++        found = [p for p in Path(tmp).rglob("*") if p.is_dir() and p.name in (bundle_name, bundle_name + ".new")]
++        if len(found) != 1:
++            sys.exit(f"expected exactly one {bundle_name} folder inside the installer, found {len(found)}")
++        staged = Path(tmp) / "_bundle" / bundle_name
++        staged.parent.mkdir()
++        found[0].rename(staged)
++        return bundle_files_from_dir(staged)
++
++
++def cmd_make(a: argparse.Namespace) -> None:
++    if not SEMVER.match(a.version):
++        sys.exit(f"not a semantic version: {a.version}")
++    if not PRODUCT_ID.match(a.product_id):
++        sys.exit(f"bad product id: {a.product_id}")
++    if not UNINSTALL_KEY.match(a.uninstall_key):
++        sys.exit(f"bad uninstall key: {a.uninstall_key}")
++    if not re.fullmatch(r"[0-9a-f]{40}", a.commit):
++        sys.exit("--commit must be a full 40-character commit SHA")
++    installer = Path(a.installer)
++    sources = [x for x in (a.bundle_dir, a.bundle_zip, a.bundle_from_installer) if x]
++    if len(sources) != 1:
++        sys.exit("give exactly one of --bundle-dir, --bundle-zip, --bundle-from-installer")
++    if a.bundle_dir:
++        files = bundle_files_from_dir(Path(a.bundle_dir))
++        if Path(a.bundle_dir).name != a.bundle_name:
++            sys.exit(f"--bundle-dir must end in {a.bundle_name}")
++    elif a.bundle_zip:
++        files = bundle_files_from_zip(Path(a.bundle_zip), a.bundle_name)
++    else:
++        files = bundle_files_from_installer(installer, a.family, a.bundle_name)
++
++    inst = asset(installer)
++    channel = a.channel or ("beta" if SEMVER.match(a.version).group(4) else "stable")
++    m = {
++        "schema": SCHEMA,
++        "productId": a.product_id,
++        "displayName": a.display_name,
++        "description": a.description,
++        "category": a.category,
++        "version": a.version,
++        "buildId": f"{a.product_id}@{a.version}+{a.commit[:12]}.{inst['sha256'][:12]}",
++        "channel": channel,
++        "platform": "win-x64",
++        "sourceRepo": a.repo,
++        "sourceCommit": a.commit,
++        "minLauncherVersion": a.min_launcher,
++        "minWindowsBuild": a.min_windows_build,
++        "method": "installer",
++        "installer": {**inst, "family": a.family, "uninstallKey": a.uninstall_key, "scope": "machine"},
++        "bundle": {"name": a.bundle_name, "root": "vst3"},
++        "files": files,
++    }
++    if a.portable:
++        m["portable"] = asset(Path(a.portable))
++    if a.artwork:
++        m["artwork"] = asset(Path(a.artwork))
++    previews = []
++    for spec in a.preview or []:
++        title, _, path = spec.partition("=")
++        previews.append({"title": title, **asset(Path(path))})
++    if previews:
++        m["previews"] = previews
++    out = json.dumps(m, indent=2, ensure_ascii=False) + "\n"
++    Path(a.out).write_text(out, encoding="utf-8", newline="\n")
++    print(f"{a.out}: {a.product_id} {a.version} ({channel}), {len(files)} bundle files, installer {inst['sha256']}")
++
++
++def cmd_verify(a: argparse.Namespace) -> None:
++    m = json.loads(Path(a.manifest).read_text(encoding="utf-8"))
++    root = Path(a.vst3_dir)
++    bad = 0
++    for f in m["files"]:
++        p = root.joinpath(*PurePosixPath(f["path"]).parts)
++        if not p.is_file():
++            print(f"MISSING  {p}")
++            bad += 1
++        elif sha256_file(p) != f["sha256"]:
++            print(f"DAMAGED  {p}")
++            bad += 1
++    bundle = root / m["bundle"]["name"]
++    listed = {str(root.joinpath(*PurePosixPath(f["path"]).parts)).lower() for f in m["files"]}
++    extra = [p for p in bundle.rglob("*") if p.is_file() and str(p).lower() not in listed] if bundle.is_dir() else []
++    for p in extra:
++        print(f"EXTRA    {p}")
++    print(f"{m['productId']} {m['version']}: {len(m['files']) - bad}/{len(m['files'])} files verified, {len(extra)} extra")
++    sys.exit(1 if bad or (extra and a.strict) else 0)
++
++
++def main() -> None:
++    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
++    sub = ap.add_subparsers(dest="cmd", required=True)
++    mk = sub.add_parser("make", help="write r4n-manifest.json for one release")
++    mk.add_argument("--product-id", required=True)
++    mk.add_argument("--display-name", required=True)
++    mk.add_argument("--description", required=True)
++    mk.add_argument("--category", required=True, choices=CATEGORIES)
++    mk.add_argument("--version", required=True)
++    mk.add_argument("--channel", choices=("stable", "beta"))
++    mk.add_argument("--repo", required=True, help="owner/name of the source repository")
++    mk.add_argument("--commit", required=True, help="full SHA the release was built from")
++    mk.add_argument("--family", required=True, choices=FAMILIES)
++    mk.add_argument("--installer", required=True)
++    mk.add_argument("--uninstall-key", required=True)
++    mk.add_argument("--bundle-name", required=True, help="e.g. Kural.vst3")
++    mk.add_argument("--bundle-dir")
++    mk.add_argument("--bundle-zip")
++    mk.add_argument("--bundle-from-installer", action="store_true")
++    mk.add_argument("--portable")
++    mk.add_argument("--artwork")
++    mk.add_argument("--preview", action="append", help="Title=path/to/audio.wav (repeatable)")
++    mk.add_argument("--min-launcher", default="1.0.0")
++    mk.add_argument("--min-windows-build", type=int, default=17763)
++    mk.add_argument("--out", default="r4n-manifest.json")
++    mk.set_defaults(fn=cmd_make)
++    vf = sub.add_parser("verify", help="check an installed bundle against a manifest")
++    vf.add_argument("--manifest", required=True)
++    vf.add_argument("--vst3-dir", required=True)
++    vf.add_argument("--strict", action="store_true", help="also fail on files the manifest does not list")
++    vf.set_defaults(fn=cmd_verify)
++    a = ap.parse_args()
++    a.fn(a)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index cb3f17a..3c15244 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -3,6 +3,11 @@ name: build
+ on:
+   push:
+   workflow_dispatch:
++    inputs:
++      release:
++        description: "Version to publish as a release (e.g. 1.0.1); leave empty to only build"
++        required: false
++        default: ""
+ 
+ env:
+   VST3_SDK_TAG: v3.8.1_build_84
+@@ -85,18 +90,21 @@ jobs:
+             hosttest.log
+             bench.log
+ 
+-      - name: Publish the installer as a GitHub release
+-        if: github.event_name == 'push' && github.ref == 'refs/heads/claude/beautiful-cannon-lugmeg'
++      - name: Files for the publish job
+         shell: bash
+-        env:
+-          GH_TOKEN: ${{ github.token }}
+         run: |
+-          TAG="v$CRY_VERSION"
+-          gh release delete "$TAG" --cleanup-tag -y 2>/dev/null || true
+-          SUM=$(sha256sum "installer/Cry-v$CRY_VERSION-Windows-x64-Setup.exe" | cut -d' ' -f1)
+-          gh release create "$TAG" "installer/Cry-v$CRY_VERSION-Windows-x64-Setup.exe" --target "$GITHUB_SHA" --prerelease \
+-            --title "Cry v$CRY_VERSION" \
+-            --notes "Cry v$CRY_VERSION for Windows (64-bit VST3). Close your DAW, then run Cry-v$CRY_VERSION-Windows-x64-Setup.exe. It installs Cry.vst3 into C:\\Program Files\\Common Files\\VST3 and replaces 1.0.0 in place. SHA-256: $SUM. Built by CI from $GITHUB_SHA; the SDK validator and host harness passed in the same run. Pre-release: FL Studio checks and listening are pending."
++          mkdir -p release
++          cp "installer/Cry-v$CRY_VERSION-Windows-x64-Setup.exe" release/Cry-Setup-Windows.exe
++          pwsh -NoProfile -Command "Compress-Archive -Force -Path build/VST3/Release/Cry.vst3 -DestinationPath release/Cry-VST3-Windows.zip"
++          ls -la release
++
++      - name: Hand the release files to the publish job
++        uses: actions/upload-artifact@v4
++        with:
++          name: release-windows
++          path: release/*
++          if-no-files-found: error
++          retention-days: 7
+ 
+   linux:
+     name: Linux x64 - build, engine tests, SDK validator, host harness, editor smoke test
+@@ -139,3 +147,42 @@ jobs:
+           for sc in first hold3 sweep scoop toggle; do
+             ./build/cry_bench --in fixtures/violin_up3/source.wav --seconds 10 --scenario $sc
+           done
++
++  # Publishes an immutable GitHub release vX.Y.Z from any branch, when asked to by one of:
++  #   a pushed tag (git tag v1.0.1 && git push origin v1.0.1), Run workflow with release = 1.0.1,
++  #   or .github/r4n/release.json {"version": "1.0.1"} committed on the branch (published once).
++  # The version must equal the VERSION file. Ordinary branch pushes still build and test, but publish nothing.
++  # The release carries r4n-manifest.json, which the R4N Launcher uses to install, verify and repair this build.
++  publish:
++    needs: [windows-msvc, linux]
++    if: github.event_name != 'pull_request'
++    runs-on: ubuntu-latest
++    permissions:
++      contents: write
++    concurrency:
++      group: publish-${{ github.ref }}
++    steps:
++      - uses: actions/checkout@v4
++
++      - name: Get the Windows build
++        uses: actions/download-artifact@v4
++        with:
++          name: release-windows
++          path: build-out
++
++      - name: Publish (draft, verify the uploads, then publish)
++        env:
++          GH_TOKEN: ${{ github.token }}
++          RELEASE_VERSION: ${{ inputs.release }}
++          PRODUCT_ID: r4n.cry
++          DISPLAY_NAME: Cry
++          DESCRIPTION: "Pitch shifter in a small piece of hardware: PITCH (plus or minus 12 semitones), FORMANT (hold or follow) and IN/OUT."
++          CATEGORY: Effect
++          FAMILY: nsis
++          UNINSTALL_KEY: "Cry"
++          BUNDLE_NAME: Cry.vst3
++          SETUP: build-out/Cry-Setup-Windows.exe
++          ZIP: build-out/Cry-VST3-Windows.zip
++          VERSION_FILE: VERSION
++          VERSION_REGEX: '^([0-9][0-9A-Za-z.-]*)'
++        run: bash .github/r4n/publish.sh
+-- 
+2.43.0
+

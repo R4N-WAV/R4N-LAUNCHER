@@ -7,7 +7,7 @@ updating, repairing and removing run each **product's own installer** (Inno Setu
 Windows permission prompt for that one run. The installer stays the single owner of a product's files and
 its Apps & Features entry, so installs made before the launcher existed and installs made by the launcher are
 the same thing. There is no tray agent, no service, no startup task and no background process after exit.
-While the window is open, the only timer is a catalog check every 6 hours. Plug-in binaries are never loaded.
+While the window is open, the only timers are a catalog check every 6 hours and, while a listening example plays, its position display. Plug-in binaries are never loaded.
 
 ## Catalog: where versions come from
 
@@ -22,15 +22,39 @@ launcher -- verifies the signature offline (embedded Sigstore root, identity, ti
 ```
 
 The launcher:
+- shows two facts for every product, everywhere: **Installed** (what this PC has) and **Latest** (the highest
+  published version, by semantic-version precedence, whatever its publication channel: a GitHub pre-release is a
+  published release like any other, and a version only has a suffix such as `-beta.2` if it was published with one);
 - picks versions by semantic-version order, never by date;
-- offers stable only unless beta is turned on;
-- respects the minimum launcher version and Windows build;
-- offers Update only when a version is strictly newer, and treats an older version as an explicit rollback;
+- respects the minimum launcher version and Windows build: a Latest this PC cannot install is still shown as
+  Latest, with the reason, and is never offered as an update;
+- offers Update only when Latest is newer than Installed and its plug-in files verifiably differ; an installed
+  build newer than Latest (a local build) is never downgraded;
 - refuses a same version published twice with different files (the catalog builder drops both);
-- refreshes on start when the cache is older than 30 min, on request, and every 6 h;
-- uses ETag;
-- backs off after failures (honouring `Retry-After`) and coalesces concurrent checks;
-- shows the last verified catalog and its age when a check fails.
+- applies the publisher's **version corrections** (`catalog/reviewed.json`): a release published under a label that
+  only renumbered an existing build (IH1 0.6.0, Atelier 0.4.0, Kural 0.2.0 and X 0.5.2 were published as 1.0.0)
+  reads as its own version; the published label is kept as `publishedVersion` for audit and to recognise installer
+  records that carry it. Applied to the exact buildId only, never by the string "1.0.0";
+- checks automatically on start when the cache is older than 30 min and every 6 h; **Check for updates always reads
+  the catalog again** (Cache-Control: no-cache, conditional on the ETag of the verified catalog in use), joins a
+  check already running, and only waits when the server asked it to (Retry-After, rate-limit reset);
+- says what the check found ("Checked just now · 1 update", "no newer published versions") or why it failed
+  (offline, timeout, rate limit, refused, not found, failed verification) and keeps the last verified catalog.
+
+### Product pages
+
+Each product has a publisher-authored page per release (`catalog/presentation/<productId>.json` and its media):
+purpose, two to four features naming the real controls, captioned screenshots attested for that release, listening
+examples when supplied, facts, and a logo-led square cover. `build_feed.py` publishes pages in the signed catalog
+(media at the commit's immutable URL, checked against their digests first); the launcher packages the same files as
+its offline baseline. A page is switched as one unit: a complete page replaces the previous one, lists are never
+merged, a lower revision needs an explicit rollback, a new brand revision needs a cover made for it. When Latest
+has no page yet, the last page stays, labelled with its version.
+
+### Local records
+
+A versioned recovery runs before any operation: receipts that name a corrected build by its published label get the
+corrected version (the label is kept) and an entry in `version-recovery.jsonl`. Plug-in files are never touched.
 
 ## Detection
 

@@ -3,17 +3,20 @@
 A Windows x64 desktop app where a producer can discover, install, update, repair and remove R4N plug-ins in one
 window. It also keeps a private, local prompt library.
 
-- **Plugins:** a cover gallery of every R4N plug-in, with the installed version, the newest version offered to
-  this PC and one main action under each cover. Each plug-in has its own page: description, screenshots, a
-  changelog of short notes per version (kept even after a version leaves the catalog), Repair, Check files,
-  Uninstall, Open folder, other versions, previews, and where the plug-in sits on this PC. *Install multiple*
-  and *Update multiple* run several installations one after another. A version label alone never makes an
-  update: a newer release is offered only when it changes the installed plug-in.
-- **Settings** (a panel over the window, Ctrl+,): beta versions, extra VST3 folders, motion, About, and
-  **Repair**, which first checks every installation without changing anything and then repairs only what is
-  damaged, to the exact version that is installed.
-- **Prompts:** write, pin, search, duplicate, delete with undo, and copy a whole prompt with one click. It works
-  offline and stays on the PC unless you copy or export it.
+- **Library:** every R4N plug-in on a square, logo-led cover, two to a row on a desktop window, with
+  **Installed** and **Latest** and one action under each. Latest is the highest published version, whatever its
+  publication channel. *Check for updates* always asks the catalog again and says what it found. A version label
+  alone never makes an update: Update is offered only when the release changes the installed plug-in.
+- **Product pages:** what each plug-in is for, its features named after its real controls, captioned screenshots
+  checked against the release, listening examples when published, release history, other versions, Check files,
+  Repair, Open folder and Uninstall. Pages come with releases, so copy and art follow the product.
+- **Prompts:** a writing space beside your list of prompts: write, pin, search, duplicate, delete with undo, and
+  copy exactly what is on screen. It works offline and stays on the PC unless you copy or export it.
+- **Settings** (a panel over the window, Ctrl+,): extra VST3 folders, motion, About, and **Repair**, which first
+  checks every installation without changing anything and then repairs only what is damaged, to the exact version
+  that is installed.
+- One integrated window: the R4N mark in the title bar goes Home from anywhere; Windows' own caption buttons,
+  snap, system menu and keyboard shortcuts keep working.
 
 Download: the newest `launcher-v…` release of this repository. The setup installs for your Windows user, with no
 administrator rights.

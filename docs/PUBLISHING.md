@@ -18,11 +18,37 @@ In the plug-in's repository (all nine are set up this way), on the branch you wa
 3. The workflow builds, runs the product's tests and its installer test, then publishes release `v1.0.1`.
    Assets get version-stamped names and an `r4n-manifest.json` (every file with its SHA-256). The release is a
    draft until each upload has been downloaded again and compared.
-4. Within the hour the catalog workflow picks it up, checks the manifest against the uploaded files and signs
-   it. To make it appear at once: **R4N-LAUNCHER → Actions → catalog → Run workflow**.
+4. The catalog workflow picks it up at its next run, checks the manifest against the uploaded files and signs it.
+   GitHub runs the hourly schedule irregularly (on 6-7 December 2026 it ran at 12:57, 21:23 and 03:38 UTC), so
+   after publishing: **R4N-LAUNCHER → Actions → catalog → Run workflow**. Then **Check for updates** in the
+   launcher shows it at once.
 
-A version with a pre-release suffix (`1.1.0-beta.1`) or a GitHub release marked *pre-release* goes into the
-**beta** channel. Producers only see beta versions when they turn on *Settings → Offer beta versions*.
+Every published release counts (launcher 1.2.0): a GitHub release marked *pre-release* is shown and offered like
+any other, and **Latest** is simply the highest version. Give a release a pre-release suffix (`1.7.0-beta.1`) when it
+should rank below the final `1.7.0`. Drafts are never read.
+
+## The product page that comes with a release
+
+Every release should come with its page (`catalog/presentation/<productId>.json`): purpose, two to four features
+that name the real controls of that build, screenshots captured from that build, listening examples if you have
+them, and the cover. `catalog/tools/make_pages.py` holds the reviewed copy and writes the files;
+`catalog/tools/make_covers.py` builds the covers from the sources in `catalog/presentation/sources`.
+
+- Point `releaseId`/`version` at the new release and raise `revision`. A changed page with the same revision is left
+  out of the catalog.
+- Compare with the previous release: remove features the build no longer has (list them in `featuresRemoved`),
+  recapture screenshots whose UI changed, and set `verifiedRelease` of every screenshot you keep to the new version
+  only after checking it against the new build.
+- A new logo or colour scheme is a new `brand.revision`, and needs a cover made for it (`brandRevision`).
+- Copy or art can be corrected without a plug-in release: raise `revision`, nothing is reinstalled.
+
+## Version corrections
+
+When a release was published under a label that is not the product's own version (the publisher kit's first
+numbered releases renumbered IH1 0.6.0, Atelier 0.4.0, Kural 0.2.0 and X 0.5.2 to 1.0.0), add a `correction` for
+its exact buildId in `catalog/reviewed.json` with the evidence. Published releases are never changed or deleted
+for this. Next releases of those products continue from their own versions (for example IH1 0.6.1 or 0.7.0) or
+from 1.0.1 and later; both rank above the corrected version.
 
 ## Private source repositories (Isai, Neethi)
 
