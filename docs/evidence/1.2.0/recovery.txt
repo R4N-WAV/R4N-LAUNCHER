@@ -1,0 +1,2 @@
+r4n.kural receipt after 1.2.0 ran: version 0.2.0, published as 1.0.0
+{"atUtc":"2026-12-07T06:23:06.9414284+00:00","store":"receipt","productId":"r4n.kural","buildId":"r4n.kural@1.0.0\u002Be7e20c2baf4e.0c78bfd9fc4b","from":"1.0.0","to":"0.2.0","basis":"R4N-WAV/Kural 69d56be (2026-12-06) changed CMakeLists.txt project(Kural VERSION 0.2.0) to 1.0.0, the installer welcome text and the release tooling only (git diff 7a93c42..e7e20c2). Release v1.0.0 is the 0.2.0 build with a new label."}

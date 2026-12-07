@@ -1,0 +1,43 @@
+﻿{
+    "machine":  "runnervmadfh8",
+    "os":  "Microsoft Windows Server 2025 Datacenter 10.0.26100.0",
+    "cpu":  "AMD EPYC 9V74 80-Core Processor                ",
+    "logicalCpus":  4,
+    "ramGiB":  16,
+    "powerPlan":  "Power Scheme GUID: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c  (High performance)",
+    "exe":  "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\R4N Launcher\\R4N Launcher.exe",
+    "exeVersion":  "1.1.0+ddf946ea0393711edb9e7c68ee827fe3719aa136",
+    "installedMiB":  141.9,
+    "checks":  {
+                   "baselineOnly":  true
+               },
+    "transitions":  [
+
+                    ],
+    "warm":  {
+                 "runs":  20,
+                 "firstFrameMedianMs":  660,
+                 "firstFrameWorstMs":  972,
+                 "catalogReadyMedianMs":  864,
+                 "catalogReadyWorstMs":  1415
+             },
+    "idleVisible":  {
+                        "seconds":  121,
+                        "cpuPercentOfOneCore":  0,
+                        "privateMiBMedian":  69.2,
+                        "privateMiBMax":  69.3,
+                        "workingSetMiBMedian":  147.5,
+                        "processesInTree":  1,
+                        "samples":  24
+                    },
+    "idleMinimized":  {
+                          "seconds":  60,
+                          "cpuPercentOfOneCore":  0,
+                          "privateMiBMedian":  69.1,
+                          "privateMiBMax":  69.1,
+                          "workingSetMiBMedian":  76.3,
+                          "processesInTree":  1,
+                          "samples":  12
+                      },
+    "processesAfterExit":  0
+}

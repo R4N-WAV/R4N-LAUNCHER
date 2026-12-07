@@ -1,0 +1,450 @@
+﻿{
+    "machine":  "runnervmadfh8",
+    "os":  "Microsoft Windows Server 2025 Datacenter 10.0.26100.0",
+    "cpu":  "AMD EPYC 9V74 80-Core Processor                ",
+    "logicalCpus":  4,
+    "ramGiB":  16,
+    "powerPlan":  "Power Scheme GUID: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c  (High performance)",
+    "exe":  "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\R4N Launcher\\R4N Launcher.exe",
+    "exeVersion":  "1.2.0+f5b5ec7af4ee6fb067549b9f64c2289f8b9147f8",
+    "installedMiB":  142.9,
+    "firstLaunch":  {
+                        "firstFrameMs":  772,
+                        "catalogReadyMs":  1955,
+                        "products":  9,
+                        "catalog":  "Checked 6 min ago · no newer published versions"
+                    },
+    "checks":  {
+                   "screen":  "1920x1080, work area 1920x1032",
+                   "cryLatestOnCard":  "Installed  4; Latest 1.0.0; Installed 0.4.0; Latest 0.4.0; Installed Atelier; Installed 1.1.0; Latest 1.1.0; Installed Cry; Latest 0.6.0; Latest 1.0.0; Installed 0.2.0; Latest 0.2.0; Installed Kural; Installed 1.0.0; Latest 1.0.0; Installed Neethi; Latest 1.0.0; Latest 0.5.2",
+                   "noChannelSummary":  true,
+                   "checkBusyWithinMs":  176,
+                   "checkResult":  "Checked just now · no newer published versions",
+                   "checkResultMs":  383,
+                   "cryCard":  true,
+                   "cryPage":  "Installed 1.1.0; Latest 1.1.0; Installed Cry",
+                   "viewerFocus":  "Close screenshot viewer",
+                   "homeFromPageFocus":  "Open Cry",
+                   "homeFromPageOk":  true,
+                   "homeTwiceStillHome":  true,
+                   "homeAddsNoHistory":  true,
+                   "page_Anbu":  "Latest 1.0.0",
+                   "page_Atelier":  "Installed 0.4.0; Latest 0.4.0; Installed Atelier",
+                   "page_Cry":  "Installed 1.1.0; Latest 1.1.0; Installed Cry",
+                   "page_IH1":  "Latest 0.6.0",
+                   "page_Isai":  "Latest 1.0.0",
+                   "page_Kural":  "Installed 0.2.0; Latest 0.2.0; Installed Kural",
+                   "page_Neethi":  "Installed 1.0.0; Latest 1.0.0; Installed Neethi",
+                   "page_Thudi":  "Latest 1.0.0",
+                   "page_X":  "Latest 0.5.2",
+                   "checkFilesProduct":  "Atelier",
+                   "checkFilesVisibleMs":  "2615, 2314, 2641, 2254, 2689, 2641, 2829, 2790, 2806, 2738",
+                   "checkFilesWithin2000to3150":  true,
+                   "maximizedRect":  "-8,-8 1936x1048",
+                   "maximizeButtonBecameRestore":  true,
+                   "minimized":  true,
+                   "settingsFocus":  "Close settings",
+                   "fleetScanVisibleMs":  2044,
+                   "repairScan":  "1 of 4 installations have damaged or missing files: Kural.",
+                   "repairButtonShown":  true,
+                   "settingsReturnFocus":  "Settings",
+                   "batchStartsEmpty":  true,
+                   "promptEditorOpenAfterSave":  true,
+                   "promptReopenTitle":  "CI reopen check: a long title that keeps going to show how the editor heading wraps",
+                   "promptReopenOk":  true,
+                   "promptBodyExact":  true,
+                   "promptClipboardExact":  true,
+                   "homeFromPromptsByKeyboard":  true,
+                   "homeFromPromptsFocus":  "Open Atelier",
+                   "backDuringEntry_full":  "Open Cry",
+                   "backDuringEntry_reduced":  "Open Cry"
+               },
+    "transitions":  [
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  78.9,
+                            "frames":  39,
+                            "p50Ms":  15.6,
+                            "p95Ms":  41,
+                            "maxMs":  100,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-viewer",
+                            "firstFrameMs":  0.4,
+                            "frames":  42,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  15.6,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.2,
+                            "frames":  41,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  15.6,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  9.3,
+                            "frames":  40,
+                            "p50Ms":  15.6,
+                            "p95Ms":  24.1,
+                            "maxMs":  31.2,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.1,
+                            "frames":  41,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  22.1,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  13,
+                            "frames":  40,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  35.7,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.5,
+                            "frames":  41,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  16,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  10.6,
+                            "frames":  40,
+                            "p50Ms":  15.6,
+                            "p95Ms":  22.5,
+                            "maxMs":  31.2,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.2,
+                            "frames":  42,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  15.6,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  12,
+                            "frames":  37,
+                            "p50Ms":  15.6,
+                            "p95Ms":  31.2,
+                            "maxMs":  43.2,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.5,
+                            "frames":  41,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  17.1,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  7.9,
+                            "frames":  41,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  22,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  0.9,
+                            "frames":  42,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  15.6,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  10.1,
+                            "frames":  39,
+                            "p50Ms":  15.6,
+                            "p95Ms":  29.6,
+                            "maxMs":  31.2,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.1,
+                            "frames":  42,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  15.6,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  10.5,
+                            "frames":  41,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  28.8,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  0.9,
+                            "frames":  41,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  31.2,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  6.9,
+                            "frames":  38,
+                            "p50Ms":  15.6,
+                            "p95Ms":  31.2,
+                            "maxMs":  31.2,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.1,
+                            "frames":  42,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  15.6,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  15.9,
+                            "frames":  40,
+                            "p50Ms":  15.6,
+                            "p95Ms":  30.6,
+                            "maxMs":  31.2,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.4,
+                            "frames":  42,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  15.6,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  14.3,
+                            "frames":  40,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  35.5,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.2,
+                            "frames":  42,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  15.6,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-settings",
+                            "firstFrameMs":  13.4,
+                            "frames":  38,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  51.9,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  42.8,
+                            "frames":  35,
+                            "p50Ms":  15.6,
+                            "p95Ms":  32.9,
+                            "maxMs":  45.8,
+                            "reducedMotion":  false
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  2.4,
+                            "frames":  36,
+                            "p50Ms":  15.6,
+                            "p95Ms":  31.2,
+                            "maxMs":  31.2,
+                            "reducedMotion":  false
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  26.1,
+                            "frames":  33,
+                            "p50Ms":  15.6,
+                            "p95Ms":  31.2,
+                            "maxMs":  51,
+                            "reducedMotion":  false
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.8,
+                            "frames":  40,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  31.2,
+                            "reducedMotion":  false
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  14.4,
+                            "frames":  33,
+                            "p50Ms":  15.6,
+                            "p95Ms":  31.2,
+                            "maxMs":  35.4,
+                            "reducedMotion":  false
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.3,
+                            "frames":  40,
+                            "p50Ms":  15.6,
+                            "p95Ms":  31.2,
+                            "maxMs":  46.9,
+                            "reducedMotion":  false
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  11.3,
+                            "frames":  29,
+                            "p50Ms":  15.6,
+                            "p95Ms":  31.2,
+                            "maxMs":  31.2,
+                            "reducedMotion":  false
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.4,
+                            "frames":  30,
+                            "p50Ms":  15.6,
+                            "p95Ms":  31.2,
+                            "maxMs":  31.2,
+                            "reducedMotion":  false
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  41.1,
+                            "frames":  41,
+                            "p50Ms":  15.6,
+                            "p95Ms":  39.5,
+                            "maxMs":  54.3,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  2.6,
+                            "frames":  42,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  15.6,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  25.8,
+                            "frames":  38,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  64,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.6,
+                            "frames":  40,
+                            "p50Ms":  15.6,
+                            "p95Ms":  21.7,
+                            "maxMs":  31.2,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  14.1,
+                            "frames":  41,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  27.8,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.3,
+                            "frames":  41,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  22.4,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "open-page",
+                            "firstFrameMs":  11.2,
+                            "frames":  38,
+                            "p50Ms":  15.6,
+                            "p95Ms":  31.2,
+                            "maxMs":  51,
+                            "reducedMotion":  true
+                        },
+                        {
+                            "label":  "back-to-grid",
+                            "firstFrameMs":  1.3,
+                            "frames":  38,
+                            "p50Ms":  15.6,
+                            "p95Ms":  15.6,
+                            "maxMs":  31.2,
+                            "reducedMotion":  true
+                        }
+                    ],
+    "warm":  {
+                 "runs":  20,
+                 "firstFrameMedianMs":  707,
+                 "firstFrameWorstMs":  752,
+                 "catalogReadyMedianMs":  930,
+                 "catalogReadyWorstMs":  1071
+             },
+    "idleVisible":  {
+                        "seconds":  121,
+                        "cpuPercentOfOneCore":  0,
+                        "privateMiBMedian":  89.9,
+                        "privateMiBMax":  90,
+                        "workingSetMiBMedian":  158.5,
+                        "processesInTree":  1,
+                        "samples":  24
+                    },
+    "idleMinimized":  {
+                          "seconds":  60,
+                          "cpuPercentOfOneCore":  0,
+                          "privateMiBMedian":  89.7,
+                          "privateMiBMax":  89.7,
+                          "workingSetMiBMedian":  82.4,
+                          "processesInTree":  1,
+                          "samples":  12
+                      },
+    "processesAfterExit":  0
+}
