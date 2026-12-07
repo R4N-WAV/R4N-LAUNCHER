@@ -348,6 +348,79 @@ def apply_reviewed(feed: dict, reviewed: dict, problems: list) -> dict:
     return feed
 
 
+PAGE_URL_KEYS = ("path",)
+
+
+def _without_urls(page: dict | None) -> dict | None:
+    """A page as authored (asset locations relative), for comparing a published page with a new one."""
+    if page is None:
+        return None
+    q = json.loads(json.dumps(page))
+    for a in q.get("assets", {}).values():
+        m = re.search(r"/catalog/presentation/assets/(.+)$", a.get("path", ""))
+        if m:
+            a["path"] = m.group(1)
+    return q
+
+
+def apply_presentation(feed: dict, pres_dir: Path, asset_base: str, prev: dict | None, problems: list) -> dict:
+    """Publishes the reviewed product pages (catalog/presentation/<productId>.json) with the release they describe.
+    Checks before anything is exposed: the page names a release this feed lists (with the same, corrected, version);
+    every asset exists in this commit with its recorded digest and size (so the immutable commit URL serves exactly
+    those bytes); every screenshot was attested for this release; a changed page carries a higher revision (or an
+    explicit rollback); a changed brand comes with a new cover. A page that fails is left out and reported, and the
+    previous signed page is not carried forward for a release it does not describe."""
+    by_id = {p["productId"]: p for p in feed["products"]}
+    prev_pages = {p["productId"]: _without_urls(p.get("presentation")) for p in (prev or {}).get("products", [])}
+    for f in sorted(pres_dir.glob("r4n.*.json")):
+        try:
+            page = json.loads(f.read_text(encoding="utf-8"))
+        except ValueError as ex:
+            problems.append(f"{f.name}: not valid JSON ({ex})")
+            continue
+        pid = page.get("productId")
+        prod = by_id.get(pid)
+        if prod is None:
+            continue
+        rel = next((r for r in prod["releases"] if r["buildId"] == page.get("releaseId")), None)
+        if rel is None or rel["version"] != page.get("version"):
+            problems.append(f"{pid}: page describes {page.get('version')} ({page.get('releaseId')}), which this catalog does not list; left out")
+            continue
+        errs = []
+        for aid, a in sorted(page.get("assets", {}).items()):
+            local = pres_dir / "assets" / a["path"]
+            if not local.is_file() or ".." in a["path"].split("/"):
+                errs.append(f"asset {aid} missing")
+                continue
+            data = local.read_bytes()
+            if len(data) != a["size"] or hashlib.sha256(data).hexdigest() != a["sha256"]:
+                errs.append(f"asset {aid} does not match its digest")
+        for g in page.get("gallery", []):
+            if g.get("verifiedRelease") not in (page["version"], page["releaseId"]):
+                errs.append(f"screenshot {g.get('id')} was checked against {g.get('verifiedRelease')}, not {page['version']}")
+        cover = page.get("assets", {}).get(page.get("brand", {}).get("coverId", ""), {})
+        if cover.get("brandRevision") != page.get("brand", {}).get("revision"):
+            errs.append("the cover was not made for this brand revision")
+        old = prev_pages.get(pid)
+        if old is not None:
+            if page.get("revision", 0) < old.get("revision", 0) and not page.get("rollback"):
+                errs.append(f"revision {page.get('revision')} is older than the published {old.get('revision')}")
+            elif page.get("revision") == old.get("revision") and page != old:
+                errs.append(f"changed without a new revision (still {page.get('revision')})")
+            old_brand, old_cover = old.get("brand", {}), old.get("assets", {}).get(old.get("brand", {}).get("coverId", ""), {})
+            if page.get("brand", {}).get("revision") != old_brand.get("revision") and cover.get("sha256") == old_cover.get("sha256"):
+                errs.append("the brand changed but the cover did not")
+        if errs:
+            problems.append(f"{pid}: page left out ({'; '.join(errs)})")
+            continue
+        out = json.loads(json.dumps(page))
+        for a in out["assets"].values():
+            a["path"] = f"{asset_base}/catalog/presentation/assets/{a['path']}"
+        prod["presentation"] = out
+    feed["problems"] = sorted(set(feed.get("problems", []) + problems))
+    return feed
+
+
 def read_envelope_payload(path: str) -> dict | None:
     """The feed inside an existing catalog.json (its signature is checked by the workflow beforehand)."""
     try:
@@ -369,6 +442,7 @@ def main():
     ap.add_argument("--out", default="out/feed.json")
     ap.add_argument("--art-base", required=True, help="https://raw.githubusercontent.com/<repo>/<commit>")
     ap.add_argument("--reviewed", default="catalog/reviewed.json", help="publisher-reviewed notes, equivalence and history")
+    ap.add_argument("--presentation", default="catalog/presentation", help="reviewed product pages and their media")
     ap.add_argument("--force", action="store_true", help="write a new sequence even if nothing changed")
     a = ap.parse_args()
 
@@ -386,6 +460,8 @@ def main():
     feed = build_feed(found, sources, a.art_base.rstrip("/"), Path("."), problems)
     if Path(a.reviewed).is_file():
         apply_reviewed(feed, json.loads(Path(a.reviewed).read_text(encoding="utf-8")), [])
+    if Path(a.presentation).is_dir():
+        apply_presentation(feed, Path(a.presentation), a.art_base.rstrip("/"), prev, [])
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)

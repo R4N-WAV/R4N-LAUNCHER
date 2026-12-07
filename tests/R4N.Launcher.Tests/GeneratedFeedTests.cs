@@ -19,6 +19,7 @@ public class GeneratedFeedTests
         {
             d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-1.json"));
             d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-2.json"));
+            d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-3.json"));   // live on 2026-12-07 (no Cry 1.6.0)
         }
         return d;
     }
@@ -44,6 +45,12 @@ public class GeneratedFeedTests
         foreach (var p in feed.Products)
         {
             foreach (var r in p.Releases) Assert.StartsWith(ContentIdentity.Scheme + ":", r.ContentId);
+            // a published page (catalog 1.2) is valid, complete and describes a listed release; its media are https
+            if (p.Presentation is { } page)
+            {
+                Assert.Null(PresentationValidator.Check(page, p));
+                Assert.True(page.Assets.Values.All(a => a.IsRemote), $"{p.ProductId}: page media must be published URLs");
+            }
             {
                 var none = ReleaseResolver.Resolve(p, Detection.None(p.ProductId), launcher, 26100);
                 Assert.True(none.State is ResolutionState.Available or ResolutionState.Unavailable, $"{p.ProductId}: {none.State}");

@@ -26,9 +26,9 @@
     <Resource Include="Assets\r4n-mark.png" />
     <!-- the real R4N mark (Data Pack appendix, SHA-256 8b2e566f...), white on transparent -->
     <Resource Include="Assets\r4n-logo.png" />
-    <!-- packaged covers and screenshots (genuine product imagery; sources in catalog/media/index.json) -->
-    <Resource Include="..\..\catalog\covers\*.jpg" Link="Covers\%(Filename)%(Extension)" />
-    <Resource Include="..\..\catalog\media\index.json" Link="Media\index.json" />
-    <Resource Include="..\..\catalog\media\*\*.jpg" Link="Media\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- product pages, covers and screenshots: the same files the signed catalog publishes (catalog/presentation),
+         packaged as the offline baseline; every asset is checked against its digest before it is shown -->
+    <Resource Include="..\..\catalog\presentation\*.json" Link="Presentation\%(Filename)%(Extension)" />
+    <Resource Include="..\..\catalog\presentation\assets\**\*.jpg;..\..\catalog\presentation\assets\**\*.png" Link="Presentation\assets\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "productId": "r4n.ih1",
+  "releaseId": "r4n.ih1@1.0.0+bad885debfbb.900f423861e3",
+  "version": "0.6.0",
+  "revision": 1,
+  "complete": true,
+  "purpose": "A multi-effect you play like an instrument: shape an effect while it runs, then commit it to a chain that stays as you made it.",
+  "features": [
+    {
+      "id": "stage",
+      "title": "Shape an effect while it plays",
+      "body": "Choose an effect, such as the Grain Engine, and move its controls while the audio runs through it. The formation in the centre draws what the effect is doing to the sound.",
+      "control": "Staged effect"
+    },
+    {
+      "id": "commit",
+      "title": "Commit, don't fiddle",
+      "body": "COMMIT freezes the staged effect into the chain below. Committed effects can be reordered or deleted but not edited, so decisions stay made and the chain keeps its character.",
+      "control": "COMMIT"
+    },
+    {
+      "id": "safety",
+      "title": "Keep the output safe",
+      "body": "Output Safety with Guard or True Peak and a Safety Ceiling stops runaway feedback or grain bursts from reaching your monitors. Input Gain, Output Gain and Global Mix set the overall level and blend.",
+      "control": "Output Safety · Safety Ceiling"
+    },
+    {
+      "id": "presets",
+      "title": "Start from 245 presets",
+      "body": "The preset browser groups presets by category, with search and notes, and saves, renames or deletes your own.",
+      "control": "Preset browser"
+    }
+  ],
+  "featuresRemoved": [],
+  "brand": {
+    "revision": "ih1-2026-12",
+    "coverId": "cover",
+    "tint": "#7A62C8"
+  },
+  "gallery": [
+    {
+      "id": "editor",
+      "title": "Shaping an effect",
+      "caption": "Grain Engine staged on the left while it plays, the formation in the centre and the committed chain below.",
+      "alt": "IH1's dark editor: Grain Engine controls on the left, a purple cloud-like formation in the middle, COMMIT and RESET below.",
+      "assetId": "editor",
+      "verifiedRelease": "0.6.0"
+    },
+    {
+      "id": "presets",
+      "title": "Preset browser",
+      "caption": "Preset categories with search, notes and save, rename and delete.",
+      "alt": "IH1's preset browser with categories and a search field.",
+      "assetId": "presets",
+      "verifiedRelease": "0.6.0"
+    },
+    {
+      "id": "fx-menu",
+      "title": "Choosing an effect",
+      "caption": "The effect menu, grouped by family, with a description of the highlighted effect.",
+      "alt": "IH1's effect menu grouped by family.",
+      "assetId": "fx-menu",
+      "verifiedRelease": "0.6.0"
+    }
+  ],
+  "audio": [],
+  "facts": [
+    "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
+    "Also installs a standalone app for trying IH1 without a DAW"
+  ],
+  "missing": "No listening examples have been published for IH1 yet.",
+  "source": "R4N-WAV/ih1@bad885d (the 0.6.0 build): plugin/Source (PluginEditor.cpp, parameters Input Gain, Output Gain, Global Mix, Output Safety Off/Guard/True Peak, Safety Ceiling, Solo FX, Mute FX), installer/IH1.iss",
+  "assets": {
+    "cover": {
+      "path": "r4n.ih1/cover.jpg",
+      "sha256": "63a187d8784ae319ea8652731bbfcba547680ceb92e08c7e29b776643e5c3058",
+      "size": 73529,
+      "type": "image/jpeg",
+      "width": 1200,
+      "height": 1200,
+      "provenance": "INTERIM: IH1's editor draws its name in the default bold sans with +0.18 tracking (R4N-WAV/ih1@bad885d plugin/Source/PluginEditor.cpp); set here in DejaVu Sans Bold to that spec, over IH1's own nebula art (installer/branding/wizard_246x471.bmp). Asset request: the approved IH1 mark as vector or 1200",
+      "brandRevision": "ih1-2026-12"
+    },
+    "editor": {
+      "path": "r4n.ih1/editor.jpg",
+      "sha256": "74b61f85124bd6deffb627d0185ac2aabccc224307f868b8cd30491e133161a4",
+      "size": 60407,
+      "type": "image/jpeg",
+      "width": 1177,
+      "height": 900,
+      "provenance": "R4N-WAV/ih1@bad885d (IH1 1.0.0 source): ih1_uitest with IH1_SNAPSHOT_DIR and IH1_NO_OPENGL=1 (software formation), v21_editor_grain_engine.png; all UI checks passed"
+    },
+    "presets": {
+      "path": "r4n.ih1/presets.jpg",
+      "sha256": "f71d2268f6a42fdb0dee2b3a13f43d898b70a640434cf7af9893d461113e504d",
+      "size": 65944,
+      "type": "image/jpeg",
+      "width": 1600,
+      "height": 1000,
+      "provenance": "same run: v6_presets_1600x1000.png"
+    },
+    "fx-menu": {
+      "path": "r4n.ih1/fx-menu.jpg",
+      "sha256": "d525442ea50eda05f4de5b73259fbbb57c54c3cc8d1b6e069fdb7e6dd66c37f7",
+      "size": 77919,
+      "type": "image/jpeg",
+      "width": 1600,
+      "height": 1000,
+      "provenance": "same run: v6_fx_menu_1600x1000.png"
+    }
+  }
+}

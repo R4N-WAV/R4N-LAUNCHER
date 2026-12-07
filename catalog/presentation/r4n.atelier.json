@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "productId": "r4n.atelier",
+  "releaseId": "r4n.atelier@1.0.0+7fd3cbb8ae45.66a292be51d9",
+  "version": "0.4.0",
+  "revision": 1,
+  "complete": true,
+  "purpose": "A workbench for building a sound from blocks, watching what each block does, and keeping the recipe.",
+  "features": [
+    {
+      "id": "bridge",
+      "title": "Build the chain on the Bridge",
+      "body": "Drop blocks such as Tube Stage, Parametric EQ, Compressor, Delay or Pitch onto the Bridge and wire them in the order you want to hear. Every block draws a picture of what it is doing to the signal.",
+      "control": "Bridge"
+    },
+    {
+      "id": "spectrum",
+      "title": "See what changed",
+      "body": "The spectrum overlays input and output while it plays, so a boost, a cut or added harmonics show up the moment you hear them. Exact values can be typed in with a double-click.",
+      "control": "Spectrum"
+    },
+    {
+      "id": "ab",
+      "title": "Judge it fairly",
+      "body": "A/B flips between the processed chain and the dry signal; Gain match levels the two so louder does not sound better by accident.",
+      "control": "A/B (B = dry) · Gain match"
+    },
+    {
+      "id": "blueprint",
+      "title": "Keep the recipe",
+      "body": "Export Blueprint writes the chain, its settings and measurements to a documented sheet you can rebuild the sound from later. A sidechain key input lets blocks react to another track.",
+      "control": "Export Blueprint"
+    }
+  ],
+  "featuresRemoved": [],
+  "brand": {
+    "revision": "atelier-2026-12",
+    "coverId": "cover",
+    "tint": "#AB8954"
+  },
+  "gallery": [
+    {
+      "id": "main",
+      "title": "Spectrum and Bridge",
+      "caption": "A tube, EQ, compressor and delay chain on the Bridge, with the live spectrum and readout.",
+      "alt": "Atelier on cream paper: a spectrum graph at the top and a node chain of Generator, Tube Stage, Parametric EQ, Compressor and Delay below.",
+      "assetId": "main",
+      "verifiedRelease": "0.4.0"
+    },
+    {
+      "id": "eq",
+      "title": "Parametric EQ block",
+      "caption": "The EQ block editor with five bands.",
+      "alt": "Atelier's EQ block editor showing five bands on a response curve.",
+      "assetId": "eq",
+      "verifiedRelease": "0.4.0"
+    }
+  ],
+  "audio": [],
+  "facts": [
+    "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
+    "Sidechain key input"
+  ],
+  "missing": "No listening examples have been published for Atelier yet.",
+  "source": "R4N-WAV/Sonic-Lab@7fd3cbb: plugin/Source (Bridge, block views, Blueprint.cpp, A/B (B = dry), Gain match); release notes of 0.4",
+  "assets": {
+    "cover": {
+      "path": "r4n.atelier/cover.jpg",
+      "sha256": "c7a746bb9df1d3e2eb67ed456fa86fbb4dc359934875d0e40478624cb8d38c40",
+      "size": 58164,
+      "type": "image/jpeg",
+      "width": 1200,
+      "height": 1200,
+      "provenance": "Wordmark as Atelier's header sets it (R4N-WAV/Sonic-Lab@7fd3cbb: Cormorant Garamond SemiBold Italic, fetched by its build.yml; 'by R4N' small caps), on the dotted paper of its Bridge canvas. Font: Cormorant Garamond Italic (OFL) from google/fonts.",
+      "brandRevision": "atelier-2026-12"
+    },
+    "main": {
+      "path": "r4n.atelier/main.jpg",
+      "sha256": "80416bb5574c9096b461f9a46cdb5204262855b86ad1986d4f965c7ea3225950",
+      "size": 205177,
+      "type": "image/jpeg",
+      "width": 1600,
+      "height": 1000,
+      "provenance": "R4N-WAV/Sonic-Lab@7fd3cbb8ae45 (Atelier 1.0.0 source): tests/Snapshot.cpp target atelier_snapshot, main.png, with the CI fonts"
+    },
+    "eq": {
+      "path": "r4n.atelier/eq.jpg",
+      "sha256": "415f159ea4b9be60fa604475c24e773240d20dabfd58ae189bb0ccb8c905bac0",
+      "size": 194179,
+      "type": "image/jpeg",
+      "width": 1600,
+      "height": 1000,
+      "provenance": "same run, eq.png"
+    }
+  }
+}

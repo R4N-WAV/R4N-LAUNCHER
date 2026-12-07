@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "productId": "r4n.isai",
+  "releaseId": "r4n.isai@1.0.0+2043922e0379.aae817647267",
+  "version": "1.0.0",
+  "revision": 1,
+  "complete": true,
+  "purpose": "An analogue-style polysynth for pads, leads and basses, with an arpeggiator and 224 factory sounds to start from.",
+  "features": [
+    {
+      "id": "voices",
+      "title": "Play chords and wide pads",
+      "body": "Isai plays up to 16 voices, so held chords and long pad releases do not cut each other off.",
+      "control": "Up to 16 voices"
+    },
+    {
+      "id": "modulation",
+      "title": "Make sounds move",
+      "body": "The modulation matrix connects sources such as envelopes to destinations across the synth, so a sound can open up, wobble or swell as you play.",
+      "control": "Modulation matrix"
+    },
+    {
+      "id": "arp",
+      "title": "Turn a chord into a pattern",
+      "body": "The arpeggiator plays held notes as a pattern with its own rate and octave range; latch it to keep the pattern going hands-free.",
+      "control": "Arpeggiator"
+    }
+  ],
+  "featuresRemoved": [],
+  "brand": {
+    "revision": "isai-2026-12",
+    "coverId": "cover",
+    "tint": "#B8893E"
+  },
+  "gallery": [],
+  "audio": [],
+  "facts": [
+    "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
+    "224 factory sounds"
+  ],
+  "missing": "Isai's source is private: the controls named here come from its published description and could not be checked against the build, and no screenshots or listening examples have been published yet.",
+  "source": "R4N-WAV/R4N-LAUNCHER catalog description and the Isai distribution release notes (the source repository is private)",
+  "assets": {
+    "cover": {
+      "path": "r4n.isai/cover.jpg",
+      "sha256": "ceff3ecd716d8011fc8f6af42c2202434d340f39393d563fea7c194e1e98e17a",
+      "size": 122234,
+      "type": "image/jpeg",
+      "width": 1200,
+      "height": 1200,
+      "provenance": "INTERIM: Isai's brass name plate (இசை by R4N) as on its panel in the approved art (catalog/art/r4n.isai.jpg), re-set in Catamaran 800 and Barlow 600 like the other R4N Tamil marks; Isai's source is private, so the plate's font is not confirmed. Asset request: the approved Isai plate/mark master.",
+      "brandRevision": "isai-2026-12"
+    }
+  }
+}

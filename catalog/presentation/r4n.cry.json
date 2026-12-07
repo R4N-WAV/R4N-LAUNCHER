@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "productId": "r4n.cry",
+  "releaseId": "r4n.cry@1.1.0+28f59474a041.6f18f2efdaef",
+  "version": "1.1.0",
+  "revision": 1,
+  "complete": true,
+  "purpose": "Bends a voice or instrument up or down by up to an octave, keeping or moving its character as you choose.",
+  "features": [
+    {
+      "id": "pitch",
+      "title": "Move the pitch",
+      "body": "Turn PITCH to shift by up to 12 semitones either way. Small moves thicken or detune a part; big ones make a new harmony or a creature voice.",
+      "control": "PITCH"
+    },
+    {
+      "id": "formant",
+      "title": "Keep the voice, or let it change",
+      "body": "On HOLD the vowel colour stays where it was while the pitch moves, so a shifted vocal still sounds like the same singer. On FOLLOW the character moves with the pitch, like speeding up or slowing down a tape.",
+      "control": "FORMANT · HOLD / FOLLOW"
+    },
+    {
+      "id": "inout",
+      "title": "Hear it against the dry signal",
+      "body": "IN/OUT switches the effect in and out; the light shows when Cry is processing.",
+      "control": "IN/OUT"
+    }
+  ],
+  "featuresRemoved": [],
+  "brand": {
+    "revision": "cry-2026-12",
+    "coverId": "cover",
+    "tint": "#3E66D6"
+  },
+  "gallery": [
+    {
+      "id": "follow",
+      "title": "FORMANT on FOLLOW",
+      "caption": "Cry 1.1.0 with FORMANT on FOLLOW and the effect in.",
+      "alt": "Cry's blue hardware panel: the PITCH dial in the centre, the FORMANT lever set to FOLLOW, and the IN/OUT light on.",
+      "assetId": "follow",
+      "verifiedRelease": "1.1.0"
+    },
+    {
+      "id": "hold",
+      "title": "FORMANT on HOLD",
+      "caption": "The same panel with FORMANT on HOLD.",
+      "alt": "Cry's panel with the FORMANT lever set to HOLD and the IN/OUT light on.",
+      "assetId": "hold",
+      "verifiedRelease": "1.1.0"
+    },
+    {
+      "id": "bypassed",
+      "title": "Effect out",
+      "caption": "IN/OUT switched off: the light is dark and the signal passes untouched.",
+      "alt": "Cry's panel with the IN/OUT light off.",
+      "assetId": "bypassed",
+      "verifiedRelease": "1.1.0"
+    }
+  ],
+  "audio": [],
+  "facts": [
+    "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
+    "1.1.0 renders about 4 inverse FFTs per hop instead of about 270 in 1.0.0"
+  ],
+  "missing": "No listening examples have been published for Cry yet. Later Cry builds (1.5.0, 1.6.0) exist in development but have not been published as releases, so this page describes 1.1.0.",
+  "source": "R4N-WAV/cry-vst@28f5947 (1.1.0): editor captures docs/v1.1.0/editor, controls PITCH, FORMANT (hold/follow), IN/OUT; docs/v1.1.0/REPORT.md",
+  "assets": {
+    "cover": {
+      "path": "r4n.cry/cover.jpg",
+      "sha256": "5923c882f3d3b4cc54eeed408f4bb77cc436f9e76fc26b513bd0013a1440ce6f",
+      "size": 160658,
+      "type": "image/jpeg",
+      "width": 1200,
+      "height": 1200,
+      "provenance": "Cry's logo file (R4N-WAV/cry-vst@28f5947 ui/out/logo_cry.png, Cry 1.1.0) on the cobalt panel colour of its faceplate.",
+      "brandRevision": "cry-2026-12"
+    },
+    "follow": {
+      "path": "r4n.cry/v110_follow_ledon.png",
+      "sha256": "2046a7b84da34f167b10a12c234c6991b4a142b763bdff53f49ddec4c275d831",
+      "size": 148871,
+      "type": "image/png",
+      "width": 580,
+      "height": 200,
+      "provenance": "R4N-WAV/cry-vst@28f5947 (Cry 1.1.0 source): docs/v1.1.0/editor/v110_follow_ledon.png"
+    },
+    "hold": {
+      "path": "r4n.cry/v110_hold_ledon.png",
+      "sha256": "b6575d1b230d55d215d1f1c64b2d69dc0d15bb0ab4b8d7dc30c75b1741f0150f",
+      "size": 148763,
+      "type": "image/png",
+      "width": 580,
+      "height": 200,
+      "provenance": "R4N-WAV/cry-vst@28f5947 (Cry 1.1.0 source): docs/v1.1.0/editor/v110_hold_ledon.png"
+    },
+    "bypassed": {
+      "path": "r4n.cry/v110_follow_ledoff.png",
+      "sha256": "47003076c1bab0935f62b8b53e08dab953d8fcb95b3809019d5fb88dcffa4c4d",
+      "size": 148086,
+      "type": "image/png",
+      "width": 580,
+      "height": 200,
+      "provenance": "R4N-WAV/cry-vst@28f5947 (Cry 1.1.0 source): docs/v1.1.0/editor/v110_follow_ledoff.png"
+    }
+  }
+}

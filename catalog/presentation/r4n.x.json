@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "productId": "r4n.x",
+  "releaseId": "r4n.x@1.0.0+e7ded83067e2.7a417583ec9b",
+  "version": "0.5.2",
+  "revision": 1,
+  "complete": true,
+  "purpose": "A bass instrument for 808s, held subs, analogue and digital basses and plucked strings, built to sit under a mix.",
+  "features": [
+    {
+      "id": "main",
+      "title": "Shape the bass with three knobs",
+      "body": "WEIGHT, BITE and MOTION are the three big knobs on the unit: weight for the body of the note, bite for the edge that carries on small speakers, and motion for tape wow on the upper partials, so held notes move.",
+      "control": "WEIGHT · BITE · MOTION"
+    },
+    {
+      "id": "release",
+      "title": "Set how notes end",
+      "body": "RELEASE sets the tail of each engine, from a tight stop for busy patterns to a long 808 decay.",
+      "control": "RELEASE"
+    },
+    {
+      "id": "sub-lock",
+      "title": "Keep the sub where it belongs",
+      "body": "The filter, low-pass, band-pass or a four-pole ladder, holds its bass through resonance, and Sub Lock keeps the fundamental steady up to 150 Hz while you shape the top.",
+      "control": "Sub Lock"
+    },
+    {
+      "id": "presets",
+      "title": "132 presets to start from",
+      "body": "The preset list covers foundations, plucked and fretless basses, string models and 32 new 808s, sorted by engine.",
+      "control": "Preset list"
+    }
+  ],
+  "featuresRemoved": [],
+  "brand": {
+    "revision": "x-2026-12",
+    "coverId": "cover",
+    "tint": "#A89E88"
+  },
+  "gallery": [
+    {
+      "id": "main",
+      "title": "Main page",
+      "caption": "The VANTA unit with the preset list, tube and main controls.",
+      "alt": "X's cream VANTA unit: the preset list on the left, a glass tube in the middle and the WEIGHT, BITE and MOTION knobs on the right.",
+      "assetId": "main",
+      "verifiedRelease": "0.5.2"
+    },
+    {
+      "id": "advanced",
+      "title": "Advanced page",
+      "caption": "Advanced controls with the waveform display.",
+      "alt": "X's advanced page with detailed controls and a waveform display.",
+      "assetId": "advanced",
+      "verifiedRelease": "0.5.2"
+    }
+  ],
+  "audio": [],
+  "facts": [
+    "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
+    "Constant latency of 16 samples",
+    "Opens projects saved with 0.5.x"
+  ],
+  "missing": "No listening examples have been published for X yet.",
+  "source": "R4N-WAV/xbass@e7ded83 (the 0.5.2 build): Source/Plugin/Parameters.cpp (Weight, Bite, Motion, Release, Sub Lock, Filter), Source/UI/VantaAbout.h",
+  "assets": {
+    "cover": {
+      "path": "r4n.x/cover.jpg",
+      "sha256": "0ad345754c1fa26c75422f1a48ce999a0f948c697ad2635984d7a15f136e673f",
+      "size": 171340,
+      "type": "image/jpeg",
+      "width": 1200,
+      "height": 1200,
+      "provenance": "X's maker's badge as drawn by its design script (R4N-WAV/xbass@e7ded83 design/concepts_031/logos.py option_badge; X Pantograph Bold from Resources/Fonts) and shown on the VANTA unit, in its dark ink on the unit's warm metal.",
+      "brandRevision": "x-2026-12"
+    },
+    "main": {
+      "path": "r4n.x/main.jpg",
+      "sha256": "a58b545b42f6aedf9d4ad14d3d35e88e8ba18664921dff19b7f6840a43d26c23",
+      "size": 206873,
+      "type": "image/jpeg",
+      "width": 1600,
+      "height": 1000,
+      "provenance": "R4N-WAV/xbass@e7ded83 (X 1.0.0 source): Documentation/ui_0.5.2/after_main.jpg (UI of the 0.5.2 source that 1.0.0 numbers)"
+    },
+    "advanced": {
+      "path": "r4n.x/advanced.jpg",
+      "sha256": "58640178702dda087e049a243849a68b0debd9c910c47178d8c9d9579f110ed4",
+      "size": 217940,
+      "type": "image/jpeg",
+      "width": 1600,
+      "height": 1000,
+      "provenance": "R4N-WAV/xbass@e7ded83: Documentation/ui_0.5.2/after_adv.jpg"
+    }
+  }
+}

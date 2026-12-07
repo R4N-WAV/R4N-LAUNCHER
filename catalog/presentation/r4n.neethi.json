@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "productId": "r4n.neethi",
+  "releaseId": "r4n.neethi@1.0.0+40adbedda9f4.3bb7e6fa31aa",
+  "version": "1.0.0",
+  "revision": 1,
+  "complete": true,
+  "purpose": "Nudges the overall tone of a mix toward the balance of white, pink or brown noise, by as much or as little as you like.",
+  "features": [
+    {
+      "id": "target",
+      "title": "Choose the balance to aim for",
+      "body": "White keeps the top end bright, pink is the familiar balanced slope, brown leans darker and heavier. Neethi compares the mix with that tilt.",
+      "control": "WHITE · PINK · BROWN"
+    },
+    {
+      "id": "amount",
+      "title": "Decide how far to go",
+      "body": "A small amount gently corrects a mix that leans too bright or too dull; more pulls it firmly toward the chosen tilt."
+    }
+  ],
+  "featuresRemoved": [],
+  "brand": {
+    "revision": "neethi-2026-12",
+    "coverId": "cover",
+    "tint": "#D8488A"
+  },
+  "gallery": [],
+  "audio": [],
+  "facts": [
+    "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit"
+  ],
+  "missing": "Neethi's source is private: the control names here follow its published description and could not be checked against the build, and no screenshots or listening examples have been published yet.",
+  "source": "R4N-WAV/R4N-LAUNCHER catalog description and the Neethi distribution release notes (the source repository is private)",
+  "assets": {
+    "cover": {
+      "path": "r4n.neethi/cover.jpg",
+      "sha256": "d588c902d2ba486dabe4883826173a0df030c53b2b349222261c47f66286302d",
+      "size": 62459,
+      "type": "image/jpeg",
+      "width": 1200,
+      "height": 1200,
+      "provenance": "Neethi's mark as on its approved art (catalog/art/r4n.neethi.jpg): நீதி with its pink glow and NEETHI by R4N, set in the same Catamaran 800 and Barlow. Neethi's source is private; asset request: the approved mark master.",
+      "brandRevision": "neethi-2026-12"
+    }
+  }
+}

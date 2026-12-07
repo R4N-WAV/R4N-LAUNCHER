@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "productId": "r4n.thudi",
+  "releaseId": "r4n.thudi@1.0.0+b80ff41da30e.9578f76be535",
+  "version": "1.0.0",
+  "revision": 1,
+  "complete": true,
+  "purpose": "Synthesises a full drum kit with no samples: every one of 16 pads is its own small synthesizer.",
+  "features": [
+    {
+      "id": "pads",
+      "title": "Sixteen synth voices",
+      "body": "Each pad layers tone, noise, metal and body, so a kick, a clap or a hat is built from scratch and can be bent into something new rather than picked from a library.",
+      "control": "16 pads"
+    },
+    {
+      "id": "character",
+      "title": "Give each pad its own grit",
+      "body": "Every pad has its own character chain: oversampled drive, crush above a crossover so the low end stays solid, chorus and width that keep the bass mono, tape and cuts.",
+      "control": "Drive · Crush · Tape"
+    },
+    {
+      "id": "kits",
+      "title": "Start from a kit",
+      "body": "Three factory kits, RHYNO, 808 CLASSIC and GRIT LAB, plus 48 pad presets give you a working kit in one click.",
+      "control": "Factory kits"
+    },
+    {
+      "id": "outs",
+      "title": "Mix pads separately",
+      "body": "Send pads to their own outputs to process the kick, snare and hats on separate mixer tracks in your DAW.",
+      "control": "16 stereo outputs"
+    }
+  ],
+  "featuresRemoved": [],
+  "brand": {
+    "revision": "thudi-2026-12",
+    "coverId": "cover",
+    "tint": "#BA5442"
+  },
+  "gallery": [
+    {
+      "id": "main",
+      "title": "Pads and voice screen",
+      "caption": "Sixteen synth pads and the voice screen at the default size.",
+      "alt": "Thudi's dark hardware panel: a blue voice screen at the top and four rows of grey pads below.",
+      "assetId": "main",
+      "verifiedRelease": "1.0.0"
+    },
+    {
+      "id": "kits",
+      "title": "Factory kits",
+      "caption": "Browsing the factory kits.",
+      "alt": "Thudi's voice screen listing the factory kits.",
+      "assetId": "kits",
+      "verifiedRelease": "1.0.0"
+    }
+  ],
+  "audio": [],
+  "facts": [
+    "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
+    "1,088 automatable parameters"
+  ],
+  "missing": "No listening examples have been published for Thudi yet.",
+  "source": "R4N-WAV/thudi@b80ff41: README.md (layers, character chain, 1 088 parameters, 16 stereo outs), presets/factory (RHYNO, 808 CLASSIC, GRIT LAB, 48 pad presets)",
+  "assets": {
+    "cover": {
+      "path": "r4n.thudi/cover.jpg",
+      "sha256": "1fa62082c9d46c10f979e9d26dcf937a03dad5bbe5486abea9d27d3b27f6aaec",
+      "size": 59106,
+      "type": "image/jpeg",
+      "width": 1200,
+      "height": 1200,
+      "provenance": "Thudi's Tamil logo (R4N-WAV/thudi@b80ff41 assets/logo/thudi_tamil.svg: துடி set in Kavivanar, shaped with HarfBuzz), rasterised from its path, over a quiet hint of its 16 pads.",
+      "brandRevision": "thudi-2026-12"
+    },
+    "main": {
+      "path": "r4n.thudi/main.jpg",
+      "sha256": "79205c4025afc87a7ee864b995f393e1e9c14b4a70e9916738ce84ac9967e942",
+      "size": 75503,
+      "type": "image/jpeg",
+      "width": 677,
+      "height": 871,
+      "provenance": "same: thudi_gui_default_size.png"
+    },
+    "kits": {
+      "path": "r4n.thudi/kits.jpg",
+      "sha256": "70e2394bd9c22dad25ee4dedbcb7f2ed05d0ffbcdf63aa772f46de75bbca75cd",
+      "size": 107426,
+      "type": "image/jpeg",
+      "width": 940,
+      "height": 1210,
+      "provenance": "same: thudi_gui_kits.png"
+    }
+  }
+}

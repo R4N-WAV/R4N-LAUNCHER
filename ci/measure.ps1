@@ -367,7 +367,9 @@ if ($nav) {
   if ($new) {
     Invoke-Element $new | Out-Null; Start-Sleep -Milliseconds 600
     Set-Text (Find-Element $fp 'Prompt title' 10) 'CI reopen check: a long title that keeps going to show how the editor heading wraps'
-    $body = "வணக்கம் — a synthetic prompt from the CI run.`r`n`r`n  Indented line, trailing spaces   `r`nLast line."
+    # Tamil "vanakkam" from code points (this file stays ASCII: Windows PowerShell 5.1 reads it as ANSI)
+    $tamil = -join (@(0x0BB5, 0x0BA3, 0x0B95, 0x0BCD, 0x0B95, 0x0BAE, 0x0BCD) | ForEach-Object { [char]$_ })
+    $body = "$tamil - a synthetic prompt from the CI run.`r`n`r`n  Indented line, trailing spaces   `r`nLast line."
     Set-Text (Find-Element $fp 'Prompt text' 10) $body
     $save = Find-Element $fp 'Save' 10
     if ($save) { Invoke-Element $save | Out-Null; Start-Sleep -Milliseconds 800 }

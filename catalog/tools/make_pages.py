@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""Product pages for every catalog product (Data Pack §5): catalog/presentation/<productId>.json plus the media
+they reference in catalog/presentation/assets/<productId>/.
+
+The copy below is reviewed publisher text. Every feature names a control as the shipping build labels it, checked
+in the product's source at the release commit (named in "source"); nothing describes a control the build does not
+have, and no DSP figures are invented. Screenshots are captures of the shipping UI made from the release commit
+(provenance recorded per asset, carried over from catalog/media/index.json); each is attested for the release the
+page describes. Products with private source say what is missing instead of padding.
+
+Run from the repository root after make_covers.py:  python3 catalog/tools/make_pages.py
+The same files are packaged into the launcher (offline baseline) and published in the signed catalog by
+build_feed.py; a page change gets a new revision.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+PRES = ROOT / "catalog" / "presentation"
+ASSETS = PRES / "assets"
+MEDIA = ROOT / "catalog" / "media"
+sys.path.insert(0, str(Path(__file__).parent))
+import make_covers  # noqa: E402
+
+FACTS_WIN = "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit"
+
+# release each page describes: the catalog buildId and the (corrected) version
+RELEASES = {
+    "r4n.anbu": ("r4n.anbu@1.0.0+497f1d2aaf20.fc87427e1c60", "1.0.0"),
+    "r4n.atelier": ("r4n.atelier@1.0.0+7fd3cbb8ae45.66a292be51d9", "0.4.0"),
+    "r4n.cry": ("r4n.cry@1.1.0+28f59474a041.6f18f2efdaef", "1.1.0"),
+    "r4n.ih1": ("r4n.ih1@1.0.0+bad885debfbb.900f423861e3", "0.6.0"),
+    "r4n.isai": ("r4n.isai@1.0.0+2043922e0379.aae817647267", "1.0.0"),
+    "r4n.kural": ("r4n.kural@1.0.0+e7e20c2baf4e.0c78bfd9fc4b", "0.2.0"),
+    "r4n.neethi": ("r4n.neethi@1.0.0+40adbedda9f4.3bb7e6fa31aa", "1.0.0"),
+    "r4n.thudi": ("r4n.thudi@1.0.0+b80ff41da30e.9578f76be535", "1.0.0"),
+    "r4n.x": ("r4n.x@1.0.0+e7ded83067e2.7a417583ec9b", "0.5.2"),
+}
+
+PAGES = {
+    "r4n.anbu": {
+        "purpose": "Levels a vocal the way an optical compressor does, then thickens it with a warm console colour.",
+        "features": [
+            ("peak-reduction", "Even out a performance", "PEAK REDUCTION",
+             "Turn PEAK REDUCTION up until the loud phrases sit with the quiet ones. The gain reduction meter shows how hard Anbu is working; the release follows the material like an opto cell rather than snapping back."),
+            ("color", "Add body without EQ", "COLOR",
+             "COLOR drives a console-style stage that adds harmonics under the voice. A little makes a thin vocal fuller and closer; the tone display shows the harmonics it adds."),
+            ("compress-limit", "Choose how it catches peaks", "COMPRESS / LIMIT",
+             "COMPRESS keeps the gentle, program-dependent levelling. LIMIT catches the edges of shouted lines harder, for vocals that have to stay on top of a dense mix."),
+            ("auto-gain", "Compare at the same loudness", "AUTO GAIN",
+             "With AUTO GAIN on, Anbu matches its output to its input level, so you hear what the levelling and colour change rather than just a louder signal. MIX blends in the untouched voice."),
+        ],
+        "gallery": [("panel", "panel.jpg", "Gain reduction", "The panel with the meter on gain reduction, the tone display and the oversampling and phase choices.",
+                     "Anbu's red panel: a large needle meter reading gain reduction, the PEAK REDUCTION and COLOR controls on the left, input, output and mix on the right."),
+                    ("output", "output.jpg", "Output level", "The same panel with the meter switched to output level.",
+                     "Anbu's panel with the needle meter switched to output level.")],
+        "facts": [FACTS_WIN, "Oversampling off, 2x, 4x or 8x, with low-latency or linear phase", "Also built for macOS (VST3 and Audio Unit) by its own repository"],
+        "source": "R4N-WAV/anbu@497f1d2: Source/PluginProcessor.cpp (parameters Peak Reduction, Color, Mode Compress/Limit, Input, Output, Mix, Noise, Auto Gain, Oversampling, OS Phase), Source/PluginEditor.cpp",
+        "missing": "No listening examples have been published for Anbu yet.",
+    },
+    "r4n.atelier": {
+        "purpose": "A workbench for building a sound from blocks, watching what each block does, and keeping the recipe.",
+        "features": [
+            ("bridge", "Build the chain on the Bridge", "Bridge",
+             "Drop blocks such as Tube Stage, Parametric EQ, Compressor, Delay or Pitch onto the Bridge and wire them in the order you want to hear. Every block draws a picture of what it is doing to the signal."),
+            ("spectrum", "See what changed", "Spectrum",
+             "The spectrum overlays input and output while it plays, so a boost, a cut or added harmonics show up the moment you hear them. Exact values can be typed in with a double-click."),
+            ("ab", "Judge it fairly", "A/B (B = dry) · Gain match",
+             "A/B flips between the processed chain and the dry signal; Gain match levels the two so louder does not sound better by accident."),
+            ("blueprint", "Keep the recipe", "Export Blueprint",
+             "Export Blueprint writes the chain, its settings and measurements to a documented sheet you can rebuild the sound from later. A sidechain key input lets blocks react to another track."),
+        ],
+        "gallery": [("main", "main.jpg", "Spectrum and Bridge", "A tube, EQ, compressor and delay chain on the Bridge, with the live spectrum and readout.",
+                     "Atelier on cream paper: a spectrum graph at the top and a node chain of Generator, Tube Stage, Parametric EQ, Compressor and Delay below."),
+                    ("eq", "eq.jpg", "Parametric EQ block", "The EQ block editor with five bands.",
+                     "Atelier's EQ block editor showing five bands on a response curve.")],
+        "facts": [FACTS_WIN, "Sidechain key input"],
+        "source": "R4N-WAV/Sonic-Lab@7fd3cbb: plugin/Source (Bridge, block views, Blueprint.cpp, A/B (B = dry), Gain match); release notes of 0.4",
+        "missing": "No listening examples have been published for Atelier yet.",
+    },
+    "r4n.cry": {
+        "purpose": "Bends a voice or instrument up or down by up to an octave, keeping or moving its character as you choose.",
+        "features": [
+            ("pitch", "Move the pitch", "PITCH",
+             "Turn PITCH to shift by up to 12 semitones either way. Small moves thicken or detune a part; big ones make a new harmony or a creature voice."),
+            ("formant", "Keep the voice, or let it change", "FORMANT · HOLD / FOLLOW",
+             "On HOLD the vowel colour stays where it was while the pitch moves, so a shifted vocal still sounds like the same singer. On FOLLOW the character moves with the pitch, like speeding up or slowing down a tape."),
+            ("inout", "Hear it against the dry signal", "IN/OUT",
+             "IN/OUT switches the effect in and out; the light shows when Cry is processing."),
+        ],
+        "gallery": [("follow", "v110_follow_ledon.png", "FORMANT on FOLLOW", "Cry 1.1.0 with FORMANT on FOLLOW and the effect in.",
+                     "Cry's blue hardware panel: the PITCH dial in the centre, the FORMANT lever set to FOLLOW, and the IN/OUT light on."),
+                    ("hold", "v110_hold_ledon.png", "FORMANT on HOLD", "The same panel with FORMANT on HOLD.",
+                     "Cry's panel with the FORMANT lever set to HOLD and the IN/OUT light on."),
+                    ("bypassed", "v110_follow_ledoff.png", "Effect out", "IN/OUT switched off: the light is dark and the signal passes untouched.",
+                     "Cry's panel with the IN/OUT light off.")],
+        "facts": [FACTS_WIN, "1.1.0 renders about 4 inverse FFTs per hop instead of about 270 in 1.0.0"],
+        "source": "R4N-WAV/cry-vst@28f5947 (1.1.0): editor captures docs/v1.1.0/editor, controls PITCH, FORMANT (hold/follow), IN/OUT; docs/v1.1.0/REPORT.md",
+        "missing": "No listening examples have been published for Cry yet. Later Cry builds (1.5.0, 1.6.0) exist in development but have not been published as releases, so this page describes 1.1.0.",
+    },
+    "r4n.ih1": {
+        "purpose": "A multi-effect you play like an instrument: shape an effect while it runs, then commit it to a chain that stays as you made it.",
+        "features": [
+            ("stage", "Shape an effect while it plays", "Staged effect",
+             "Choose an effect, such as the Grain Engine, and move its controls while the audio runs through it. The formation in the centre draws what the effect is doing to the sound."),
+            ("commit", "Commit, don't fiddle", "COMMIT",
+             "COMMIT freezes the staged effect into the chain below. Committed effects can be reordered or deleted but not edited, so decisions stay made and the chain keeps its character."),
+            ("safety", "Keep the output safe", "Output Safety · Safety Ceiling",
+             "Output Safety with Guard or True Peak and a Safety Ceiling stops runaway feedback or grain bursts from reaching your monitors. Input Gain, Output Gain and Global Mix set the overall level and blend."),
+            ("presets", "Start from 245 presets", "Preset browser",
+             "The preset browser groups presets by category, with search and notes, and saves, renames or deletes your own."),
+        ],
+        "gallery": [("editor", "editor.jpg", "Shaping an effect", "Grain Engine staged on the left while it plays, the formation in the centre and the committed chain below.",
+                     "IH1's dark editor: Grain Engine controls on the left, a purple cloud-like formation in the middle, COMMIT and RESET below."),
+                    ("presets", "presets.jpg", "Preset browser", "Preset categories with search, notes and save, rename and delete.",
+                     "IH1's preset browser with categories and a search field."),
+                    ("fx-menu", "fx-menu.jpg", "Choosing an effect", "The effect menu, grouped by family, with a description of the highlighted effect.",
+                     "IH1's effect menu grouped by family.")],
+        "facts": [FACTS_WIN, "Also installs a standalone app for trying IH1 without a DAW"],
+        "source": "R4N-WAV/ih1@bad885d (the 0.6.0 build): plugin/Source (PluginEditor.cpp, parameters Input Gain, Output Gain, Global Mix, Output Safety Off/Guard/True Peak, Safety Ceiling, Solo FX, Mute FX), installer/IH1.iss",
+        "missing": "No listening examples have been published for IH1 yet.",
+    },
+    "r4n.isai": {
+        "purpose": "An analogue-style polysynth for pads, leads and basses, with an arpeggiator and 224 factory sounds to start from.",
+        "features": [
+            ("voices", "Play chords and wide pads", "Up to 16 voices",
+             "Isai plays up to 16 voices, so held chords and long pad releases do not cut each other off."),
+            ("modulation", "Make sounds move", "Modulation matrix",
+             "The modulation matrix connects sources such as envelopes to destinations across the synth, so a sound can open up, wobble or swell as you play."),
+            ("arp", "Turn a chord into a pattern", "Arpeggiator",
+             "The arpeggiator plays held notes as a pattern with its own rate and octave range; latch it to keep the pattern going hands-free."),
+        ],
+        "gallery": [],
+        "facts": [FACTS_WIN, "224 factory sounds"],
+        "source": "R4N-WAV/R4N-LAUNCHER catalog description and the Isai distribution release notes (the source repository is private)",
+        "missing": "Isai's source is private: the controls named here come from its published description and could not be checked against the build, and no screenshots or listening examples have been published yet.",
+    },
+    "r4n.kural": {
+        "purpose": "Sings harmonies with your vocal: it follows the lead and adds up to four voices in the key you choose.",
+        "features": [
+            ("key-scale", "Set the key once", "KEY · SCALE",
+             "Pick the song's KEY and SCALE; every harmony voice then stays in key as the melody moves, using intervals such as a third above or below."),
+            ("voices", "Write each harmony part", "Interval · Octave · Fine · Formant · Pan",
+             "Each voice has its own interval, octave, fine tuning, formant and pan, so you can stack a close third, a low octave and a wide fifth and place them across the stereo field."),
+            ("natural", "Keep it human", "Consonants · Glide · Retune Speed",
+             "Consonants pass unshifted so words stay clear, Glide sets how voices slide between notes, and Retune Speed decides how tightly the lead is followed."),
+            ("effects", "Finish the stack", "EFFECTS page",
+             "The effects page adds tone, dynamics, Mutate, delay, reverb and stereo width to the harmonies without leaving the plug-in."),
+        ],
+        "gallery": [("harmony", "harmony.jpg", "Harmony", "Your vocal and two harmony voices on the pitch screen, with the tuning and voice controls.",
+                     "Kural's harmony page: a blue pitch screen with the lead line and two harmony lines, the TUNE panel and four voice strips below."),
+                    ("effects", "effects.jpg", "Effects", "The effects page: tone, dynamics, mutate, delay, reverb and stereo.",
+                     "Kural's effects page with tone, dynamics, mutate, delay, reverb and stereo sections.")],
+        "facts": [FACTS_WIN, "About 31 ms of latency, reported to the host"],
+        "source": "R4N-WAV/Kural@e7e20c2 (the 0.2.0 build): Source/PluginProcessor.cpp parameters (Key, Scale, Harmonies, Consonants, Glide, Retune Speed, Duet, Mutate, per-voice Interval, Octave, Fine, Formant, Pan), README.md",
+        "missing": "No listening examples have been published for Kural yet.",
+    },
+    "r4n.neethi": {
+        "purpose": "Nudges the overall tone of a mix toward the balance of white, pink or brown noise, by as much or as little as you like.",
+        "features": [
+            ("target", "Choose the balance to aim for", "WHITE · PINK · BROWN",
+             "White keeps the top end bright, pink is the familiar balanced slope, brown leans darker and heavier. Neethi compares the mix with that tilt."),
+            ("amount", "Decide how far to go", None,
+             "A small amount gently corrects a mix that leans too bright or too dull; more pulls it firmly toward the chosen tilt."),
+        ],
+        "gallery": [],
+        "facts": [FACTS_WIN],
+        "source": "R4N-WAV/R4N-LAUNCHER catalog description and the Neethi distribution release notes (the source repository is private)",
+        "missing": "Neethi's source is private: the control names here follow its published description and could not be checked against the build, and no screenshots or listening examples have been published yet.",
+    },
+    "r4n.thudi": {
+        "purpose": "Synthesises a full drum kit with no samples: every one of 16 pads is its own small synthesizer.",
+        "features": [
+            ("pads", "Sixteen synth voices", "16 pads",
+             "Each pad layers tone, noise, metal and body, so a kick, a clap or a hat is built from scratch and can be bent into something new rather than picked from a library."),
+            ("character", "Give each pad its own grit", "Drive · Crush · Tape",
+             "Every pad has its own character chain: oversampled drive, crush above a crossover so the low end stays solid, chorus and width that keep the bass mono, tape and cuts."),
+            ("kits", "Start from a kit", "Factory kits",
+             "Three factory kits, RHYNO, 808 CLASSIC and GRIT LAB, plus 48 pad presets give you a working kit in one click."),
+            ("outs", "Mix pads separately", "16 stereo outputs",
+             "Send pads to their own outputs to process the kick, snare and hats on separate mixer tracks in your DAW."),
+        ],
+        "gallery": [("main", "main.jpg", "Pads and voice screen", "Sixteen synth pads and the voice screen at the default size.",
+                     "Thudi's dark hardware panel: a blue voice screen at the top and four rows of grey pads below."),
+                    ("kits", "kits.jpg", "Factory kits", "Browsing the factory kits.",
+                     "Thudi's voice screen listing the factory kits.")],
+        "facts": [FACTS_WIN, "1,088 automatable parameters"],
+        "source": "R4N-WAV/thudi@b80ff41: README.md (layers, character chain, 1 088 parameters, 16 stereo outs), presets/factory (RHYNO, 808 CLASSIC, GRIT LAB, 48 pad presets)",
+        "missing": "No listening examples have been published for Thudi yet.",
+    },
+    "r4n.x": {
+        "purpose": "A bass instrument for 808s, held subs, analogue and digital basses and plucked strings, built to sit under a mix.",
+        "features": [
+            ("main", "Shape the bass with three knobs", "WEIGHT · BITE · MOTION",
+             "WEIGHT, BITE and MOTION are the three big knobs on the unit: weight for the body of the note, bite for the edge that carries on small speakers, and motion for tape wow on the upper partials, so held notes move."),
+            ("release", "Set how notes end", "RELEASE",
+             "RELEASE sets the tail of each engine, from a tight stop for busy patterns to a long 808 decay."),
+            ("sub-lock", "Keep the sub where it belongs", "Sub Lock",
+             "The filter, low-pass, band-pass or a four-pole ladder, holds its bass through resonance, and Sub Lock keeps the fundamental steady up to 150 Hz while you shape the top."),
+            ("presets", "132 presets to start from", "Preset list",
+             "The preset list covers foundations, plucked and fretless basses, string models and 32 new 808s, sorted by engine."),
+        ],
+        "gallery": [("main", "main.jpg", "Main page", "The VANTA unit with the preset list, tube and main controls.",
+                     "X's cream VANTA unit: the preset list on the left, a glass tube in the middle and the WEIGHT, BITE and MOTION knobs on the right."),
+                    ("advanced", "advanced.jpg", "Advanced page", "Advanced controls with the waveform display.",
+                     "X's advanced page with detailed controls and a waveform display.")],
+        "facts": [FACTS_WIN, "Constant latency of 16 samples", "Opens projects saved with 0.5.x"],
+        "source": "R4N-WAV/xbass@e7ded83 (the 0.5.2 build): Source/Plugin/Parameters.cpp (Weight, Bite, Motion, Release, Sub Lock, Filter), Source/UI/VantaAbout.h",
+        "missing": "No listening examples have been published for X yet.",
+    },
+}
+
+GALLERY_SOURCES: dict[str, Path] = {}   # every capture lives in catalog/media/<productId>
+TINTS = {"r4n.anbu": "#A0302A", "r4n.atelier": "#AB8954", "r4n.cry": "#3E66D6", "r4n.ih1": "#7A62C8", "r4n.isai": "#B8893E",
+         "r4n.kural": "#1F6F86", "r4n.neethi": "#D8488A", "r4n.thudi": "#BA5442", "r4n.x": "#A89E88"}
+
+
+def media_provenance(pid: str, name: str) -> str:
+    idx = json.loads((MEDIA / "index.json").read_text(encoding="utf-8"))
+    for x in idx.get("screenshots", {}).get(pid, []):
+        if x["name"] == name:
+            return x.get("source", "")
+    return ""
+
+
+def asset(pid: str, file: Path, kind: str, provenance: str, brand: str | None = None) -> dict:
+    data = file.read_bytes()
+    w, h = Image.open(file).size
+    return {"path": f"{pid}/{file.name}", "sha256": hashlib.sha256(data).hexdigest(), "size": len(data), "type": kind,
+            "width": w, "height": h, "provenance": provenance[:300], **({"brandRevision": brand} if brand else {})}
+
+
+def main():
+    cover_provenance = make_covers.main()
+    for pid, page in PAGES.items():
+        build, version = RELEASES[pid]
+        out = ASSETS / pid
+        out.mkdir(parents=True, exist_ok=True)
+        brand = f"{pid.split('.')[1]}-2026-12"
+        assets = {"cover": asset(pid, out / "cover.jpg", "image/jpeg", cover_provenance[pid], brand)}
+        gallery = []
+        for gid, name, title, caption, alt in page["gallery"]:
+            src = (GALLERY_SOURCES.get(pid) or (MEDIA / pid)) / name
+            dst = out / name
+            shutil.copyfile(src, dst)
+            kind = "image/png" if name.endswith(".png") else "image/jpeg"
+            prov = media_provenance(pid, name) or (f"R4N-WAV/cry-vst@28f5947 (Cry 1.1.0 source): docs/v1.1.0/editor/{name}" if pid == "r4n.cry" else "")
+            assets[gid] = asset(pid, dst, kind, prov)
+            gallery.append({"id": gid, "title": title, "caption": caption, "alt": alt, "assetId": gid, "verifiedRelease": version})
+        doc = {
+            "schema": 1, "productId": pid, "releaseId": build, "version": version, "revision": 1, "complete": True,
+            "purpose": page["purpose"],
+            "features": [{"id": i, "title": t, "body": b, **({"control": c} if c else {})} for i, t, c, b in page["features"]],
+            "featuresRemoved": [],
+            "brand": {"revision": brand, "coverId": "cover", "tint": TINTS[pid]},
+            "gallery": gallery, "audio": [], "facts": page["facts"], "missing": page.get("missing"), "source": page["source"],
+            "assets": assets,
+        }
+        (PRES / f"{pid}.json").write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"{pid}: {len(doc['features'])} features, {len(gallery)} screenshots")
+
+
+if __name__ == "__main__":
+    main()

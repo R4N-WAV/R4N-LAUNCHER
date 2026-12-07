@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the launcher's product covers (catalog/covers/<id>.jpg, 16:10) and detail screenshots
+"""(1.2.0: the covers part is superseded by make_covers.py and make_pages.py; catalog/covers is gone.) Builds the launcher's product covers (catalog/covers/<id>.jpg, 16:10) and detail screenshots
 (catalog/media/<id>/*.jpg) from GENUINE, CURRENT product imagery: every input is either a render of the
 product's real editor built from the exact source commit of the release the catalog offers (the product's own
 snapshot / UI-test tool), a capture committed in the product's repository whose UI source is unchanged since,

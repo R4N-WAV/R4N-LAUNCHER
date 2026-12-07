@@ -148,3 +148,70 @@ public class PresentationTests
         Assert.Contains(problems, x => x.Contains("product page ignored"));
     }
 }
+
+/// <summary>The pages packaged with the launcher (catalog/presentation) against the live signed catalog: every
+/// product has a complete, valid page for its Latest release, every asset exists with the recorded digest and size,
+/// and every image is the size it says.</summary>
+public class PackagedPagesTests
+{
+    private static string Repo()
+    {
+        var d = new DirectoryInfo(AppContext.BaseDirectory);
+        while (d is not null && !Directory.Exists(Path.Combine(d.FullName, "catalog", "presentation"))) d = d.Parent;
+        return d!.FullName;
+    }
+
+    private static CatalogFeed Live()
+    {
+        var env = JsonSerializer.Deserialize<CatalogEnvelope>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-3.json")), CatalogFeed.Json)!;
+        var feed = JsonSerializer.Deserialize<CatalogFeed>(Convert.FromBase64String(env.Payload), CatalogFeed.Json)!;
+        Assert.Empty(CatalogValidator.Sanitize(feed));
+        ReviewedFacts.Embedded.Apply(feed);
+        return feed;
+    }
+
+    [Fact]
+    public void Every_product_has_a_valid_complete_page_for_latest()
+    {
+        var feed = Live();
+        var dir = Path.Combine(Repo(), "catalog", "presentation");
+        foreach (var product in feed.Products)
+        {
+            var file = Path.Combine(dir, product.ProductId + ".json");
+            Assert.True(File.Exists(file), $"{product.ProductId}: no page");
+            using var s = File.OpenRead(file);
+            var page = PresentationValidator.Parse(s)!;
+            Assert.Null(PresentationValidator.Check(page, product));
+            var latest = ReleaseResolver.Resolve(product, R4N.Launcher.Core.Install.Detection.None(product.ProductId), R4N.Launcher.Core.Versioning.SemVersion.Parse("1.2.0"), 26100).Latest!;
+            var view = PresentationSelector.Choose(product, latest, page, 0);
+            Assert.True(view.DescribesLatest, $"{product.ProductId}: page is for {page.Version}, Latest is {latest.Version}");
+            Assert.True(page.Features.Count is >= 2 and <= 4, $"{product.ProductId}: {page.Features.Count} features");
+            foreach (var (id, a) in page.Assets)
+            {
+                var path = Path.Combine(dir, "assets", a.Path.Replace('/', Path.DirectorySeparatorChar));
+                Assert.True(File.Exists(path), $"{product.ProductId}: {id} missing");
+                var bytes = File.ReadAllBytes(path);
+                Assert.Equal(a.Size, bytes.LongLength);
+                Assert.Equal(a.Sha256, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)));
+                Assert.False(string.IsNullOrWhiteSpace(a.Provenance), $"{product.ProductId}: {id} has no provenance");
+            }
+            var cover = page.Assets[page.Brand.CoverId];
+            Assert.Equal((1200, 1200), (cover.Width, cover.Height));
+            if (page.Gallery.Count == 0) Assert.False(string.IsNullOrWhiteSpace(page.Missing), $"{product.ProductId}: no screenshots and no word about it");
+        }
+    }
+
+    [Fact]
+    public void Copy_is_different_for_every_product_and_names_no_invented_figures()
+    {
+        var dir = Path.Combine(Repo(), "catalog", "presentation");
+        var pages = Directory.GetFiles(dir, "r4n.*.json").Select(f => { using var s = File.OpenRead(f); return PresentationValidator.Parse(s)!; }).ToList();
+        Assert.Equal(9, pages.Count);
+        Assert.Equal(pages.Count, pages.Select(p => p.Purpose).Distinct().Count());
+        Assert.Equal(pages.Sum(p => p.Features.Count), pages.SelectMany(p => p.Features.Select(f => f.Body)).Distinct().Count());
+        foreach (var p in pages)
+            foreach (var text in p.Features.Select(f => f.Body).Append(p.Purpose))
+                foreach (var hype in new[] { "best", "world-class", "industry", "revolutionary", "studio-grade", "pristine" })
+                    Assert.DoesNotContain(hype, text, StringComparison.OrdinalIgnoreCase);
+    }
+}

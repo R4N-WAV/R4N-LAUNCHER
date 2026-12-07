@@ -8,68 +8,6 @@ using System.Windows.Media.Imaging;
 
 namespace R4N.Launcher.Services;
 
-public sealed record MediaShot(string Resource, string Title, string Caption, string? Version, int Width, int Height);
-
-/// <summary>Covers and screenshots packaged with the launcher (catalog/covers, catalog/media: genuine product
-/// imagery, sources recorded in catalog/media/index.json). Nothing is downloaded to show them.</summary>
-public static class MediaLibrary
-{
-    private const string Pack = "pack://application:,,,/";
-    private static readonly Dictionary<string, ImageSource?> Cache = [];
-    private static readonly Lazy<Dictionary<string, List<MediaShot>>> Index = new(LoadIndex);
-
-    private static Dictionary<string, List<MediaShot>> LoadIndex()
-    {
-        var d = new Dictionary<string, List<MediaShot>>(StringComparer.Ordinal);
-        try
-        {
-            using var s = Application.GetResourceStream(new Uri(Pack + "Media/index.json"))?.Stream;
-            if (s is null) return d;
-            using var doc = JsonDocument.Parse(s);
-            foreach (var p in doc.RootElement.GetProperty("screenshots").EnumerateObject())
-                d[p.Name] = p.Value.EnumerateArray().Select(x => new MediaShot(
-                    $"Media/{p.Name}/{x.GetProperty("name").GetString()}", x.GetProperty("title").GetString() ?? "", x.GetProperty("caption").GetString() ?? "",
-                    x.TryGetProperty("version", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null,
-                    x.TryGetProperty("width", out var w) ? w.GetInt32() : 0, x.TryGetProperty("height", out var h) ? h.GetInt32() : 0)).ToList();
-        }
-        catch (Exception ex) when (ex is IOException or JsonException or KeyNotFoundException or InvalidOperationException) { }
-        return d;
-    }
-
-    public static IReadOnlyList<MediaShot> Screenshots(string productId) => Index.Value.TryGetValue(productId, out var l) ? l : [];
-
-    public static ImageSource? Cover(string productId) => Load($"Covers/{productId}.jpg", 960);
-
-    /// <summary>Decoded once at the size it is shown, frozen, cached.</summary>
-    public static ImageSource? Load(string resource, int decodeWidth)
-    {
-        var key = resource + ":" + decodeWidth;
-        lock (Cache)
-        {
-            if (Cache.TryGetValue(key, out var hit)) return hit;
-            ImageSource? img = null;
-            try
-            {
-                var info = Application.GetResourceStream(new Uri(Pack + resource));
-                if (info is not null)
-                {
-                    using var s = info.Stream;
-                    var bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.DecodePixelWidth = decodeWidth;
-                    bmp.StreamSource = s;
-                    bmp.EndInit();
-                    bmp.Freeze();
-                    img = bmp;
-                }
-            }
-            catch (Exception ex) when (ex is IOException or NotSupportedException or InvalidOperationException) { }
-            return Cache[key] = img;
-        }
-    }
-}
-
 /// <summary>Opens Explorer on the folder that holds a plug-in, with the plug-in selected.</summary>
 public static class ShellFolder
 {

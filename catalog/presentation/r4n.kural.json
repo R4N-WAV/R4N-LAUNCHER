@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "productId": "r4n.kural",
+  "releaseId": "r4n.kural@1.0.0+e7e20c2baf4e.0c78bfd9fc4b",
+  "version": "0.2.0",
+  "revision": 1,
+  "complete": true,
+  "purpose": "Sings harmonies with your vocal: it follows the lead and adds up to four voices in the key you choose.",
+  "features": [
+    {
+      "id": "key-scale",
+      "title": "Set the key once",
+      "body": "Pick the song's KEY and SCALE; every harmony voice then stays in key as the melody moves, using intervals such as a third above or below.",
+      "control": "KEY · SCALE"
+    },
+    {
+      "id": "voices",
+      "title": "Write each harmony part",
+      "body": "Each voice has its own interval, octave, fine tuning, formant and pan, so you can stack a close third, a low octave and a wide fifth and place them across the stereo field.",
+      "control": "Interval · Octave · Fine · Formant · Pan"
+    },
+    {
+      "id": "natural",
+      "title": "Keep it human",
+      "body": "Consonants pass unshifted so words stay clear, Glide sets how voices slide between notes, and Retune Speed decides how tightly the lead is followed.",
+      "control": "Consonants · Glide · Retune Speed"
+    },
+    {
+      "id": "effects",
+      "title": "Finish the stack",
+      "body": "The effects page adds tone, dynamics, Mutate, delay, reverb and stereo width to the harmonies without leaving the plug-in.",
+      "control": "EFFECTS page"
+    }
+  ],
+  "featuresRemoved": [],
+  "brand": {
+    "revision": "kural-2026-12",
+    "coverId": "cover",
+    "tint": "#1F6F86"
+  },
+  "gallery": [
+    {
+      "id": "harmony",
+      "title": "Harmony",
+      "caption": "Your vocal and two harmony voices on the pitch screen, with the tuning and voice controls.",
+      "alt": "Kural's harmony page: a blue pitch screen with the lead line and two harmony lines, the TUNE panel and four voice strips below.",
+      "assetId": "harmony",
+      "verifiedRelease": "0.2.0"
+    },
+    {
+      "id": "effects",
+      "title": "Effects",
+      "caption": "The effects page: tone, dynamics, mutate, delay, reverb and stereo.",
+      "alt": "Kural's effects page with tone, dynamics, mutate, delay, reverb and stereo sections.",
+      "assetId": "effects",
+      "verifiedRelease": "0.2.0"
+    }
+  ],
+  "audio": [],
+  "facts": [
+    "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
+    "About 31 ms of latency, reported to the host"
+  ],
+  "missing": "No listening examples have been published for Kural yet.",
+  "source": "R4N-WAV/Kural@e7e20c2 (the 0.2.0 build): Source/PluginProcessor.cpp parameters (Key, Scale, Harmonies, Consonants, Glide, Retune Speed, Duet, Mutate, per-voice Interval, Octave, Fine, Formant, Pan), README.md",
+  "assets": {
+    "cover": {
+      "path": "r4n.kural/cover.jpg",
+      "sha256": "05e7699f2fb25a9e2c4b886cc7a7375a246544b76087792e3913139968c58ad7",
+      "size": 111858,
+      "type": "image/jpeg",
+      "width": 1200,
+      "height": 1200,
+      "provenance": "Lockup as Kural's editor draws it (R4N-WAV/Kural@e7e20c2 Source/PluginEditor.cpp: குரல் in Catamaran 800, 'by R4N' in Barlow) with KURAL as on the approved art (catalog/art/r4n.kural.jpg); fonts from the plug-in (Resources/fonts).",
+      "brandRevision": "kural-2026-12"
+    },
+    "harmony": {
+      "path": "r4n.kural/harmony.jpg",
+      "sha256": "9b4d377b4ae0532326896c0a488630bae42f97f6abd44f0d18f0fddf927806bb",
+      "size": 194613,
+      "type": "image/jpeg",
+      "width": 1600,
+      "height": 1018,
+      "provenance": "R4N-WAV/Kural@e7e20c2 (Kural 1.0.0 source): KuralSnapshot (Tests/KuralSnapshot.cpp) 'out.png 2'"
+    },
+    "effects": {
+      "path": "r4n.kural/effects.jpg",
+      "sha256": "420305bd06657cd3ce4c5f1c1727650b1a9eb6c81f586a338033c60e3bf641ad",
+      "size": 190563,
+      "type": "image/jpeg",
+      "width": 1600,
+      "height": 1018,
+      "provenance": "same build: KuralSnapshot 'out.png 2 4.9 \"\" 1' (effects page)"
+    }
+  }
+}

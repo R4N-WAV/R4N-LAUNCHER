@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "productId": "r4n.anbu",
+  "releaseId": "r4n.anbu@1.0.0+497f1d2aaf20.fc87427e1c60",
+  "version": "1.0.0",
+  "revision": 1,
+  "complete": true,
+  "purpose": "Levels a vocal the way an optical compressor does, then thickens it with a warm console colour.",
+  "features": [
+    {
+      "id": "peak-reduction",
+      "title": "Even out a performance",
+      "body": "Turn PEAK REDUCTION up until the loud phrases sit with the quiet ones. The gain reduction meter shows how hard Anbu is working; the release follows the material like an opto cell rather than snapping back.",
+      "control": "PEAK REDUCTION"
+    },
+    {
+      "id": "color",
+      "title": "Add body without EQ",
+      "body": "COLOR drives a console-style stage that adds harmonics under the voice. A little makes a thin vocal fuller and closer; the tone display shows the harmonics it adds.",
+      "control": "COLOR"
+    },
+    {
+      "id": "compress-limit",
+      "title": "Choose how it catches peaks",
+      "body": "COMPRESS keeps the gentle, program-dependent levelling. LIMIT catches the edges of shouted lines harder, for vocals that have to stay on top of a dense mix.",
+      "control": "COMPRESS / LIMIT"
+    },
+    {
+      "id": "auto-gain",
+      "title": "Compare at the same loudness",
+      "body": "With AUTO GAIN on, Anbu matches its output to its input level, so you hear what the levelling and colour change rather than just a louder signal. MIX blends in the untouched voice.",
+      "control": "AUTO GAIN"
+    }
+  ],
+  "featuresRemoved": [],
+  "brand": {
+    "revision": "anbu-2026-12",
+    "coverId": "cover",
+    "tint": "#A0302A"
+  },
+  "gallery": [
+    {
+      "id": "panel",
+      "title": "Gain reduction",
+      "caption": "The panel with the meter on gain reduction, the tone display and the oversampling and phase choices.",
+      "alt": "Anbu's red panel: a large needle meter reading gain reduction, the PEAK REDUCTION and COLOR controls on the left, input, output and mix on the right.",
+      "assetId": "panel",
+      "verifiedRelease": "1.0.0"
+    },
+    {
+      "id": "output",
+      "title": "Output level",
+      "caption": "The same panel with the meter switched to output level.",
+      "alt": "Anbu's panel with the needle meter switched to output level.",
+      "assetId": "output",
+      "verifiedRelease": "1.0.0"
+    }
+  ],
+  "audio": [],
+  "facts": [
+    "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
+    "Oversampling off, 2x, 4x or 8x, with low-latency or linear phase",
+    "Also built for macOS (VST3 and Audio Unit) by its own repository"
+  ],
+  "missing": "No listening examples have been published for Anbu yet.",
+  "source": "R4N-WAV/anbu@497f1d2: Source/PluginProcessor.cpp (parameters Peak Reduction, Color, Mode Compress/Limit, Input, Output, Mix, Noise, Auto Gain, Oversampling, OS Phase), Source/PluginEditor.cpp",
+  "assets": {
+    "cover": {
+      "path": "r4n.anbu/cover.jpg",
+      "sha256": "7ff04a9a0790b54671f4bb9175cad9abaaf228e5ac1912d7ee55c370e4a17b32",
+      "size": 136533,
+      "type": "image/jpeg",
+      "width": 1200,
+      "height": 1200,
+      "provenance": "Lockup as drawn by Anbu's editor (R4N-WAV/anbu@497f1d2 Source/PluginEditor.cpp: logoWord அன்பு, Catamaran 800, logoLit #FFE9B0; by R4N in Barlow 600), set from the plug-in's own fonts (Resources/ui).",
+      "brandRevision": "anbu-2026-12"
+    },
+    "panel": {
+      "path": "r4n.anbu/panel.jpg",
+      "sha256": "a88f30258495d60c4e99c033403622e5444ad11a73eadbaeb9b99ea07abd854e",
+      "size": 285227,
+      "type": "image/jpeg",
+      "width": 1600,
+      "height": 1178,
+      "provenance": "R4N-WAV/anbu@497f1d2 (Anbu 1.0.0 source): AnbuSnapshot (Tests/AnbuSnapshot.cpp, ANBU_BUILD_SNAPSHOT=ON) 'out.png 2 panel'"
+    },
+    "output": {
+      "path": "r4n.anbu/output.jpg",
+      "sha256": "8482e683b692a5c01188bed47e9b10846b44288d305e2a83288d1c8c997189ba",
+      "size": 283053,
+      "type": "image/jpeg",
+      "width": 1600,
+      "height": 1178,
+      "provenance": "same build: AnbuSnapshot 'out.png 2 out'"
+    }
+  }
+}
