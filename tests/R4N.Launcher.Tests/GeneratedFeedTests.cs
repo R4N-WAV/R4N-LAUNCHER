@@ -71,6 +71,22 @@ public class GeneratedFeedTests
         }
     }
 
+    /// <summary>The owner's case on whatever catalog is being checked: with Cry 1.5.0 installed (a build no catalog
+    /// lists), Latest is the highest published Cry, pre-release or not, and it is an Update when it is newer.</summary>
+    [Theory]
+    [MemberData(nameof(Feeds))]
+    public void Cry_150_installed_sees_the_highest_published_cry(string path)
+    {
+        var feed = Load(path);
+        CatalogValidator.Sanitize(feed);
+        ReviewedFacts.Embedded.Apply(feed);
+        if (feed.Products.FirstOrDefault(p => p.ProductId == "r4n.cry") is not { } cry) return;
+        var highest = cry.Releases.Max(r => r.SemVer)!;
+        var res = ReleaseResolver.Resolve(cry, Installed(cry, "1.5.0"), SemVersion.Parse("1.2.0"), 26100);
+        Assert.Equal("Latest " + highest, res.LatestText);
+        Assert.Equal(highest > SemVersion.Parse("1.5.0"), res.CanUpdate);
+    }
+
     private static Detection Installed(CatalogProduct p, string version)
     {
         var rec = new UninstallEntry(p.Releases[0].Installer.UninstallKey, "HKLM", p.DisplayName, version, @"C:\VST3\", "u.exe", null, "R4N");

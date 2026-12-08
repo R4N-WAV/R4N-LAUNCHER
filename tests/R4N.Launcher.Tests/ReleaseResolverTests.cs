@@ -47,7 +47,7 @@ public class ReleaseResolverTests
     [InlineData("r4n.kural", "0.2.0", false, ResolutionState.Current, "0.2.0")]
     [InlineData("r4n.neethi", "1.0.0", true, ResolutionState.Current, "1.0.0")]
     [InlineData("r4n.thudi", "1.0.0", true, ResolutionState.Current, "1.0.0")]
-    [InlineData("r4n.x", "0.1.0", false, ResolutionState.UpdateUnverified, "0.5.2")]
+    [InlineData("r4n.x", "0.1.0", false, ResolutionState.UpdateAvailable, "0.5.2")]   // a newer published version is an update
     public void Screenshot_rows_reconcile_with_no_false_offer(string id, string installed, bool fingerprint, ResolutionState expected, string latest)
     {
         var p = RealFeed().Products.Single(x => x.ProductId == id);
@@ -55,7 +55,7 @@ public class ReleaseResolverTests
         Assert.Equal(expected, r.State);
         Assert.Equal("Latest " + latest, r.LatestText);
         Assert.Equal("Installed " + installed, r.InstalledText);
-        Assert.False(r.CanUpdate, $"{id}: {r.Reason}");
+        Assert.Equal(expected == ResolutionState.UpdateAvailable, r.CanUpdate);
     }
 
     [Fact]
@@ -119,6 +119,15 @@ public class ReleaseResolverTests
         var d = new Detector(reg, new FakeLocations(t.Sub("sys"), t.Sub("user"))).Detect(p);
         Assert.Equal("0.6.0", d.Version!.ToString());
         Assert.Contains(d.Notes, n => n.Contains("published under"));
+    }
+
+    [Fact]
+    public void Only_160_published_and_150_installed_is_still_an_update()
+    {
+        var p = Samples.Product("r4n.cry", Samples.Release("1.6.0", channel: "beta"));
+        var r = ReleaseResolver.Resolve(p, Det(p, "1.5.0", false), Launcher, 26100);
+        Assert.Equal(ResolutionState.UpdateAvailable, r.State);
+        Assert.Equal("Update to 1.6.0", r.StatusText);
     }
 
     [Fact]

@@ -9,7 +9,9 @@
   "distributionRepo": "R4N-WAV/R4N-LAUNCHER",
   "products": [
     { "productId": "r4n.x",       "displayName": "X",       "repo": "R4N-WAV/xbass",     "artwork": "catalog/art/r4n.x.jpg" },
-    { "productId": "r4n.cry",     "displayName": "Cry",     "repo": "R4N-WAV/cry-vst",   "artwork": "catalog/art/r4n.cry.jpg" },
+    { "productId": "r4n.cry",     "displayName": "Cry",     "repo": "R4N-WAV/cry-vst",   "artwork": "catalog/art/r4n.cry.jpg",
+      "withoutManifest": { "family": "nsis", "uninstallKey": "Cry", "bundle": "Cry.vst3", "category": "Effect",
+                           "description": "Pitch shifter in a small piece of hardware: PITCH (plus or minus 12 semitones), FORMANT (hold or follow) and IN/OUT." } },
     { "productId": "r4n.ih1",     "displayName": "IH1",     "repo": "R4N-WAV/ih1",       "artwork": "catalog/art/r4n.ih1.jpg" },
     { "productId": "r4n.isai",    "displayName": "Isai",    "repo": "R4N-WAV/Isai",      "artwork": "catalog/art/r4n.isai.jpg",   "private": true },
     { "productId": "r4n.neethi",  "displayName": "Neethi",  "repo": "R4N-WAV/Neethi",    "artwork": "catalog/art/r4n.neethi.jpg", "private": true },

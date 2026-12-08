@@ -166,15 +166,10 @@ public static class ReleaseResolver
                 ? R(ResolutionState.NoPluginChanges, target, $"{target.Version} is the same plug-in as the installed {iv}: {baseRel.EquivalenceBasis ?? "declared by the publisher"}.")
                 : R(ResolutionState.UpdateAvailable, target, $"{target.Version} changes the plug-in since {baseRel.Version}, which the publisher declared equal to {iv}.");
         }
-        var first = product.Releases.Where(r => r.SemVer > installed).OrderBy(r => r.SemVer).First();
-        if (first != target && first.ContentId != target.ContentId)
-            return R(ResolutionState.UpdateAvailable, target, $"{target.Version} changes the plug-in files since {first.Version}, the first release after {iv}.");
-        if (first == target && product.Releases.Any(r => r.SemVer < installed))
-            // the installed version sits between two published releases: it is a release the catalog no longer
-            // lists or a local build, and the newer release is a real, later publication
-            return R(ResolutionState.UpdateAvailable, target, $"{target.Version} is a later publication than the installed {iv}.");
-        return R(ResolutionState.UpdateUnverified, target,
-            $"{target.Version} is the first numbered release after the installed {iv}, and the publisher has not stated whether it changes the plug-in. It is not offered as an update; you can still install it from this page.");
+        // a newer published version than the one installed is an update, whatever its publication channel and even
+        // when the installed build is not in the catalog (a local or CI build such as Cry 1.5.0): only a release the
+        // publisher declared equal to the installed version, or one under review, is held back (above)
+        return R(ResolutionState.UpdateAvailable, target, $"{target.Version} is newer than the installed {iv}.");
     }
 
     private static bool Equivalent(CatalogRelease r, string version) =>

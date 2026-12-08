@@ -40,6 +40,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import tempfile
 from pathlib import Path, PurePosixPath
 
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
@@ -191,7 +192,69 @@ def asset_record(gh: GitHub, rel_asset: dict, expect: dict, kind: str, cache: di
             "size": expect["size"], "assetId": rel_asset["id"], "updatedAt": rel_asset["updated_at"]}
 
 
-def collect(gh: GitHub, sources: dict, cache: dict, problems: list, log=print) -> dict:
+def _kit():
+    """The publisher kit's manifest maker (publisher/kit/r4n_manifest.py): the same unpacking and hashing a
+    product's own publish job uses."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("r4n_manifest", Path(__file__).resolve().parents[1] / "publisher" / "kit" / "r4n_manifest.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def manifest_from_release(gh: GitHub, repo: str, rel: dict, assets: dict, product: dict, cache: dict, prev_files: dict) -> tuple[dict, bytes]:
+    """A release published without r4n-manifest.json (for example by a product's older publish step, as Cry
+    v1.6.0 was) is verified here instead: its one installer is downloaded, unpacked with the publisher kit
+    (7z for NSIS, innoextract for Inno Setup) and every file of the plug-in bundle is hashed, exactly as the
+    product's own publish job would have done. Only for approved products whose sources.json entry names the
+    installer family, uninstall key and bundle; the version must be the tag's. Returns the manifest and its bytes."""
+    spec = product["withoutManifest"]
+    tag = rel["tag_name"]
+    m = re.fullmatch(r"v(.+)", tag)
+    if not m or not SEMVER.match(m.group(1)):
+        raise ValueError(f"tag {tag} is not v<semantic version>")
+    version = m.group(1)
+    exes = [a for a in assets.values() if a["name"].lower().endswith(".exe")]
+    if len(exes) != 1:
+        raise ValueError(f"expected exactly one installer (.exe) on the release, found {len(exes)}")
+    inst = exes[0]
+    commit = rel.get("target_commitish", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        commit = gh.get_json(f"repos/{repo}/commits/{urllib.parse.quote(tag)}")["sha"]
+    key = f"{inst['id']}:{inst['size']}:{inst['updated_at']}"
+    if key in prev_files:
+        sha, files = prev_files[key]            # the same uploaded bytes were unpacked and hashed before
+    else:
+        data = gh.download(inst["browser_download_url"], LIMITS["installer"])
+        if len(data) != inst["size"]:
+            raise ValueError(f"{inst['name']}: downloaded {len(data)} bytes, the release says {inst['size']}")
+        sha = hashlib.sha256(data).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / inst["name"]
+            path.write_bytes(data)
+            try:
+                files = _kit().bundle_files_from_installer(path, spec["family"], spec["bundle"])
+            except SystemExit as ex:
+                raise ValueError(f"{inst['name']}: {ex}") from None
+    cache[key] = sha
+    man = {
+        "schema": 1, "productId": product["productId"], "displayName": product["displayName"],
+        "description": spec["description"], "category": spec["category"], "version": version,
+        "buildId": f"{product['productId']}@{version}+{commit[:12]}.{sha[:12]}",
+        "channel": "beta" if rel.get("prerelease") or SEMVER.match(version).group(4) else "stable",
+        "platform": "win-x64", "sourceRepo": repo, "sourceCommit": commit,
+        "minLauncherVersion": spec.get("minLauncherVersion", "1.0.0"), "minWindowsBuild": spec.get("minWindowsBuild", 17763),
+        "method": "installer",
+        "installer": {"name": inst["name"], "sha256": sha, "size": inst["size"], "family": spec["family"],
+                      "uninstallKey": spec["uninstallKey"], "scope": "machine"},
+        "bundle": {"name": spec["bundle"], "root": "vst3"},
+        "files": files,
+        "manifestOrigin": "catalog: verified from the release's installer (the release has no r4n-manifest.json)",
+    }
+    return man, json.dumps(man, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def collect(gh: GitHub, sources: dict, cache: dict, problems: list, log=print, prev_files: dict | None = None) -> dict:
     owner = sources["publisher"]["githubOwner"]
     prefix = sources["publisher"]["productIdPrefix"]
     dist = sources["distributionRepo"]
@@ -214,12 +277,26 @@ def collect(gh: GitHub, sources: dict, cache: dict, problems: list, log=print) -
             if rel.get("draft"):
                 continue
             assets = {a["name"]: a for a in rel.get("assets", [])}
-            if "r4n-manifest.json" not in assets:
-                continue
             where = f"{repo}@{rel['tag_name']}"
+            without = None
+            if "r4n-manifest.json" not in assets:
+                # a numbered release without a manifest is never skipped in silence: verified here when the product
+                # allows it (sources.json "withoutManifest"), reported otherwise
+                if not re.fullmatch(r"(?:[a-z0-9.-]+-)?v\d+\.\d+\.\d+.*", rel["tag_name"]):
+                    continue                     # moving tags such as "latest" or "test-build" are not releases
+                if repo == dist and not rel["tag_name"].startswith(prefix):
+                    continue                     # the launcher's own releases (launcher-vX.Y.Z), catalog, evidence
+                without = next((p for p in sources["products"] if owner_of.get(p["productId"]) == repo and p.get("withoutManifest")), None)
+                if without is None:
+                    problems.append(f"{where}: published without r4n-manifest.json; not listed (publish it with the R4N kit)")
+                    log(f"SKIP {where}: no r4n-manifest.json")
+                    continue
             try:
-                raw = gh.download(assets["r4n-manifest.json"]["browser_download_url"], LIMITS["manifest"])
-                m = json.loads(raw)
+                if without is not None:
+                    m, raw = manifest_from_release(gh, repo, rel, assets, without, cache, prev_files or {})
+                else:
+                    raw = gh.download(assets["r4n-manifest.json"]["browser_download_url"], LIMITS["manifest"])
+                    m = json.loads(raw)
                 errs = validate_manifest(m)
                 if errs:
                     raise ValueError("; ".join(errs))
@@ -244,6 +321,8 @@ def collect(gh: GitHub, sources: dict, cache: dict, problems: list, log=print) -
                                      "scope": m["installer"]["scope"]},
                        "bundle": m["bundle"], "files": m["files"],
                        "manifestSha256": hashlib.sha256(raw).hexdigest()}
+                if m.get("manifestOrigin"):
+                    rec["manifestOrigin"] = m["manifestOrigin"]
                 if m.get("portable"):
                     rec["portable"] = asset_record(gh, _need(assets, m["portable"]["name"]), m["portable"], "portable", cache)
                 if m.get("artwork"):
@@ -455,8 +534,14 @@ def main():
             for x in [r.get("installer"), r.get("portable"), r.get("artwork"), *(r.get("previews") or [])]:
                 if x and "assetId" in x:
                     cache[f"{x['assetId']}:{x['size']}:{x['updatedAt']}"] = x["sha256"]
+    prev_files = {}
+    for p in (prev or {}).get("products", []):
+        for r in p.get("releases", []):
+            i = r.get("installer") or {}
+            if r.get("manifestOrigin") and "assetId" in i:
+                prev_files[f"{i['assetId']}:{i['size']}:{i['updatedAt']}"] = (i["sha256"], r["files"])
     problems: list[str] = []
-    found = collect(gh, sources, cache, problems)
+    found = collect(gh, sources, cache, problems, prev_files=prev_files)
     feed = build_feed(found, sources, a.art_base.rstrip("/"), Path("."), problems)
     if Path(a.reviewed).is_file():
         apply_reviewed(feed, json.loads(Path(a.reviewed).read_text(encoding="utf-8")), [])
