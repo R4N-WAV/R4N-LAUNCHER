@@ -3,7 +3,7 @@
   "productId": "r4n.cry",
   "releaseId": "r4n.cry@1.1.0+28f59474a041.6f18f2efdaef",
   "version": "1.1.0",
-  "revision": 1,
+  "revision": 2,
   "complete": true,
   "purpose": "Bends a voice or instrument up or down by up to an octave, keeping or moving its character as you choose.",
   "features": [
@@ -63,7 +63,7 @@
     "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
     "1.1.0 renders about 4 inverse FFTs per hop instead of about 270 in 1.0.0"
   ],
-  "missing": "No listening examples have been published for Cry yet. Later Cry builds (1.5.0, 1.6.0) exist in development but have not been published as releases, so this page describes 1.1.0.",
+  "missing": "No listening examples have been published for Cry yet. Cry 1.6.0 is published as a pre-release; its own page (features and screenshots of 1.6.0) has not been written yet, so this page describes 1.1.0.",
   "source": "R4N-WAV/cry-vst@28f5947 (1.1.0): editor captures docs/v1.1.0/editor, controls PITCH, FORMANT (hold/follow), IN/OUT; docs/v1.1.0/REPORT.md",
   "assets": {
     "cover": {

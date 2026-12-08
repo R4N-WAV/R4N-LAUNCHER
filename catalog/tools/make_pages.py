@@ -103,7 +103,8 @@ PAGES = {
                      "Cry's panel with the IN/OUT light off.")],
         "facts": [FACTS_WIN, "1.1.0 renders about 4 inverse FFTs per hop instead of about 270 in 1.0.0"],
         "source": "R4N-WAV/cry-vst@28f5947 (1.1.0): editor captures docs/v1.1.0/editor, controls PITCH, FORMANT (hold/follow), IN/OUT; docs/v1.1.0/REPORT.md",
-        "missing": "No listening examples have been published for Cry yet. Later Cry builds (1.5.0, 1.6.0) exist in development but have not been published as releases, so this page describes 1.1.0.",
+        "missing": "No listening examples have been published for Cry yet. Cry 1.6.0 is published as a pre-release; its own page (features and screenshots of 1.6.0) has not been written yet, so this page describes 1.1.0.",
+        "revision": 2,
     },
     "r4n.ih1": {
         "purpose": "A multi-effect you play like an instrument: shape an effect while it runs, then commit it to a chain that stays as you made it.",
@@ -255,7 +256,7 @@ def main():
             assets[gid] = asset(pid, dst, kind, prov)
             gallery.append({"id": gid, "title": title, "caption": caption, "alt": alt, "assetId": gid, "verifiedRelease": version})
         doc = {
-            "schema": 1, "productId": pid, "releaseId": build, "version": version, "revision": 1, "complete": True,
+            "schema": 1, "productId": pid, "releaseId": build, "version": version, "revision": page.get("revision", 1), "complete": True,
             "purpose": page["purpose"],
             "features": [{"id": i, "title": t, "body": b, **({"control": c} if c else {})} for i, t, c, b in page["features"]],
             "featuresRemoved": [],
