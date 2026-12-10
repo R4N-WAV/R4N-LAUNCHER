@@ -18,6 +18,7 @@
     { "productId": "r4n.anbu",    "displayName": "Anbu",    "repo": "R4N-WAV/anbu",      "artwork": "catalog/art/r4n.anbu.jpg" },
     { "productId": "r4n.kural",   "displayName": "Kural",   "repo": "R4N-WAV/Kural",     "artwork": "catalog/art/r4n.kural.jpg" },
     { "productId": "r4n.thudi",   "displayName": "Thudi",   "repo": "R4N-WAV/thudi",     "artwork": "catalog/art/r4n.thudi.jpg" },
-    { "productId": "r4n.atelier", "displayName": "Atelier", "repo": "R4N-WAV/Sonic-Lab" }
+    { "productId": "r4n.atelier", "displayName": "Atelier", "repo": "R4N-WAV/Sonic-Lab" },
+    { "productId": "r4n.mq5",     "displayName": "MQ-5",    "repo": "R4N-WAV/MQ-5",      "artwork": "catalog/presentation/assets/r4n.mq5/cover.jpg" }
   ]
 }

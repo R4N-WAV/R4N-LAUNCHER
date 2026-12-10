@@ -30,7 +30,7 @@ INK_TARGET = 0.105          # share of the square the mark's ink should cover (b
 # per-mark optical corrections after review of the contact sheet (narrow wordmarks read smaller than
 # compact symbols of the same ink area)
 OPTICAL = {"r4n.anbu": 1.0, "r4n.atelier": 1.18, "r4n.cry": 1.0, "r4n.ih1": 0.9, "r4n.isai": 0.92,
-           "r4n.kural": 1.0, "r4n.neethi": 1.0, "r4n.thudi": 0.92, "r4n.x": 1.0}
+           "r4n.kural": 1.0, "r4n.mq5": 1.0, "r4n.neethi": 1.0, "r4n.thudi": 0.92, "r4n.x": 1.0}
 
 FONT = SRC / "fonts"
 
@@ -295,6 +295,43 @@ def kural():
     return base, "Lockup as Kural's editor draws it (R4N-WAV/Kural@e7e20c2 Source/PluginEditor.cpp: குரல் in Catamaran 800, 'by R4N' in Barlow) with KURAL as on the approved art (catalog/art/r4n.kural.jpg); fonts from the plug-in (Resources/fonts)."
 
 
+def mq5():
+    # INTERIM: MQ-5 has no approved mark yet. Its panel prints "R4N  MQ-5" in ivory (the brand label in
+    # ui/blender/mq5_scene.py, Blender's built-in font); set here as a lockup in Inter on the midnight enamel finish,
+    # with the analyzer window's grid and a quiet band curve as the only secondary material.
+    PANEL_C, PANEL_E = (40, 48, 66), (10, 12, 20)      # midnight enamel (palette "midnight", lit and in shadow)
+    PRINT = (232, 220, 192)                             # warm ivory print (sRGB of linear 0.80, 0.72, 0.55)
+    word = text_mask("MQ-5", font("Inter-Bold.otf", 300), tracking=0.02)
+    by = text_mask("R4N", font("Inter-SemiBold.otf", 64), tracking=0.42)
+    mark = stack([(word, 0), (by, 40)])
+    s = fit(mark, "r4n.mq5")
+    m = scaled(mark, s)
+    base = radial(PANEL_C, PANEL_E, center=(0.5, 0.34), radius=0.95)
+    # the analyzer window, as behind glass in the upper half of the unit: a darker field with its grid and one band
+    win = (110, 110, SIZE - 110, 400)
+    glass = Image.new("L", base.size, 0)
+    ImageDraw.Draw(glass).rounded_rectangle(win, radius=14, fill=150)
+    base.paste(Image.new("RGB", base.size, (6, 8, 12)), (0, 0), glass.filter(ImageFilter.GaussianBlur(2)))
+    d = ImageDraw.Draw(base)
+    for gx in range(win[0] + 70, win[2], 92):
+        d.line((gx, win[1] + 8, gx, win[3] - 8), fill=(22, 28, 38), width=1)
+    for gy in range(win[1] + 48, win[3], 48):
+        d.line((win[0] + 8, gy, win[2] - 8, gy), fill=(22, 28, 38), width=1)
+    zero = (win[1] + win[3]) // 2 + 30
+    curve = [(x, zero - 58 * math.exp(-((x - 820) / 120.0) ** 2) + 38 * math.exp(-((x - 430) / 70.0) ** 2))
+             for x in range(win[0] + 8, win[2] - 7, 4)]
+    d.line(curve, fill=(70, 120, 104), width=3)
+    d.rounded_rectangle(win, radius=14, outline=(54, 62, 80), width=2)
+    # the separator rule above the global row and the panel's corner screws
+    d.line((110, SIZE - 175, SIZE - 110, SIZE - 175), fill=(118, 112, 98), width=2)
+    for cx, cy in ((64, 64), (SIZE - 64, 64), (64, SIZE - 64), (SIZE - 64, SIZE - 64)):
+        d.ellipse((cx - 13, cy - 13, cx + 13, cy + 13), fill=(70, 72, 78), outline=(120, 122, 128), width=2)
+        d.line((cx - 7, cy - 7, cx + 7, cy + 7), fill=(36, 38, 44), width=3)
+    base = grain(base, 5, 13)
+    place(base, solid(m, PRINT), m, 0.64, shadow=((0, 0, 0), (0, 6), 12, 0.75))
+    return base, "INTERIM: MQ-5's panel label (R4N-WAV/MQ-5@claude/exciting-fermi-pe46e9 ui/blender/mq5_scene.py: 'R4N  MQ-5' in warm ivory print) set in Inter Bold/SemiBold on the midnight enamel finish with a hint of its analyzer. Asset requests: the MQ-5 mark and the palette choice (MQ-5 docs/OWNER_QUESTIONS.md Q2)."
+
+
 def neethi():
     # Neethi's glowing mark as on its approved art: நீதி (Catamaran 800, pink glow) and NEETHI by R4N
     word = text_mask("நீதி", font("catamaran800.ttf", 300))
@@ -371,7 +408,7 @@ def x():
 
 
 PRODUCTS = {"r4n.anbu": anbu, "r4n.atelier": atelier, "r4n.cry": cry, "r4n.ih1": ih1, "r4n.isai": isai,
-            "r4n.kural": kural, "r4n.neethi": neethi, "r4n.thudi": thudi, "r4n.x": x}
+            "r4n.kural": kural, "r4n.mq5": mq5, "r4n.neethi": neethi, "r4n.thudi": thudi, "r4n.x": x}
 
 
 def main():

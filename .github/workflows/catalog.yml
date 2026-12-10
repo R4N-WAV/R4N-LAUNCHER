@@ -48,7 +48,7 @@ jobs:
 
       - name: Tools
         run: |
-          python -m pip install --quiet "sigstore==4.6.0"
+          python -m pip install --quiet "sigstore==4.6.0" pillow
           # unpacking installers of releases published without r4n-manifest.json (publisher/kit/r4n_manifest.py)
           sudo apt-get install -y -q p7zip-full innoextract nsis >/dev/null
           7z | head -2
@@ -57,6 +57,9 @@ jobs:
         run: |
           git clone --quiet --depth 1 --branch v1.6.0 https://github.com/R4N-WAV/cry-vst "$RUNNER_TEMP/cry"
           python catalog/tests/test_without_manifest.py "$RUNNER_TEMP/cry/installer"
+
+      - name: Builder test - MQ-5 is listed with its cover once a release is published
+        run: python catalog/tests/test_mq5_listed.py
 
       - name: Distribution copies of private-source releases
         if: env.PUBLISH == 'true'

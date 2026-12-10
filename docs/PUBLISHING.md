@@ -6,7 +6,7 @@ rebuilding to show a new version or a new product.
 
 ## Ship a release from any branch
 
-In the plug-in's repository (all nine are set up this way), on the branch you want to ship:
+In the plug-in's repository (the first nine are set up this way; MQ-5 is not yet, see below), on the branch you want to ship:
 
 1. Set the version in the source (`project(<Name> VERSION x.y.z)` in `CMakeLists.txt`; Cry: the `VERSION` file).
    Use a new number for every release: a version that is already published is never replaced.
@@ -73,6 +73,19 @@ private release, use one of these:
 3. The installer must support a silent install that returns exit code 0 on success, and write an Apps &
    Features entry (`DisplayVersion`, `InstallLocation`, `UninstallString`). Inno Setup and NSIS do this already.
    Families other than the three above need a new adapter in the launcher (`InstallerAdapters.cs`).
+
+## MQ-5 (r4n.mq5)
+
+MQ-5 (`R4N-WAV/MQ-5`) is approved in `catalog/sources.json` as `r4n.mq5`, and its cover is ready
+(`catalog/presentation/assets/r4n.mq5/cover.jpg`, made by `make_covers.py`; interim until its mark and finish are
+chosen). The catalog lists it as soon as MQ-5 publishes its first release with an `r4n-manifest.json`; until then it
+is simply not shown. What MQ-5's repository still needs for that, as in "Add a new plug-in" below:
+- a Windows x64 build of the VST3 (it builds the engine and a Linux VST3 today) and an Inno Setup installer;
+- the publisher kit and a `publish` job with `PRODUCT_ID=r4n.mq5`, installer family `inno`, uninstall key
+  `{AppId}_is1` and bundle `MQ-5.vst3`;
+- the VST3 SDK licence route settled before any distribution (MQ-5 `docs/OWNER_QUESTIONS.md` Q3).
+After the first release, add its page to `catalog/tools/make_pages.py` (purpose, features named after its controls,
+screenshots of that build) with the cover's brand revision `mq5-2026-12`.
 
 ## Trust model
 
