@@ -206,7 +206,7 @@ public class PackagedPagesTests
     {
         var dir = Path.Combine(Repo(), "catalog", "presentation");
         var pages = Directory.GetFiles(dir, "r4n.*.json").Select(f => { using var s = File.OpenRead(f); return PresentationValidator.Parse(s)!; }).ToList();
-        Assert.Equal(9, pages.Count);
+        Assert.Equal(10, pages.Count);
         Assert.Equal(pages.Count, pages.Select(p => p.Purpose).Distinct().Count());
         Assert.Equal(pages.Sum(p => p.Features.Count), pages.SelectMany(p => p.Features.Select(f => f.Body)).Distinct().Count());
         foreach (var p in pages)
