@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#161616">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="R4N">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://raw.githubusercontent.com data:; connect-src 'self'; style-src 'self'; script-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>R4N Launcher</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <img class="mark" src="icons/favicon.png" alt="" width="28" height="28">
+  <h1 id="title">Prompts</h1>
+  <div class="top-actions" id="topActions"></div>
+</header>
+
+<main>
+  <!-- Prompts: list -->
+  <section id="view-prompts" class="view" aria-labelledby="title">
+    <div class="search">
+      <input id="search" type="search" placeholder="Search prompts" autocomplete="off" enterkeyhint="search" aria-label="Search prompts">
+    </div>
+    <ul id="promptList" class="list" aria-live="polite"></ul>
+    <div id="promptEmpty" class="empty" hidden>
+      <p class="empty-title">No prompts yet</p>
+      <p>Write one with <b>+</b>, or bring your library over from the desktop launcher: there, <i>Export</i> your prompts, then <i>Import</i> the file here (menu <b>⋯</b>).</p>
+    </div>
+    <button id="newPrompt" class="fab" aria-label="New prompt">+</button>
+  </section>
+
+  <!-- Prompts: editor -->
+  <section id="view-editor" class="view editor" hidden>
+    <input id="edTitle" class="ed-title" placeholder="Title" maxlength="200" aria-label="Title" autocomplete="off">
+    <textarea id="edBody" class="ed-body" placeholder="Write your prompt" aria-label="Prompt" spellcheck="true"></textarea>
+    <div class="ed-meta" id="edMeta"></div>
+    <div class="ed-bar">
+      <button id="edCopy" class="btn primary">Copy</button>
+      <button id="edPin" class="btn">Pin</button>
+      <button id="edDup" class="btn">Duplicate</button>
+      <button id="edDelete" class="btn danger">Delete</button>
+    </div>
+  </section>
+
+  <!-- Updates -->
+  <section id="view-updates" class="view" hidden>
+    <div class="check">
+      <button id="checkBtn" class="btn primary wide">Check for updates</button>
+      <p id="checkStatus" class="status" role="status" aria-live="polite"></p>
+    </div>
+    <div id="changes" class="changes" hidden></div>
+    <ul id="productList" class="products"></ul>
+    <p id="catalogFoot" class="foot"></p>
+  </section>
+
+  <!-- Product detail -->
+  <section id="view-product" class="view product" hidden></section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <button class="tab" data-tab="prompts" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5"/></svg>
+    <span>Prompts</span>
+  </button>
+  <button class="tab" data-tab="updates">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6 M20 4v5h-5"/></svg>
+    <span>Updates</span><i id="updBadge" class="badge" hidden></i>
+  </button>
+</nav>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-card" role="menu">
+    <button class="sheet-item" data-act="import">Import prompts (.json)</button>
+    <button class="sheet-item" data-act="export">Export prompts</button>
+    <p class="sheet-note">Prompts are kept in this browser on this phone only. Export now and then to keep a copy, and to move them to the desktop launcher (Prompts › Import).</p>
+    <button class="sheet-item cancel" data-act="close">Close</button>
+  </div>
+</div>
+<input id="importFile" type="file" accept="application/json,.json" hidden>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <span id="toastText"></span><button id="toastAction" class="toast-btn" hidden></button>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

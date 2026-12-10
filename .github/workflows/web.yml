@@ -1,0 +1,85 @@
+name: web
+
+# The phone version of the launcher (web/): prompts and Check for updates, served by GitHub Pages.
+# Phones cannot read catalog.json from the release (the download host sends no CORS headers), so this workflow
+# verifies the signed catalog exactly as the launcher does (catalog/envelope.py: Sigstore bundle, catalog
+# workflow identity) and publishes its feed next to the page. A catalog that does not verify is never published.
+# Runs after every catalog run, when web/ changes, every hour as a fallback, and by hand.
+# A push to a branch other than the default branch is a dry run: the site is built and checked, not deployed.
+# One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
+on:
+  workflow_run:
+    workflows: [catalog]
+    types: [completed]
+  push:
+    branches: ["**"]
+    paths: ["web/**", ".github/workflows/web.yml"]
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: web
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tools
+        run: python -m pip install --quiet "sigstore==4.6.0"
+
+      - name: Page
+        run: |
+          mkdir -p site
+          cp -r web/. site/
+          node --check site/app.js
+          node --check site/sw.js
+
+      - name: Catalog for the phone (only if its signature verifies)
+        run: |
+          mkdir -p dl
+          gh release download catalog --repo "${{ github.repository }}" --pattern catalog.json --dir dl
+          python catalog/envelope.py verify dl/catalog.json --extract site/feed.json
+          python - <<'PY'
+          import json, datetime
+          feed = json.load(open("site/feed.json", encoding="utf-8"))
+          meta = {
+              "verifiedUtc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "sequence": feed["sequence"],
+              "generatedUtc": feed["generatedUtc"],
+              "source": "https://github.com/R4N-WAV/R4N-LAUNCHER/releases/download/catalog/catalog.json",
+          }
+          json.dump(meta, open("site/catalog-meta.json", "w"), indent=1)
+          print(f"feed sequence {meta['sequence']}, {len(feed['products'])} products")
+          PY
+          touch site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name != 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
