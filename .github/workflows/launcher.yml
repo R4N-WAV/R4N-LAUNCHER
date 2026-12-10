@@ -212,7 +212,12 @@ jobs:
             "$($r.productId) receipt after 1.2.0 ran: version $($r.version), published as $($r.publishedVersion)" | Tee-Object -FilePath measurements\recovery.txt
             if ($r.version -ne $env:RECEIPT_WANT -or $r.publishedVersion -ne "1.0.0") { throw "the receipt was not recovered" }
             $raw = Get-Content $env:RECEIPT -Raw
-            if ($r.fromNewerLauncher -ne "kept" -or $raw -notmatch '"lastVerifiedUtc":\s*"2026-12-06T14:00:00') { throw "the recovery lost a field or a timestamp" }
+            # recovery changes only the version; the seeded lastVerifiedUtc must survive it. A later successful Check of
+            # the healthy plug-in (the UI run's Repair scan, when another plug-in is the damaged one) may move it forward
+            $m = [regex]::Match($raw, '"lastVerifiedUtc":\s*"([^"]+)"')
+            $kept = $m.Success -and ([DateTimeOffset]::Parse($m.Groups[1].Value) -ge [DateTimeOffset]::Parse("2026-12-06T14:00:00+00:00"))
+            if ($r.fromNewerLauncher -ne "kept" -or -not $kept) { throw "the recovery lost a field or a timestamp" }
+            "lastVerifiedUtc after 1.2.0 ran: $($m.Groups[1].Value)" | Tee-Object -FilePath measurements\recovery.txt -Append
             Get-Content "$data\version-recovery.jsonl" | Tee-Object -FilePath measurements\recovery.txt -Append
           }
           "upgrade check passed" | Tee-Object -FilePath measurements\upgrade.txt
