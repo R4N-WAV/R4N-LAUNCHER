@@ -6,7 +6,7 @@ rebuilding to show a new version or a new product.
 
 ## Ship a release from any branch
 
-In the plug-in's repository (the first nine are set up this way; MQ-5 is not yet, see below), on the branch you want to ship:
+In the plug-in's repository (the first nine are set up this way; MQ-5 publishes its setup without a manifest, see below), on the branch you want to ship:
 
 1. Set the version in the source (`project(<Name> VERSION x.y.z)` in `CMakeLists.txt`; Cry: the `VERSION` file).
    Use a new number for every release: a version that is already published is never replaced.
@@ -76,16 +76,13 @@ private release, use one of these:
 
 ## MQ-5 (r4n.mq5)
 
-MQ-5 (`R4N-WAV/MQ-5`) is approved in `catalog/sources.json` as `r4n.mq5`, and its cover is ready
+MQ-5 (`R4N-WAV/MQ-5`) is approved in `catalog/sources.json` as `r4n.mq5`, with its cover
 (`catalog/presentation/assets/r4n.mq5/cover.jpg`, made by `make_covers.py`; interim until its mark and finish are
-chosen). The catalog lists it as soon as MQ-5 publishes its first release with an `r4n-manifest.json`; until then it
-is simply not shown. What MQ-5's repository still needs for that, as in "Add a new plug-in" below:
-- a Windows x64 build of the VST3 (it builds the engine and a Linux VST3 today) and an Inno Setup installer;
-- the publisher kit and a `publish` job with `PRODUCT_ID=r4n.mq5`, installer family `inno`, uninstall key
-  `{AppId}_is1` and bundle `MQ-5.vst3`;
-- the VST3 SDK licence route settled before any distribution (MQ-5 `docs/OWNER_QUESTIONS.md` Q3).
-After the first release, add its page to `catalog/tools/make_pages.py` (purpose, features named after its controls,
-screenshots of that build) with the cover's brand revision `mq5-2026-12`.
+chosen) and its page (`make_pages.py`). Its v0.1.0 release carries only `MQ-5-0.1.0-win-x64-setup.exe` (NSIS) and
+test zips, no `r4n-manifest.json`, so the catalog verifies it from the setup like Cry 1.6.0 (`withoutManifest`:
+family `nsis`, uninstall key `R4N MQ-5`, bundle `MQ-5.vst3`). The setup must stay the only `.exe` on a release.
+Next releases should come from a `publish` job with the publisher kit (`PRODUCT_ID=r4n.mq5`, same family, key and
+bundle). Mark test builds as GitHub pre-releases; v0.1.0 is not marked, so it is listed as stable.
 
 ## Trust model
 

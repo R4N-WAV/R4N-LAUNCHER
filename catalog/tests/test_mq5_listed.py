@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""MQ-5 (r4n.mq5, R4N-WAV/MQ-5) is an approved product: the catalog lists it as soon as a release with a valid
-r4n-manifest.json is published, with its logo-led cover as the card art; while it has no release it is simply not
-listed and nothing is reported. Its cover exists, is a 1200 px square and is built by make_covers.py.
+"""MQ-5 (r4n.mq5, R4N-WAV/MQ-5) is an approved product: the catalog lists its releases (v0.1.0 carries only its NSIS
+setup, which the catalog verifies with the publisher kit: sources.json "withoutManifest"; later ones may carry
+r4n-manifest.json), with its logo-led cover as the card art; while it has no release it is simply not listed and
+nothing is reported. Its cover exists, is a 1200 px square and is built by make_covers.py; its page describes v0.1.0.
 
 usage: python3 catalog/tests/test_mq5_listed.py   (no network: the GitHub API is faked)
 """
@@ -44,6 +45,12 @@ def main():
     entry = next(p for p in sources["products"] if p["productId"] == "r4n.mq5")
     assert entry["repo"] == "R4N-WAV/MQ-5" and entry["displayName"] == "MQ-5", entry
     assert bf.PRODUCT_ID.match(entry["productId"])
+    wm = entry["withoutManifest"]      # from MQ-5's installer/mq5_installer.nsi at v0.1.0
+    assert (wm["family"], wm["uninstallKey"], wm["bundle"]) == ("nsis", "R4N MQ-5", "MQ-5.vst3"), wm
+    assert bf.UNINSTALL_KEY.match(wm["uninstallKey"]) and bf.BUNDLE.match(wm["bundle"])
+    page = json.loads((ROOT / "catalog" / "presentation" / "r4n.mq5.json").read_text(encoding="utf-8"))
+    assert page["version"] == "0.1.0" and page["releaseId"].startswith("r4n.mq5@0.1.0+4983048f0a40.33a03522c761")
+    assert page["assets"]["cover"]["sha256"] == hashlib.sha256((ROOT / entry["artwork"]).read_bytes()).hexdigest()
 
     # the cover: built by make_covers.py, a 1200 px square, and the card art the catalog points at
     assert "r4n.mq5" in make_covers.PRODUCTS

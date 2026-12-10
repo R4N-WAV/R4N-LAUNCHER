@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "productId": "r4n.mq5",
+  "releaseId": "r4n.mq5@0.1.0+4983048f0a40.33a03522c761",
+  "version": "0.1.0",
+  "revision": 1,
+  "complete": true,
+  "purpose": "Five bands of EQ that can each become a pump, a compressor or expander, or a clipper or declipper, so tone and dynamics are shaped in one place.",
+  "features": [
+    {
+      "id": "modes",
+      "title": "Give every band its own job",
+      "body": "Each of the five bands has a Mode: EQ, PUMP, COMP/EXPAND or CLIP/DECLIP, with its own Frequency and Q. B1 and B5 also have a Shape: a shelf, or a high-pass (B1) or low-pass (B5) filter with a Slope of 6 to 24 dB/oct.",
+      "control": "B1–B5 Mode"
+    },
+    {
+      "id": "pump",
+      "title": "Pump a band in time",
+      "body": "In PUMP mode a band ducks or lifts in time with the song: Pump Depth sets how far, Pump Rate and Pump Timing set the note value, and Pump Attack, Pump Release and Pump Offset shape the movement.",
+      "control": "Pump Depth · Pump Rate"
+    },
+    {
+      "id": "comp-expand",
+      "title": "Hold a band down or bring detail back",
+      "body": "Comp/Expand is one control through zero: to one side it compresses the band, to the other it expands it to bring back detail, with Comp Makeup to restore level.",
+      "control": "Comp/Expand"
+    },
+    {
+      "id": "clip-declip",
+      "title": "Clip peaks, or repair clipped ones",
+      "body": "Clip/Declip clips the band one way, with Clip Softness and Clip Containment shaping how, and the other way repairs audio that was already clipped. Channel works each band on stereo, mid, side, left or right.",
+      "control": "Clip/Declip"
+    }
+  ],
+  "featuresRemoved": [],
+  "brand": {
+    "revision": "mq5-2026-12",
+    "coverId": "cover",
+    "tint": "#3A4766"
+  },
+  "gallery": [],
+  "audio": [],
+  "facts": [
+    "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
+    "93 automatable parameters; Input, Output, Auto Gain and Bypass for the whole unit",
+    "Fixed latency, reported to the host (353 samples at 48 kHz)"
+  ],
+  "missing": "MQ-5 0.1.0 is a test build: it has no custom editor yet (hosts show their own parameter view), so there are no screenshots; it has not yet been checked in FL Studio, and no listening examples have been published.",
+  "source": "R4N-WAV/MQ-5@4983048 (v0.1.0): src/engine/params.h and params.cpp (Mode, Shape, Frequency, Q, Slope, Channel, EQ Gain, Pump Depth/Rate/Timing/Attack/Release/Offset, Comp/Expand, Comp Makeup, Clip/Declip, Clip Softness/Containment; Input, Output, Auto Gain, Bypass), the v0.1.0 release notes",
+  "assets": {
+    "cover": {
+      "path": "r4n.mq5/cover.jpg",
+      "sha256": "a9e6fd68be7897e22185a00b5a094dca5fc0f7213a6c9c4df2f546486244e8ac",
+      "size": 85897,
+      "type": "image/jpeg",
+      "width": 1200,
+      "height": 1200,
+      "provenance": "INTERIM: MQ-5's panel label (R4N-WAV/MQ-5@claude/exciting-fermi-pe46e9 ui/blender/mq5_scene.py: 'R4N  MQ-5' in warm ivory print) set in Inter Bold/SemiBold on the midnight enamel finish with a hint of its analyzer. Asset requests: the MQ-5 mark and the palette choice (MQ-5 docs/OWNER_QUESTIONS.md Q2",
+      "brandRevision": "mq5-2026-12"
+    }
+  }
+}

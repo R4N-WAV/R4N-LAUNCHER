@@ -39,6 +39,7 @@ RELEASES = {
     "r4n.ih1": ("r4n.ih1@1.0.0+bad885debfbb.900f423861e3", "0.6.0"),
     "r4n.isai": ("r4n.isai@1.0.0+2043922e0379.aae817647267", "1.0.0"),
     "r4n.kural": ("r4n.kural@1.0.0+e7e20c2baf4e.0c78bfd9fc4b", "0.2.0"),
+    "r4n.mq5": ("r4n.mq5@0.1.0+4983048f0a40.33a03522c761", "0.1.0"),
     "r4n.neethi": ("r4n.neethi@1.0.0+40adbedda9f4.3bb7e6fa31aa", "1.0.0"),
     "r4n.thudi": ("r4n.thudi@1.0.0+b80ff41da30e.9578f76be535", "1.0.0"),
     "r4n.x": ("r4n.x@1.0.0+e7ded83067e2.7a417583ec9b", "0.5.2"),
@@ -163,6 +164,24 @@ PAGES = {
         "source": "R4N-WAV/Kural@e7e20c2 (the 0.2.0 build): Source/PluginProcessor.cpp parameters (Key, Scale, Harmonies, Consonants, Glide, Retune Speed, Duet, Mutate, per-voice Interval, Octave, Fine, Formant, Pan), README.md",
         "missing": "No listening examples have been published for Kural yet.",
     },
+    "r4n.mq5": {
+        "purpose": "Five bands of EQ that can each become a pump, a compressor or expander, or a clipper or declipper, so tone and dynamics are shaped in one place.",
+        "features": [
+            ("modes", "Give every band its own job", "B1–B5 Mode",
+             "Each of the five bands has a Mode: EQ, PUMP, COMP/EXPAND or CLIP/DECLIP, with its own Frequency and Q. B1 and B5 also have a Shape: a shelf, or a high-pass (B1) or low-pass (B5) filter with a Slope of 6 to 24 dB/oct."),
+            ("pump", "Pump a band in time", "Pump Depth · Pump Rate",
+             "In PUMP mode a band ducks or lifts in time with the song: Pump Depth sets how far, Pump Rate and Pump Timing set the note value, and Pump Attack, Pump Release and Pump Offset shape the movement."),
+            ("comp-expand", "Hold a band down or bring detail back", "Comp/Expand",
+             "Comp/Expand is one control through zero: to one side it compresses the band, to the other it expands it to bring back detail, with Comp Makeup to restore level."),
+            ("clip-declip", "Clip peaks, or repair clipped ones", "Clip/Declip",
+             "Clip/Declip clips the band one way, with Clip Softness and Clip Containment shaping how, and the other way repairs audio that was already clipped. Channel works each band on stereo, mid, side, left or right."),
+        ],
+        "gallery": [],
+        "facts": [FACTS_WIN, "93 automatable parameters; Input, Output, Auto Gain and Bypass for the whole unit",
+                  "Fixed latency, reported to the host (353 samples at 48 kHz)"],
+        "source": "R4N-WAV/MQ-5@4983048 (v0.1.0): src/engine/params.h and params.cpp (Mode, Shape, Frequency, Q, Slope, Channel, EQ Gain, Pump Depth/Rate/Timing/Attack/Release/Offset, Comp/Expand, Comp Makeup, Clip/Declip, Clip Softness/Containment; Input, Output, Auto Gain, Bypass), the v0.1.0 release notes",
+        "missing": "MQ-5 0.1.0 is a test build: it has no custom editor yet (hosts show their own parameter view), so there are no screenshots; it has not yet been checked in FL Studio, and no listening examples have been published.",
+    },
     "r4n.neethi": {
         "purpose": "Nudges the overall tone of a mix toward the balance of white, pink or brown noise, by as much or as little as you like.",
         "features": [
@@ -220,7 +239,7 @@ PAGES = {
 
 GALLERY_SOURCES: dict[str, Path] = {}   # every capture lives in catalog/media/<productId>
 TINTS = {"r4n.anbu": "#A0302A", "r4n.atelier": "#AB8954", "r4n.cry": "#3E66D6", "r4n.ih1": "#7A62C8", "r4n.isai": "#B8893E",
-         "r4n.kural": "#1F6F86", "r4n.neethi": "#D8488A", "r4n.thudi": "#BA5442", "r4n.x": "#A89E88"}
+         "r4n.kural": "#1F6F86", "r4n.mq5": "#3A4766", "r4n.neethi": "#D8488A", "r4n.thudi": "#BA5442", "r4n.x": "#A89E88"}
 
 
 def media_provenance(pid: str, name: str) -> str:
