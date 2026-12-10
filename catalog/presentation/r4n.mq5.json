@@ -1,62 +1,103 @@
 {
   "schema": 1,
   "productId": "r4n.mq5",
-  "releaseId": "r4n.mq5@0.1.0+4983048f0a40.33a03522c761",
-  "version": "0.1.0",
-  "revision": 1,
+  "releaseId": "r4n.mq5@0.2.0-beta.1+cc682f7c79b0.934d263f8eb0",
+  "version": "0.2.0-beta.1",
+  "revision": 2,
   "complete": true,
   "purpose": "Five bands of EQ that can each become a pump, a compressor or expander, or a clipper or declipper, so tone and dynamics are shaped in one place.",
   "features": [
     {
       "id": "modes",
       "title": "Give every band its own job",
-      "body": "Each of the five bands has a Mode: EQ, PUMP, COMP/EXPAND or CLIP/DECLIP, with its own Frequency and Q. B1 and B5 also have a Shape: a shelf, or a high-pass (B1) or low-pass (B5) filter with a Slope of 6 to 24 dB/oct.",
-      "control": "B1–B5 Mode"
+      "body": "Each of the five bands has a mode selector: EQ, PUMP, COMP or CLIP. AMOUNT is the band's main control in every mode, with FREQUENCY and Q below it. B1 has a SHELF/HP lever and B5 a SHELF/LP lever, with a Slope of 6 to 24 dB/oct.",
+      "control": "EQ · PUMP · COMP · CLIP"
     },
     {
-      "id": "pump",
-      "title": "Pump a band in time",
-      "body": "In PUMP mode a band ducks or lifts in time with the song: Pump Depth sets how far, Pump Rate and Pump Timing set the note value, and Pump Attack, Pump Release and Pump Offset shape the movement.",
-      "control": "Pump Depth · Pump Rate"
+      "id": "settings",
+      "title": "Fine-tune a band without leaving the curve",
+      "body": "SETTINGS opens the band bar over the display: Channel (stereo, mid, side, left or right), and for PUMP its Rate, Timing, Attack, Release and Offset, for COMP the Makeup, for CLIP the Softness and Containment.",
+      "control": "SETTINGS"
     },
     {
-      "id": "comp-expand",
-      "title": "Hold a band down or bring detail back",
-      "body": "Comp/Expand is one control through zero: to one side it compresses the band, to the other it expands it to bring back detail, with Comp Makeup to restore level.",
-      "control": "Comp/Expand"
+      "id": "amount",
+      "title": "Compress or expand, clip or repair, with one knob",
+      "body": "In COMP mode AMOUNT turns one way to compress the band and the other to expand it and bring detail back; in CLIP mode one way clips and the other repairs audio that was already clipped. In PUMP mode it sets how far the band ducks in time with the song.",
+      "control": "AMOUNT"
     },
     {
-      "id": "clip-declip",
-      "title": "Clip peaks, or repair clipped ones",
-      "body": "Clip/Declip clips the band one way, with Clip Softness and Clip Containment shaping how, and the other way repairs audio that was already clipped. Channel works each band on stereo, mid, side, left or right.",
-      "control": "Clip/Declip"
+      "id": "dial",
+      "title": "Dial in exactly",
+      "body": "The knobs turn slowly for accurate settings; hold Shift for finer steps. Double-click a knob to reset it, or right-click to type a value.",
+      "control": "Knobs"
+    },
+    {
+      "id": "compare",
+      "title": "Compare and keep your place",
+      "body": "AUTO GAIN keeps the level steady while you shape the sound, BYPASS and A/B with COPY let you compare settings, and the PRESET strip steps through starting points.",
+      "control": "AUTO GAIN · BYPASS · A/B · PRESET"
     }
   ],
   "featuresRemoved": [],
   "brand": {
-    "revision": "mq5-2026-12",
+    "revision": "mq5-2026-12b",
     "coverId": "cover",
-    "tint": "#3A4766"
+    "tint": "#4A596F"
   },
-  "gallery": [],
+  "gallery": [
+    {
+      "id": "main",
+      "title": "The panel",
+      "caption": "The five bands and the display at 150 % size, as the editor opens.",
+      "alt": "MQ-5's blue-grey hardware panel: a dark display with a flat white curve on top, five columns of black AMOUNT, FREQUENCY and Q knobs with SETTINGS buttons, and the INPUT, OUTPUT, AUTO GAIN, BYPASS, A/B and PRESET row below.",
+      "assetId": "main",
+      "verifiedRelease": "0.2.0-beta.1"
+    },
+    {
+      "id": "settings",
+      "title": "Band settings",
+      "caption": "SETTINGS on band 2 in PUMP mode: the band bar over the display, with the band's curve in white.",
+      "alt": "The display with a white band curve and a dark band bar showing Band 2 in PUMP mode with Channel, Rate, Timing, Attack, Release and Offset.",
+      "assetId": "settings",
+      "verifiedRelease": "0.2.0-beta.1"
+    }
+  ],
   "audio": [],
   "facts": [
     "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
     "93 automatable parameters; Input, Output, Auto Gain and Bypass for the whole unit",
     "Fixed latency, reported to the host (353 samples at 48 kHz)"
   ],
-  "missing": "MQ-5 0.1.0 is a test build: it has no custom editor yet (hosts show their own parameter view), so there are no screenshots; it has not yet been checked in FL Studio, and no listening examples have been published.",
-  "source": "R4N-WAV/MQ-5@4983048 (v0.1.0): src/engine/params.h and params.cpp (Mode, Shape, Frequency, Q, Slope, Channel, EQ Gain, Pump Depth/Rate/Timing/Attack/Release/Offset, Comp/Expand, Comp Makeup, Clip/Declip, Clip Softness/Containment; Input, Output, Auto Gain, Bypass), the v0.1.0 release notes",
+  "missing": "MQ-5 0.2.0-beta.1 is a beta: it has not yet been checked in every host, and no listening examples have been published.",
+  "source": "R4N-WAV/MQ-5@cc682f7 (v0.2.0-beta.1): src/vst3/mq5_editor_win.cpp (panel controls, band bar), src/engine/params.h, docs/RELEASE_v0.2.0-beta.1.md; screenshots captured from the released MQ-5.vst3",
   "assets": {
     "cover": {
       "path": "r4n.mq5/cover.jpg",
-      "sha256": "a9e6fd68be7897e22185a00b5a094dca5fc0f7213a6c9c4df2f546486244e8ac",
-      "size": 85897,
+      "sha256": "93e5f33ac53f9cdbd11f50288f9bf3fc87fac49a7c4893f2ec5e456ed2831aea",
+      "size": 107886,
       "type": "image/jpeg",
       "width": 1200,
       "height": 1200,
-      "provenance": "INTERIM: MQ-5's panel label (R4N-WAV/MQ-5@claude/exciting-fermi-pe46e9 ui/blender/mq5_scene.py: 'R4N  MQ-5' in warm ivory print) set in Inter Bold/SemiBold on the midnight enamel finish with a hint of its analyzer. Asset requests: the MQ-5 mark and the palette choice (MQ-5 docs/OWNER_QUESTIONS.md Q2",
-      "brandRevision": "mq5-2026-12"
+      "provenance": "INTERIM: MQ-5's panel label ('R4N  MQ-5', ui/blender/mq5_scene.py) set in Inter Bold/SemiBold on the panel colour of the 0.2.0-beta.1 editor (R4N-WAV/MQ-5@cc682f7 resource/ui/bg.png, sampled from the released build's capture) with its display and white curve. Asset request: the MQ-5 mark.",
+      "brandRevision": "mq5-2026-12b"
+    },
+    "main": {
+      "path": "r4n.mq5/main.jpg",
+      "sha256": "a6d617c5e4e9c50b735aedb2c059abf386236a474d8437c7e6357771e26b836d",
+      "size": 183875,
+      "type": "image/jpeg",
+      "width": 1350,
+      "height": 1046,
+      "provenance": "R4N-WAV/MQ-5@cc682f7 (MQ-5 0.2.0-beta.1 release): lab/tools/win_editor_test.cpp capture (editor_scale150.bmp) of the released MQ-5.vst3 (sha256 b4bebcb2149f) under Wine; all host-test checks passed"
+    },
+    "settings": {
+      "path": "r4n.mq5/settings.jpg",
+      "sha256": "8a21aa4b365b8529ce55f96d08b8a387a5ba644a36dfab650bb0f5ae874dd506",
+      "size": 118912,
+      "type": "image/jpeg",
+      "width": 900,
+      "height": 698,
+      "provenance": "R4N-WAV/MQ-5@cc682f7 (MQ-5 0.2.0-beta.1 release): lab/tools/win_editor_test.cpp capture (editor_overlay.bmp) of the released MQ-5.vst3 (sha256 b4bebcb2149f) under Wine; all host-test checks passed"
     }
   }
 }

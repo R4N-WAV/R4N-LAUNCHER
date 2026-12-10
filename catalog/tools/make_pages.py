@@ -39,7 +39,7 @@ RELEASES = {
     "r4n.ih1": ("r4n.ih1@1.0.0+bad885debfbb.900f423861e3", "0.6.0"),
     "r4n.isai": ("r4n.isai@1.0.0+2043922e0379.aae817647267", "1.0.0"),
     "r4n.kural": ("r4n.kural@1.0.0+e7e20c2baf4e.0c78bfd9fc4b", "0.2.0"),
-    "r4n.mq5": ("r4n.mq5@0.1.0+4983048f0a40.33a03522c761", "0.1.0"),
+    "r4n.mq5": ("r4n.mq5@0.2.0-beta.1+cc682f7c79b0.934d263f8eb0", "0.2.0-beta.1"),
     "r4n.neethi": ("r4n.neethi@1.0.0+40adbedda9f4.3bb7e6fa31aa", "1.0.0"),
     "r4n.thudi": ("r4n.thudi@1.0.0+b80ff41da30e.9578f76be535", "1.0.0"),
     "r4n.x": ("r4n.x@1.0.0+e7ded83067e2.7a417583ec9b", "0.5.2"),
@@ -167,20 +167,26 @@ PAGES = {
     "r4n.mq5": {
         "purpose": "Five bands of EQ that can each become a pump, a compressor or expander, or a clipper or declipper, so tone and dynamics are shaped in one place.",
         "features": [
-            ("modes", "Give every band its own job", "B1–B5 Mode",
-             "Each of the five bands has a Mode: EQ, PUMP, COMP/EXPAND or CLIP/DECLIP, with its own Frequency and Q. B1 and B5 also have a Shape: a shelf, or a high-pass (B1) or low-pass (B5) filter with a Slope of 6 to 24 dB/oct."),
-            ("pump", "Pump a band in time", "Pump Depth · Pump Rate",
-             "In PUMP mode a band ducks or lifts in time with the song: Pump Depth sets how far, Pump Rate and Pump Timing set the note value, and Pump Attack, Pump Release and Pump Offset shape the movement."),
-            ("comp-expand", "Hold a band down or bring detail back", "Comp/Expand",
-             "Comp/Expand is one control through zero: to one side it compresses the band, to the other it expands it to bring back detail, with Comp Makeup to restore level."),
-            ("clip-declip", "Clip peaks, or repair clipped ones", "Clip/Declip",
-             "Clip/Declip clips the band one way, with Clip Softness and Clip Containment shaping how, and the other way repairs audio that was already clipped. Channel works each band on stereo, mid, side, left or right."),
+            ("modes", "Give every band its own job", "EQ · PUMP · COMP · CLIP",
+             "Each of the five bands has a mode selector: EQ, PUMP, COMP or CLIP. AMOUNT is the band's main control in every mode, with FREQUENCY and Q below it. B1 has a SHELF/HP lever and B5 a SHELF/LP lever, with a Slope of 6 to 24 dB/oct."),
+            ("settings", "Fine-tune a band without leaving the curve", "SETTINGS",
+             "SETTINGS opens the band bar over the display: Channel (stereo, mid, side, left or right), and for PUMP its Rate, Timing, Attack, Release and Offset, for COMP the Makeup, for CLIP the Softness and Containment."),
+            ("amount", "Compress or expand, clip or repair, with one knob", "AMOUNT",
+             "In COMP mode AMOUNT turns one way to compress the band and the other to expand it and bring detail back; in CLIP mode one way clips and the other repairs audio that was already clipped. In PUMP mode it sets how far the band ducks in time with the song."),
+            ("dial", "Dial in exactly", "Knobs",
+             "The knobs turn slowly for accurate settings; hold Shift for finer steps. Double-click a knob to reset it, or right-click to type a value."),
+            ("compare", "Compare and keep your place", "AUTO GAIN · BYPASS · A/B · PRESET",
+             "AUTO GAIN keeps the level steady while you shape the sound, BYPASS and A/B with COPY let you compare settings, and the PRESET strip steps through starting points."),
         ],
-        "gallery": [],
+        "gallery": [("main", "main.jpg", "The panel", "The five bands and the display at 150 % size, as the editor opens.",
+                     "MQ-5's blue-grey hardware panel: a dark display with a flat white curve on top, five columns of black AMOUNT, FREQUENCY and Q knobs with SETTINGS buttons, and the INPUT, OUTPUT, AUTO GAIN, BYPASS, A/B and PRESET row below."),
+                    ("settings", "settings.jpg", "Band settings", "SETTINGS on band 2 in PUMP mode: the band bar over the display, with the band's curve in white.",
+                     "The display with a white band curve and a dark band bar showing Band 2 in PUMP mode with Channel, Rate, Timing, Attack, Release and Offset.")],
         "facts": [FACTS_WIN, "93 automatable parameters; Input, Output, Auto Gain and Bypass for the whole unit",
                   "Fixed latency, reported to the host (353 samples at 48 kHz)"],
-        "source": "R4N-WAV/MQ-5@4983048 (v0.1.0): src/engine/params.h and params.cpp (Mode, Shape, Frequency, Q, Slope, Channel, EQ Gain, Pump Depth/Rate/Timing/Attack/Release/Offset, Comp/Expand, Comp Makeup, Clip/Declip, Clip Softness/Containment; Input, Output, Auto Gain, Bypass), the v0.1.0 release notes",
-        "missing": "MQ-5 0.1.0 is a test build: it has no custom editor yet (hosts show their own parameter view), so there are no screenshots; it has not yet been checked in FL Studio, and no listening examples have been published.",
+        "source": "R4N-WAV/MQ-5@cc682f7 (v0.2.0-beta.1): src/vst3/mq5_editor_win.cpp (panel controls, band bar), src/engine/params.h, docs/RELEASE_v0.2.0-beta.1.md; screenshots captured from the released MQ-5.vst3",
+        "missing": "MQ-5 0.2.0-beta.1 is a beta: it has not yet been checked in every host, and no listening examples have been published.",
+        "revision": 2,
     },
     "r4n.neethi": {
         "purpose": "Nudges the overall tone of a mix toward the balance of white, pink or brown noise, by as much or as little as you like.",
@@ -239,7 +245,11 @@ PAGES = {
 
 GALLERY_SOURCES: dict[str, Path] = {}   # every capture lives in catalog/media/<productId>
 TINTS = {"r4n.anbu": "#A0302A", "r4n.atelier": "#AB8954", "r4n.cry": "#3E66D6", "r4n.ih1": "#7A62C8", "r4n.isai": "#B8893E",
-         "r4n.kural": "#1F6F86", "r4n.mq5": "#3A4766", "r4n.neethi": "#D8488A", "r4n.thudi": "#BA5442", "r4n.x": "#A89E88"}
+         "r4n.kural": "#1F6F86", "r4n.mq5": "#4A596F", "r4n.neethi": "#D8488A", "r4n.thudi": "#BA5442", "r4n.x": "#A89E88"}
+
+
+# a product whose colour scheme changed after the first covers gets a new brand revision (and a new cover)
+BRANDS = {"r4n.mq5": "mq5-2026-12b"}
 
 
 def media_provenance(pid: str, name: str) -> str:
@@ -263,7 +273,7 @@ def main():
         build, version = RELEASES[pid]
         out = ASSETS / pid
         out.mkdir(parents=True, exist_ok=True)
-        brand = f"{pid.split('.')[1]}-2026-12"
+        brand = BRANDS.get(pid, f"{pid.split('.')[1]}-2026-12")
         assets = {"cover": asset(pid, out / "cover.jpg", "image/jpeg", cover_provenance[pid], brand)}
         gallery = []
         for gid, name, title, caption, alt in page["gallery"]:
