@@ -18,6 +18,9 @@ window. It also keeps a private, local prompt library.
 - One integrated window: the R4N mark in the title bar goes Home from anywhere; Windows' own caption buttons,
   snap, system menu and keyboard shortcuts keep working.
 
+On the phone: https://r4n-wav.github.io/R4N-LAUNCHER/ has your prompts and *Check for updates* on the go
+([web/README.md](web/README.md)).
+
 Download: the newest `launcher-v…` release of this repository. The setup installs for your Windows user, with no
 administrator rights.
 
@@ -29,6 +32,7 @@ administrator rights.
 | `catalog/` | the signed product catalog: sources, builder, Sigstore envelope, distribution copies |
 | `publisher/kit/` | release tooling used by every plug-in repository |
 | `installer/`, `ci/`, `.github/workflows/` | launcher setup, measurement script, CI |
+| `web/` | the phone version: prompts and Check for updates in the browser ([web/README.md](web/README.md)) |
 
 - How to build: [docs/BUILD.md](docs/BUILD.md)
 - How to ship a plug-in release or add a plug-in: [docs/PUBLISHING.md](docs/PUBLISHING.md)
