@@ -51,6 +51,31 @@
     </div>
   </section>
 
+  <!-- Send to desktop: the library as one link (prompts travel after '#', never sent to the server) -->
+  <section id="view-send" class="view transfer" hidden>
+    <h2 id="sendHeading">Send to desktop</h2>
+    <p>Send this link to your PC, for example by email or in a notes app. There, open the R4N Launcher, go to <b>Prompts › ⋯ › Receive from phone…</b> and paste it.</p>
+    <p id="sendState" class="status" role="status" aria-live="polite"></p>
+    <div class="stack">
+      <button id="sendShare" class="btn primary wide" disabled>Share link</button>
+      <button id="sendCopy" class="btn wide" disabled>Copy link</button>
+    </div>
+    <p class="hint">Your prompts are inside the link itself and are not stored online, but anyone who has the link can read them: send it only to yourself. Receiving the same prompts twice never makes duplicates.</p>
+  </section>
+
+  <!-- Receive: a link from Send to phone (desktop) or Send to desktop opened here -->
+  <section id="view-receive" class="view transfer" hidden>
+    <h2 id="recvHeading">Prompts from your PC</h2>
+    <p id="recvText"></p>
+    <ul id="recvList" class="recv-list"></ul>
+    <div class="stack">
+      <button id="recvImport" class="btn primary wide">Import</button>
+      <button id="recvCancel" class="btn wide">Not now</button>
+    </div>
+    <p class="hint">New prompts are added; prompts you already have are skipped; a prompt changed on both sides is kept as a separate copy. Nothing is overwritten.</p>
+    <p id="recvDesk" class="hint" hidden>On your PC? Paste this link into the R4N Launcher instead (Prompts › ⋯ › Receive from phone…) to put the prompts in the desktop app.</p>
+  </section>
+
   <!-- Updates -->
   <section id="view-updates" class="view" hidden>
     <div class="check">
@@ -79,9 +104,10 @@
 
 <div id="sheet" class="sheet" hidden>
   <div class="sheet-card" role="menu">
+    <button class="sheet-item" data-act="send">Send to desktop</button>
     <button class="sheet-item" data-act="import">Import prompts (.json)</button>
-    <button class="sheet-item" data-act="export">Export prompts</button>
-    <p class="sheet-note">Prompts are kept in this browser on this phone only. Export now and then to keep a copy, and to move them to the desktop launcher (Prompts › Import).</p>
+    <button class="sheet-item" data-act="export">Export prompts (.json)</button>
+    <p class="sheet-note">Prompts are kept in this browser on this phone only. To bring the PC's prompts here, use Send to phone in the desktop launcher (Prompts › ⋯).</p>
     <button class="sheet-item cancel" data-act="close">Close</button>
   </div>
 </div>

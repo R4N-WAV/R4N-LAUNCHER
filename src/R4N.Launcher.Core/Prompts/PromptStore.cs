@@ -175,7 +175,12 @@ public sealed class PromptStore : IDisposable
         DefaultIgnoreCondition = JsonIgnoreCondition.Never,
     };
 
-    public void Export(Stream output)
+    private static readonly JsonSerializerOptions CompactJson = new(ExportJson) { WriteIndented = false };
+
+    public void Export(Stream output) => Export(output, indented: true);
+
+    /// <summary>Compact output (no indentation) is what Send to phone packs into a link.</summary>
+    public void Export(Stream output, bool indented)
     {
         var file = new ExportFile { ExportedUtc = Now() };
         using (var cmd = _db.CreateCommand())
@@ -188,7 +193,7 @@ public sealed class PromptStore : IDisposable
                 file.Prompts.Add(new ExportItem { Id = p.Id, Title = p.Title, Body = p.Body, Pinned = p.Pinned, CreatedUtc = p.CreatedUtc, EditedUtc = p.EditedUtc });
             }
         }
-        JsonSerializer.Serialize(output, file, ExportJson);   // UTF-8, no BOM
+        JsonSerializer.Serialize(output, file, indented ? ExportJson : CompactJson);   // UTF-8, no BOM
     }
 
     /// <summary>Validates the whole file first, then applies it in one transaction. Identical prompts are skipped;

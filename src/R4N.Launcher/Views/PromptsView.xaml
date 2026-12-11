@@ -24,11 +24,14 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <Button x:Name="NewButton" Content="New prompt" Command="{Binding NewCommand}" Style="{StaticResource Primary}" ToolTip="Ctrl+N" AutomationProperties.Name="New prompt" />
                 <Button x:Name="LibraryMenuButton" Style="{StaticResource IconButton}" Content="&#xE712;" Margin="8,0,0,0" AutomationProperties.Name="Prompt library options"
-                        ToolTip="Import and export" Click="OnMenuButton">
+                        ToolTip="Import, export, send to phone" Click="OnMenuButton">
                     <Button.ContextMenu>
                         <ContextMenu>
                             <MenuItem Header="Import prompts…" Command="{Binding ImportCommand}" />
                             <MenuItem Header="Export all prompts…" Command="{Binding ExportCommand}" />
+                            <Separator />
+                            <MenuItem Header="Send to phone…" Command="{Binding SendToPhoneCommand}" ToolTip="All your prompts as a QR code or link to open on your phone" />
+                            <MenuItem Header="Receive from phone…" Command="{Binding ReceiveFromPhoneCommand}" ToolTip="Paste a link made by Send to desktop on the phone" />
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>

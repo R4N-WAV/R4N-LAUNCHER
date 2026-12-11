@@ -108,4 +108,8 @@ A single SQLite file in `%LocalAppData%\R4N\Launcher`:
 - Copy puts the saved body on the clipboard as Unicode text, unchanged.
 - Export is versioned UTF-8 JSON. Import is validated first and applied in one transaction: identical prompts
   are skipped, and a changed prompt with a known id is kept as a separate copy.
-- Prompt text never reaches logs or the network.
+- **Send to phone / Receive from phone** (`PromptTransfer`): the export, compressed, inside the fragment of a link
+  to the phone page (`https://r4n-wav.github.io/R4N-LAUNCHER/#/receive/z…`), shown as a QR code when it fits one.
+  The fragment is never sent to a server, so the prompts reach the network only if the producer sends the link
+  somewhere. A link from the phone's Send to desktop is pasted back and imported with the same rules as a file.
+- Prompt text never reaches logs, and reaches the network only inside a link the producer chooses to send.

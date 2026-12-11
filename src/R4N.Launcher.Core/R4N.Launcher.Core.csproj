@@ -9,6 +9,8 @@
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.15" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <!-- Send to phone: the QR code of the link (MIT, managed, no native code) -->
+    <PackageReference Include="QRCoder" Version="1.6.0" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Trust\sigstore-trusted-root.json" LogicalName="sigstore-trusted-root.json" />

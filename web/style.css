@@ -147,3 +147,11 @@ main { padding: var(--top) 0 calc(var(--tabs) + 16px); }
   main, .top, .tabs, .toast { max-width: 640px; margin-left: auto; margin-right: auto; }
   .products { grid-template-columns: 1fr 1fr 1fr; }
 }
+
+.transfer h2 { font-size: 22px; margin: 6px 0 8px; }
+.transfer p { margin: 0 0 12px; }
+.stack { display: grid; gap: 10px; margin: 14px 0; }
+.recv-list { list-style: none; margin: 8px 0; padding: 0; background: var(--card); border-radius: 14px; }
+.recv-list li { padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recv-list li:last-child { border-bottom: 0; }
+.recv-list li.more { color: var(--muted); }

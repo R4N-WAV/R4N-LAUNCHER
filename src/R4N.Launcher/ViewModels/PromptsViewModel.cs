@@ -341,9 +341,46 @@ public sealed class PromptsViewModel : ObservableObject
             ImportReport r;
             using (var fs = File.OpenRead(dlg.FileName)) r = _store.Import(fs);
             Reload();
-            Notice = $"Imported {r.Added} new, skipped {r.Skipped} already in your library" +
-                     (r.KeptAsCopies > 0 ? $", kept {r.KeptAsCopies} changed prompts as separate copies" : "") +
-                     (r.Rejected > 0 ? $", {r.Rejected} invalid entries ignored" : "") + ".";
+            Notice = ImportNotice(r);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException)
+        {
+            Notice = $"Nothing was imported: {ex.Message}";
+        }
+    });
+
+    private static string ImportNotice(ImportReport r) =>
+        $"Imported {r.Added} new, skipped {r.Skipped} already in your library" +
+        (r.KeptAsCopies > 0 ? $", kept {r.KeptAsCopies} changed prompts as separate copies" : "") +
+        (r.Rejected > 0 ? $", {r.Rejected} invalid entries ignored" : "") + ".";
+
+    // ---- send to phone / receive from phone (PromptTransfer: the library as a link to the phone page) ---------
+
+    public ICommand SendToPhoneCommand => new RelayCommand(() =>
+    {
+        if (!ConfirmLeave()) return;
+        var count = _store.Count();
+        if (count == 0) { Notice = "There are no prompts to send yet."; return; }
+        var link = PromptTransfer.MakeLink(_store);
+        if (link.Length > PromptTransfer.MaxLinkLength)
+        {
+            Dialogs.Info("Too many prompts for a link",
+                "Your library is too large to send as a link. Use Export all prompts…, put the file on your phone, and import it there with Prompts › ⋯ › Import prompts.");
+            return;
+        }
+        TransferDialogs.ShowSendToPhone(link, PromptTransfer.QrPng(link), count);
+    });
+
+    public ICommand ReceiveFromPhoneCommand => new RelayCommand(() =>
+    {
+        if (!ConfirmLeave()) return;
+        if (TransferDialogs.AskForLink() is not { } text) return;
+        try
+        {
+            ImportReport r;
+            using (var json = PromptTransfer.ReadLink(text)) r = _store.Import(json);
+            Reload();
+            Notice = "From your phone: " + ImportNotice(r);
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException)
         {

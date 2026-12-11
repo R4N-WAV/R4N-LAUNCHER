@@ -264,6 +264,13 @@ function importText(text) {
   if (!saveDb()) throw new Error('This phone is out of storage for the launcher: nothing was imported.');
   return { added, skipped, copies, rejected };
 }
+function importSummary(r) {
+  const parts = [`${plural(r.added, 'prompt')} added`];
+  if (r.copies) parts.push(`${r.copies} kept as copies`);
+  if (r.skipped) parts.push(`${r.skipped} already here`);
+  if (r.rejected) parts.push(`${r.rejected} unreadable`);
+  return parts.join(' · ');
+}
 $('importFile').addEventListener('change', async (e) => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -271,17 +278,114 @@ $('importFile').addEventListener('change', async (e) => {
   const backup = JSON.stringify(db);
   try {
     const r = importText(await f.text());
-    const parts = [`${plural(r.added, 'prompt')} added`];
-    if (r.copies) parts.push(`${r.copies} kept as copies`);
-    if (r.skipped) parts.push(`${r.skipped} already here`);
-    if (r.rejected) parts.push(`${r.rejected} unreadable`);
-    toast(parts.join(' · '));
+    toast(importSummary(r));
     renderPrompts();
   } catch (err) {
     db = JSON.parse(backup);
     toast(err.message || 'The file could not be read.');
   }
 });
+
+// ---- send to desktop / receive (the link format of src/R4N.Launcher.Core/Prompts/PromptTransfer.cs):
+// <this page>#/receive/z<base64url(deflate-raw(r4n-prompts v1 JSON))>, or j<base64url(JSON)> without CompressionStream.
+// Everything after '#' stays in the browser: the prompts are never sent to the server.
+
+const MARKER = '#/receive/', MAX_LINK = 1_500_000, MAX_JSON = 64 * 1024 * 1024;
+function b64url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function unb64url(s) {
+  if (!/^[A-Za-z0-9_-]*$/.test(s)) throw new Error('bad');
+  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function pipe(bytes, stream) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+}
+async function makeLink() {
+  const json = new TextEncoder().encode(JSON.stringify(exportFile()));
+  let payload;
+  try { payload = 'z' + b64url(await pipe(json, new CompressionStream('deflate-raw'))); }
+  catch { payload = 'j' + b64url(json); }
+  return location.origin + location.pathname + MARKER + payload;
+}
+async function readPayload(raw) {
+  const p = String(raw || '').replace(/\s+/g, '');
+  const broken = new Error('The link is incomplete or was changed on the way. Copy the whole link again.');
+  if (p.length < 2 || (p[0] !== 'z' && p[0] !== 'j')) throw broken;
+  let bytes;
+  try { bytes = unb64url(p.slice(1)); } catch { throw broken; }
+  if (p[0] === 'z') {
+    if (typeof DecompressionStream === 'undefined') throw new Error('This browser is too old to open the link. Update it, or use Export and Import instead.');
+    try { bytes = await pipe(bytes, new DecompressionStream('deflate-raw')); } catch { throw broken; }
+  }
+  if (bytes.length > MAX_JSON) throw new Error('The link holds more than a prompt library can.');
+  return new TextDecoder().decode(bytes);
+}
+
+let sendLink = null;
+async function openSend() {
+  flushEditor();
+  sendLink = null;
+  const n = live().length;
+  $('sendShare').disabled = $('sendCopy').disabled = true;
+  $('sendShare').hidden = !navigator.share;
+  $('sendHeading').textContent = n === 1 ? 'Send 1 prompt to desktop' : `Send ${n} prompts to desktop`;
+  if (!n) { $('sendState').textContent = 'There are no prompts to send yet.'; return; }
+  $('sendState').textContent = 'Making the link…';
+  const link = await makeLink();
+  if (link.length > MAX_LINK) { $('sendState').textContent = 'Your library is too large for a link. Use Export prompts and move the file to the PC instead.'; return; }
+  sendLink = link;   // made in advance: Share must run straight from the tap
+  $('sendState').textContent = `Link ready (${Math.ceil(link.length / 1024).toLocaleString()} KB).`;
+  $('sendShare').disabled = $('sendCopy').disabled = false;
+}
+$('sendShare').addEventListener('click', async () => {
+  if (!sendLink) return;
+  try { await navigator.share({ title: 'R4N prompts', url: sendLink }); toast('Sent. On the PC: Prompts › ⋯ › Receive from phone…'); }
+  catch (e) { if (!e || e.name !== 'AbortError') toast('Sharing did not work here: use Copy link.'); }
+});
+$('sendCopy').addEventListener('click', async () => {
+  if (!sendLink) return;
+  toast((await copyText(sendLink)) ? 'Link copied. Send it to your PC, then paste it in the launcher.' : 'Copy is not allowed here: use Share link.');
+});
+
+let received = null;   // { text, file } kept in memory only; the link itself is removed from the address and history
+async function openReceive(payload) {
+  if (payload) history.replaceState(null, '', '#/receive');
+  try {
+    const text = await readPayload(payload);
+    const file = JSON.parse(text);
+    if (!file || file.format !== 'r4n-prompts' || !Array.isArray(file.prompts)) throw new Error('This link holds no R4N prompts.');
+    received = { text, file };
+  } catch (e) {
+    received = null;
+    go('#/prompts', true);
+    toast(e instanceof SyntaxError ? 'The link is incomplete or was changed on the way. Copy the whole link again.' : e.message);
+    return;
+  }
+  renderReceive();
+}
+function renderReceive() {
+  const list = received.file.prompts.filter((p) => p && typeof p.title === 'string');
+  const n = received.file.prompts.length;
+  $('recvHeading').textContent = n === 1 ? '1 prompt from your PC' : `${n} prompts from your PC`;
+  $('recvText').textContent = 'Add them to the prompts on this phone?';
+  const shown = list.slice(0, 12).map((p) => el('li', {}, (p.pinned ? '● ' : '') + (p.title.trim() || 'Untitled')));
+  if (n > shown.length) shown.push(el('li', { class: 'more' }, `and ${n - shown.length} more`));
+  $('recvList').replaceChildren(...shown);
+  $('recvDesk').hidden = !matchMedia('(pointer: fine)').matches;
+}
+$('recvImport').addEventListener('click', () => {
+  if (!received) return;
+  const backup = JSON.stringify(db);
+  try { const r = importText(received.text); received = null; go('#/prompts', true); toast(importSummary(r)); }
+  catch (e) { db = JSON.parse(backup); toast(e.message || 'Nothing was imported.'); }
+});
+$('recvCancel').addEventListener('click', () => { received = null; go('#/prompts', true); });
 
 // ---- menu sheet
 
@@ -291,6 +395,7 @@ $('sheet').addEventListener('click', (e) => {
   if (e.target === $('sheet') || act === 'close') $('sheet').hidden = true;
   if (act === 'import') { $('sheet').hidden = true; $('importFile').click(); }
   if (act === 'export') { $('sheet').hidden = true; doExport(); }
+  if (act === 'send') { $('sheet').hidden = true; go('#/send'); }
 });
 
 // ---------------------------------------------------------------------------------------------- updates
@@ -479,6 +584,16 @@ function route() {
     $('view-editor').hidden = false; $('title').textContent = 'Prompt';
     topButtons([el('button', { class: 'icon-btn text', onclick: () => go('#/prompts') }, 'Done')]);
     if (draft) setTimeout(() => $('edTitle').focus(), 50);
+  } else if (view === 'send') {
+    $('view-send').hidden = false; $('title').textContent = 'Send to desktop';
+    topButtons([backBtn('#/prompts')]);
+    openSend();
+  } else if (view === 'receive') {
+    if (!arg && !received) { go('#/prompts', true); return; }
+    $('view-receive').hidden = false; $('title').textContent = 'Receive prompts';
+    topButtons([]);
+    if (arg) { $('recvList').replaceChildren(); $('recvHeading').textContent = 'Opening the link…'; $('recvText').textContent = ''; openReceive(arg); }
+    else renderReceive();
   } else if (view === 'updates') {
     $('view-updates').hidden = false; $('title').textContent = 'Updates'; topButtons([]);
     statusKeep = false; renderUpdates();
@@ -488,7 +603,7 @@ function route() {
     topButtons([backBtn('#/updates')]);
   } else {
     $('view-prompts').hidden = false; $('title').textContent = 'Prompts';
-    topButtons([el('button', { class: 'icon-btn', 'aria-label': 'Import and export', onclick: openSheet }, '⋯')]);
+    topButtons([el('button', { class: 'icon-btn', 'aria-label': 'Send, import and export', onclick: openSheet }, '⋯')]);
     renderPrompts();
   }
   from = view;

@@ -11,7 +11,8 @@ window. It also keeps a private, local prompt library.
   checked against the release, listening examples when published, release history, other versions, Check files,
   Repair, Open folder and Uninstall. Pages come with releases, so copy and art follow the product.
 - **Prompts:** a writing space beside your list of prompts: write, pin, search, duplicate, delete with undo, and
-  copy exactly what is on screen. It works offline and stays on the PC unless you copy or export it.
+  copy exactly what is on screen. It works offline and stays on the PC unless you copy, export or send it to
+  your phone (*Send to phone*: a QR code to scan; *Receive from phone* takes the phone's link back).
 - **Settings** (a panel over the window, Ctrl+,): extra VST3 folders, motion, About, and **Repair**, which first
   checks every installation without changing anything and then repairs only what is damaged, to the exact version
   that is installed.

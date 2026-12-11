@@ -2,7 +2,7 @@
  * The page and its files: network first, cached copy when offline. The catalog copy (feed.json,
  * catalog-meta.json) always goes to the network; the page keeps its own last verified copy.
  * Covers are commit-pinned raw.githubusercontent.com URLs, so a cached cover never goes stale. */
-const SHELL = 'r4n-shell-v1', ART = 'r4n-art-v1';
+const SHELL = 'r4n-shell-v2', ART = 'r4n-art-v1';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/favicon.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

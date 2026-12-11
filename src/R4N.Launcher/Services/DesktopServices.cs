@@ -167,3 +167,101 @@ public static class Dialogs
         return result;
     }
 }
+
+/// <summary>Send to phone and Receive from phone (Prompts › ⋯): the prompt library as a link to the phone page.</summary>
+public static class TransferDialogs
+{
+    private static Window MakeWindow(string title)
+    {
+        var owner = Application.Current?.MainWindow;
+        var w = new Window
+        {
+            Title = title, Owner = owner?.IsVisible == true ? owner : null, SizeToContent = SizeToContent.WidthAndHeight,
+            WindowStartupLocation = owner?.IsVisible == true ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen,
+            ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, MaxWidth = 560,
+        };
+        w.SourceInitialized += (_, _) => MainWindow.DarkTitleBar(w);
+        return w;
+    }
+
+    private static TextBlock Heading(string text) => new() { Text = text, FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10), TextWrapping = TextWrapping.Wrap };
+    private static TextBlock Muted(string text, double top = 0) => new()
+    {
+        Text = text, TextWrapping = TextWrapping.Wrap, Foreground = (Brush)Application.Current!.FindResource("Muted"), MaxWidth = 500, Margin = new Thickness(0, top, 0, 0),
+    };
+    private static Button MakeButton(string text, string style, bool isDefault = false, bool isCancel = false) =>
+        new() { Content = text, Margin = new Thickness(8, 0, 0, 0), IsDefault = isDefault, IsCancel = isCancel, Style = (Style)Application.Current!.FindResource(style) };
+
+    /// <summary>The link as a QR code to scan with the phone's camera (when it fits one), and Copy link.</summary>
+    public static void ShowSendToPhone(string link, byte[]? qrPng, int count)
+    {
+        var w = MakeWindow("Send to phone");
+        var panel = new StackPanel { Margin = new Thickness(24) };
+        panel.Children.Add(Heading(count == 1 ? "Send 1 prompt to your phone" : $"Send {count} prompts to your phone"));
+        if (qrPng is not null)
+        {
+            panel.Children.Add(Muted("Point your phone's camera at the code and open the link. The phone page shows the prompts and imports them when you tap Import."));
+            var bmp = new BitmapImage();
+            using (var ms = new MemoryStream(qrPng))
+            {
+                bmp.BeginInit(); bmp.CacheOption = BitmapCacheOption.OnLoad; bmp.StreamSource = ms; bmp.EndInit();
+            }
+            bmp.Freeze();
+            var img = new Image { Source = bmp, Width = 280, Height = 280, Stretch = Stretch.Uniform };
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
+            System.Windows.Automation.AutomationProperties.SetName(img, "QR code of the link to the phone page");
+            panel.Children.Add(new Border { Background = Brushes.White, Padding = new Thickness(8), CornerRadius = new CornerRadius(8), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 16, 0, 4), Child = img });
+            panel.Children.Add(Muted("Or copy the link and open it on the phone.", 8));
+        }
+        else
+        {
+            panel.Children.Add(Muted("Your library is too large for a QR code. Copy the link, send it to yourself (for example by email or in a notes app that syncs to your phone) and open it on the phone."));
+        }
+        panel.Children.Add(Muted("The prompts are inside the link itself and are not stored online, but anyone who has the link can read them: send it only to yourself. Importing the same prompts twice never makes duplicates.", 10));
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 20, 0, 0) };
+        var copy = MakeButton("Copy link", qrPng is null ? "Primary" : "BaseButton", isDefault: qrPng is null);
+        copy.Click += async (_, _) => copy.Content = await ClipboardService.CopyAsync(link) ? "Copied" : "Clipboard busy: try again";
+        var done = MakeButton("Done", qrPng is null ? "BaseButton" : "Primary", isDefault: qrPng is not null, isCancel: true);
+        done.Click += (_, _) => w.Close();
+        buttons.Children.Add(copy);
+        buttons.Children.Add(done);
+        panel.Children.Add(buttons);
+        w.Content = panel;
+        w.Loaded += (_, _) => (qrPng is null ? copy : done).Focus();
+        w.ShowDialog();
+    }
+
+    /// <summary>Asks for a link made by the phone's Send to desktop (filled in when one is on the clipboard).
+    /// Returns the pasted text, or null when cancelled.</summary>
+    public static string? AskForLink()
+    {
+        var w = MakeWindow("Receive from phone");
+        var panel = new StackPanel { Margin = new Thickness(24), Width = 500 };
+        panel.Children.Add(Heading("Receive prompts from your phone"));
+        panel.Children.Add(Muted("On the phone, open the R4N page, then Prompts › ⋯ › Send to desktop, and send the link to this PC (for example by email or in a notes app). Copy it here and paste it below."));
+        var box = new TextBox { AcceptsReturn = false, TextWrapping = TextWrapping.Wrap, Height = 110, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 14, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(box, "Link from the phone");
+        try
+        {
+            if (Clipboard.ContainsText() && Clipboard.GetText() is { } clip && clip.Contains(Core.Prompts.PromptTransfer.Marker, StringComparison.Ordinal)) box.Text = clip.Trim();
+        }
+        catch (System.Runtime.InteropServices.ExternalException) { /* the clipboard is busy: the producer pastes */ }
+        panel.Children.Add(box);
+        panel.Children.Add(Muted("New prompts are added; prompts you already have are skipped; a prompt changed on both sides is kept as a separate copy. Nothing is overwritten.", 8));
+        string? result = null;
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 20, 0, 0) };
+        var cancel = MakeButton("Cancel", "BaseButton", isCancel: true);
+        cancel.Click += (_, _) => w.Close();
+        var import = MakeButton("Import", "Primary", isDefault: true);
+        import.Click += (_, _) => { result = box.Text; w.Close(); };
+        import.IsEnabled = box.Text.Trim().Length > 0;
+        box.TextChanged += (_, _) => import.IsEnabled = box.Text.Trim().Length > 0;
+        buttons.Children.Add(cancel);
+        buttons.Children.Add(import);
+        panel.Children.Add(buttons);
+        w.Content = panel;
+        w.Loaded += (_, _) => { box.Focus(); box.SelectAll(); };
+        w.ShowDialog();
+        return result;
+    }
+}
