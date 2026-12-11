@@ -272,26 +272,26 @@
     ],
     "r4n.mq5": [
       {
-        "name": "main.jpg",
-        "title": "The panel",
-        "caption": "The five bands and the display at 150 % size, as the editor opens.",
-        "version": "0.2.0-beta.1",
-        "width": 1350,
-        "height": 1046,
-        "sha256": "a6d617c5e4e9c50b735aedb2c059abf386236a474d8437c7e6357771e26b836d",
-        "size": 183875,
-        "source": "R4N-WAV/MQ-5@cc682f7 (MQ-5 0.2.0-beta.1 release): lab/tools/win_editor_test.cpp capture (editor_scale150.bmp) of the released MQ-5.vst3 (sha256 b4bebcb2149f) under Wine; all host-test checks passed"
+        "name": "live.jpg",
+        "title": "Playing",
+        "caption": "Audio playing: the input and output spectrum on the display, band 2's PUMP curve dipping in amber and band 4's COMP curve in blue.",
+        "version": "0.2.0-beta.2",
+        "width": 900,
+        "height": 788,
+        "sha256": "063a6ce258b24207af003c8950224635cff92608133c6adcbc65afeb3e961b83",
+        "size": 115462,
+        "source": "R4N-WAV/MQ-5@7017d26 (MQ-5 0.2.0-beta.2 release): lab/tools/win_editor_test.cpp capture (editor_live.bmp) of the released MQ-5.vst3 (sha256 82319d043731) under Wine, audio played on its own thread; all host-test checks passed"
       },
       {
         "name": "settings.jpg",
         "title": "Band settings",
-        "caption": "SETTINGS on band 2 in PUMP mode: the band bar over the display, with the band's curve in white.",
-        "version": "0.2.0-beta.1",
+        "caption": "PUMP SETTINGS on band 2: the band bar over the display, in black and white.",
+        "version": "0.2.0-beta.2",
         "width": 900,
-        "height": 698,
-        "sha256": "8a21aa4b365b8529ce55f96d08b8a387a5ba644a36dfab650bb0f5ae874dd506",
-        "size": 118912,
-        "source": "R4N-WAV/MQ-5@cc682f7 (MQ-5 0.2.0-beta.1 release): lab/tools/win_editor_test.cpp capture (editor_overlay.bmp) of the released MQ-5.vst3 (sha256 b4bebcb2149f) under Wine; all host-test checks passed"
+        "height": 788,
+        "sha256": "2363beedf9289d35d4baaee85fea780646a38afa2ec5297db1bf9e8ebb8a658e",
+        "size": 112239,
+        "source": "R4N-WAV/MQ-5@7017d26 (MQ-5 0.2.0-beta.2 release): lab/tools/win_editor_test.cpp capture (editor_overlay.bmp) of the released MQ-5.vst3 (sha256 82319d043731) under Wine, audio played on its own thread; all host-test checks passed"
       }
     ]
   }

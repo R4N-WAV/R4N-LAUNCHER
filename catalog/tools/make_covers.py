@@ -297,39 +297,52 @@ def kural():
 
 def mq5():
     # INTERIM: MQ-5 has no approved mark yet. Its panel prints "R4N  MQ-5" (the brand label in ui/blender/mq5_scene.py);
-    # set here as a lockup in Inter on the lighter midnight finish of the 0.2.0-beta.1 editor, with the display's dark
-    # field, its grid and a white band curve (the 0.2.0 display draws the curve in white) as the only secondary material.
-    PANEL_C, PANEL_E = (74, 89, 111), (30, 38, 50)     # panel as the 0.2.0-beta.1 editor shows it, lit and in shadow
-    PRINT = (236, 232, 222)                             # the panel's light print
+    # set here as a lockup in Inter on the black edition of 0.2.0-beta.2: matte black panel and print, the white-phosphor
+    # display with its EQ curve, and the module curves (PUMP amber, COMP blue), the only colour the unit shows.
+    PANEL_C, PANEL_E = (30, 30, 32), (7, 7, 8)          # matte black anodised, faintly lit by the display
+    PRINT = (226, 226, 228)                             # white screen print
     word = text_mask("MQ-5", font("Inter-Bold.otf", 300), tracking=0.02)
     by = text_mask("R4N", font("Inter-SemiBold.otf", 64), tracking=0.42)
     mark = stack([(word, 0), (by, 40)])
     s = fit(mark, "r4n.mq5")
     m = scaled(mark, s)
     base = radial(PANEL_C, PANEL_E, center=(0.5, 0.30), radius=1.0)
-    # the display window in the upper half of the unit: a near-black field with its grid and one white band curve
     win = (110, 110, SIZE - 110, 400)
     glass = Image.new("L", base.size, 0)
-    ImageDraw.Draw(glass).rounded_rectangle(win, radius=10, fill=255)
-    base.paste(Image.new("RGB", base.size, (10, 14, 19)), (0, 0), glass.filter(ImageFilter.GaussianBlur(1.5)))
-    d = ImageDraw.Draw(base)
+    ImageDraw.Draw(glass).rounded_rectangle(win, radius=34, fill=255)
+    base.paste(Image.new("RGB", base.size, (4, 4, 5)), (0, 0), glass.filter(ImageFilter.GaussianBlur(1.5)))
+    scr = Image.new("RGBA", base.size, (0, 0, 0, 0)); d = ImageDraw.Draw(scr)
     for gx in range(win[0] + 70, win[2], 92):
-        d.line((gx, win[1] + 8, gx, win[3] - 8), fill=(30, 38, 48), width=1)
+        d.line((gx, win[1] + 10, gx, win[3] - 10), fill=(226, 232, 240, 26), width=1)
     for gy in range(win[1] + 48, win[3], 48):
-        d.line((win[0] + 8, gy, win[2] - 8, gy), fill=(30, 38, 48), width=1)
-    zero = (win[1] + win[3]) // 2 + 30
-    curve = [(x, zero - 58 * math.exp(-((x - 820) / 120.0) ** 2) + 38 * math.exp(-((x - 430) / 70.0) ** 2))
-             for x in range(win[0] + 8, win[2] - 7, 4)]
-    d.line(curve, fill=(240, 242, 245), width=3)
-    d.rounded_rectangle(win, radius=10, outline=(20, 24, 30), width=3)
-    # the separator rule above the global row and the panel's corner screws
-    d.line((110, SIZE - 175, SIZE - 110, SIZE - 175), fill=(150, 156, 164), width=2)
+        d.line((win[0] + 10, gy, win[2] - 10, gy), fill=(226, 232, 240, 26), width=1)
+    zero = (win[1] + win[3]) // 2 + 10
+    xs = range(win[0] + 10, win[2] - 9, 3)
+    pump = lambda x: -62 * math.exp(-((x - 400) / 85.0) ** 2)
+    comp = lambda x: -34 * math.exp(-((x - 800) / 95.0) ** 2)
+    eq = lambda x: 28 * math.exp(-((x - 1010) / 70.0) ** 2) + 10 * math.exp(-((x - 230) / 60.0) ** 2)
+    for fn, col, c0 in ((pump, (255, 170, 60), 400), (comp, (96, 182, 255), 800)):
+        pts = [(x, zero - fn(x)) for x in xs if abs(x - c0) < 230]   # each module over its own band
+        d.polygon(pts + [(pts[-1][0], zero), (pts[0][0], zero)], fill=col + (92,))
+        d.line(pts, fill=col + (235,), width=3)
+    main = [(x, zero - (eq(x) + pump(x) + comp(x))) for x in xs]
+    bloom = Image.new("RGBA", base.size, (0, 0, 0, 0)); ImageDraw.Draw(bloom).line(main, fill=(240, 244, 250, 150), width=9)
+    scr = Image.alpha_composite(scr, bloom.filter(ImageFilter.GaussianBlur(5)))
+    ImageDraw.Draw(scr).line(main, fill=(246, 248, 252, 255), width=3)
+    mask = Image.new("L", base.size, 0); ImageDraw.Draw(mask).rounded_rectangle(win, radius=34, fill=255)
+    scr.putalpha(ImageChops.multiply(scr.getchannel("A"), mask))
+    base = Image.alpha_composite(base.convert("RGBA"), scr).convert("RGB")
+    d = ImageDraw.Draw(base)
+    d.rounded_rectangle((win[0] - 14, win[1] - 14, win[2] + 14, win[3] + 14), radius=44, outline=(18, 18, 19), width=14)
+    d.rounded_rectangle((win[0] - 21, win[1] - 21, win[2] + 21, win[3] + 21), radius=50, outline=(40, 40, 42), width=2)
+    # the separator rule above the global row and the panel's stainless pan-head screws
+    d.line((110, SIZE - 175, SIZE - 110, SIZE - 175), fill=(120, 120, 124), width=2)
     for cx, cy in ((64, 64), (SIZE - 64, 64), (64, SIZE - 64), (SIZE - 64, SIZE - 64)):
-        d.ellipse((cx - 13, cy - 13, cx + 13, cy + 13), fill=(96, 100, 108), outline=(150, 154, 162), width=2)
-        d.line((cx - 7, cy - 7, cx + 7, cy + 7), fill=(44, 48, 56), width=3)
+        d.ellipse((cx - 13, cy - 13, cx + 13, cy + 13), fill=(92, 92, 96), outline=(150, 150, 154), width=2)
+        d.line((cx - 7, cy, cx + 7, cy), fill=(30, 30, 33), width=3); d.line((cx, cy - 7, cx, cy + 7), fill=(30, 30, 33), width=3)
     base = grain(base, 5, 13)
-    place(base, solid(m, PRINT), m, 0.64, shadow=((0, 0, 0), (0, 6), 12, 0.75))
-    return base, "INTERIM: MQ-5's panel label ('R4N  MQ-5', ui/blender/mq5_scene.py) set in Inter Bold/SemiBold on the panel colour of the 0.2.0-beta.1 editor (R4N-WAV/MQ-5@cc682f7 resource/ui/bg.png, sampled from the released build's capture) with its display and white curve. Asset request: the MQ-5 mark."
+    place(base, solid(m, PRINT), m, 0.64, shadow=((0, 0, 0), (0, 6), 12, 0.85))
+    return base, "INTERIM: MQ-5's panel label ('R4N  MQ-5', ui/blender/mq5_scene.py) set in Inter Bold/SemiBold on the black edition of 0.2.0-beta.2 (R4N-WAV/MQ-5 ui/blender/export_assets.py --look mono): black panel, white-phosphor display, PUMP and COMP module curves. Asset request: the MQ-5 mark."
 
 
 def neethi():

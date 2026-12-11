@@ -39,7 +39,7 @@ RELEASES = {
     "r4n.ih1": ("r4n.ih1@1.0.0+bad885debfbb.900f423861e3", "0.6.0"),
     "r4n.isai": ("r4n.isai@1.0.0+2043922e0379.aae817647267", "1.0.0"),
     "r4n.kural": ("r4n.kural@1.0.0+e7e20c2baf4e.0c78bfd9fc4b", "0.2.0"),
-    "r4n.mq5": ("r4n.mq5@0.2.0-beta.1+cc682f7c79b0.934d263f8eb0", "0.2.0-beta.1"),
+    "r4n.mq5": ("r4n.mq5@0.2.0-beta.2+7017d268cddf.0050858c9019", "0.2.0-beta.2"),
     "r4n.neethi": ("r4n.neethi@1.0.0+40adbedda9f4.3bb7e6fa31aa", "1.0.0"),
     "r4n.thudi": ("r4n.thudi@1.0.0+b80ff41da30e.9578f76be535", "1.0.0"),
     "r4n.x": ("r4n.x@1.0.0+e7ded83067e2.7a417583ec9b", "0.5.2"),
@@ -167,26 +167,26 @@ PAGES = {
     "r4n.mq5": {
         "purpose": "Five bands of EQ that can each become a pump, a compressor or expander, or a clipper or declipper, so tone and dynamics are shaped in one place.",
         "features": [
+            ("spectrum", "See what you are shaping", "Display",
+             "The white display shows your audio's spectrum as it plays: the input as a faint field and the output brighter on top, under the EQ curve. Click the range at its top left to step through ±3, 6, 12, 18 and 24 dB."),
+            ("module-curves", "Watch each module work", "PUMP · COMP · CLIP curves",
+             "Every band in PUMP, COMP or CLIP mode draws its own curve in its colour: amber for PUMP, blue for COMP, green for EXPAND, red for CLIP, violet for DECLIP. A pump curve sits flat and dips on the beat; a compressor's curve moves with the gain it takes away."),
             ("modes", "Give every band its own job", "EQ · PUMP · COMP · CLIP",
-             "Each of the five bands has a mode selector: EQ, PUMP, COMP or CLIP. AMOUNT is the band's main control in every mode, with FREQUENCY and Q below it. B1 has a SHELF/HP lever and B5 a SHELF/LP lever, with a Slope of 6 to 24 dB/oct."),
-            ("settings", "Fine-tune a band without leaving the curve", "SETTINGS",
-             "SETTINGS opens the band bar over the display: Channel (stereo, mid, side, left or right), and for PUMP its Rate, Timing, Attack, Release and Offset, for COMP the Makeup, for CLIP the Softness and Containment."),
-            ("amount", "Compress or expand, clip or repair, with one knob", "AMOUNT",
-             "In COMP mode AMOUNT turns one way to compress the band and the other to expand it and bring detail back; in CLIP mode one way clips and the other repairs audio that was already clipped. In PUMP mode it sets how far the band ducks in time with the song."),
-            ("dial", "Dial in exactly", "Knobs",
-             "The knobs turn slowly for accurate settings; hold Shift for finer steps. Double-click a knob to reset it, or right-click to type a value."),
-            ("compare", "Compare and keep your place", "AUTO GAIN · BYPASS · A/B · PRESET",
-             "AUTO GAIN keeps the level steady while you shape the sound, BYPASS and A/B with COPY let you compare settings, and the PRESET strip steps through starting points."),
+             "Each of the five bands has a mode selector. AMOUNT is the band's main knob in every mode, with FREQUENCY and Q below it; its numbered scale changes with the mode, in dB for EQ and PUMP and in percent for COMP and CLIP. B1 has a SHELF/HP lever and B5 a SHELF/LP lever."),
+            ("dial", "Dial in by the numbers", "Knobs",
+             "There are no readouts: read each knob against the numbers printed around it. Knobs turn slowly for accuracy, Shift for finer steps; double-click resets, right-click lets you type a value."),
+            ("settings", "Fine-tune a band", "SETTINGS",
+             "The button under each band names its mode, such as PUMP SETTINGS, and opens the band bar over the display: Channel, and for PUMP its Rate, Timing, Attack, Release and Offset, for COMP the Makeup, for CLIP the Softness and Containment."),
         ],
-        "gallery": [("main", "main.jpg", "The panel", "The five bands and the display at 150 % size, as the editor opens.",
-                     "MQ-5's blue-grey hardware panel: a dark display with a flat white curve on top, five columns of black AMOUNT, FREQUENCY and Q knobs with SETTINGS buttons, and the INPUT, OUTPUT, AUTO GAIN, BYPASS, A/B and PRESET row below."),
-                    ("settings", "settings.jpg", "Band settings", "SETTINGS on band 2 in PUMP mode: the band bar over the display, with the band's curve in white.",
-                     "The display with a white band curve and a dark band bar showing Band 2 in PUMP mode with Channel, Rate, Timing, Attack, Release and Offset.")],
+        "gallery": [("live", "live.jpg", "Playing", "Audio playing: the input and output spectrum on the display, band 2's PUMP curve dipping in amber and band 4's COMP curve in blue.",
+                     "MQ-5's black panel with a white display showing a grey spectrum, a white EQ curve, an amber pump curve dipping at the low end and a blue compressor curve; below, five columns of black knobs with numbered white scales."),
+                    ("settings", "settings.jpg", "Band settings", "PUMP SETTINGS on band 2: the band bar over the display, in black and white.",
+                     "The black panel with the band bar open on the display: Band 2 in PUMP mode with Channel, Rate, Timing, Attack, Release and Offset.")],
         "facts": [FACTS_WIN, "93 automatable parameters; Input, Output, Auto Gain and Bypass for the whole unit",
                   "Fixed latency, reported to the host (353 samples at 48 kHz)"],
-        "source": "R4N-WAV/MQ-5@cc682f7 (v0.2.0-beta.1): src/vst3/mq5_editor_win.cpp (panel controls, band bar), src/engine/params.h, docs/RELEASE_v0.2.0-beta.1.md; screenshots captured from the released MQ-5.vst3",
-        "missing": "MQ-5 0.2.0-beta.1 is a beta: it has not yet been checked in every host, and no listening examples have been published.",
-        "revision": 2,
+        "source": "R4N-WAV/MQ-5@7017d26 (v0.2.0-beta.2): src/vst3/mq5_editor_win.cpp (panel, numbered scales, display, band bar), src/vst3/mq5_live.h, src/engine/params.h, docs/RELEASE_v0.2.0-beta.2.md; screenshots captured from the released MQ-5.vst3",
+        "missing": "MQ-5 0.2.0-beta.2 is a beta: it has not yet been checked in every host, and no listening examples have been published.",
+        "revision": 3,
     },
     "r4n.neethi": {
         "purpose": "Nudges the overall tone of a mix toward the balance of white, pink or brown noise, by as much or as little as you like.",
@@ -245,11 +245,11 @@ PAGES = {
 
 GALLERY_SOURCES: dict[str, Path] = {}   # every capture lives in catalog/media/<productId>
 TINTS = {"r4n.anbu": "#A0302A", "r4n.atelier": "#AB8954", "r4n.cry": "#3E66D6", "r4n.ih1": "#7A62C8", "r4n.isai": "#B8893E",
-         "r4n.kural": "#1F6F86", "r4n.mq5": "#4A596F", "r4n.neethi": "#D8488A", "r4n.thudi": "#BA5442", "r4n.x": "#A89E88"}
+         "r4n.kural": "#1F6F86", "r4n.mq5": "#2A2A2C", "r4n.neethi": "#D8488A", "r4n.thudi": "#BA5442", "r4n.x": "#A89E88"}
 
 
 # a product whose colour scheme changed after the first covers gets a new brand revision (and a new cover)
-BRANDS = {"r4n.mq5": "mq5-2026-12b"}
+BRANDS = {"r4n.mq5": "mq5-2026-12c"}
 
 
 def media_provenance(pid: str, name: str) -> str:
