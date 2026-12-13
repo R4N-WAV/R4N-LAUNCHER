@@ -46,8 +46,9 @@ KEEP = {"r4n.cry": "catalog:r4n.cry.jpg"}
 
 # screenshots: (input, output name, title, caption, version shown)
 SHOTS = {
-    "r4n.anbu":    [("anbu_panel.png", "panel.jpg", "Gain reduction", "The panel with the meter on gain reduction, the tone display and the oversampling and phase choices.", "1.0.0"),
-                    ("anbu_out.png", "output.jpg", "Output level", "The same panel with the meter switched to output level.", "1.0.0")],
+    "r4n.anbu":    [("anbu2_panel.png", "panel.jpg", "The strip", "The whole panel under the top bar.", "2.0.0-beta.1"),
+                    ("anbu2_limit.png", "limit.jpg", "Limit and Auto Gain", "LIMIT and AUTO GAIN on, the needle at 8 dB.", "2.0.0-beta.1"),
+                    ("anbu2_menu.png", "presets.jpg", "Presets", "The preset browser that opens from the top bar.", "2.0.0-beta.1")],
     "r4n.atelier": [("atelier_main.png", "main.jpg", "Spectrum and Bridge", "A tube, EQ, compressor and delay chain on the Bridge, with the live spectrum and readout.", "1.0.0"),
                     ("atelier_eq.png", "eq.jpg", "Parametric EQ block", "The EQ block editor with five bands.", "1.0.0")],
     "r4n.cry":     [("cry_v110_follow_ledon.png", "v110.jpg", "Cry 1.1.0 panel", "PITCH, FORMANT (follow) and IN/OUT.", "1.1.0"),
@@ -64,8 +65,9 @@ SHOTS = {
 }
 
 SOURCES = {
-    "anbu_panel.png": "R4N-WAV/anbu@497f1d2 (Anbu 1.0.0 source): AnbuSnapshot (Tests/AnbuSnapshot.cpp, ANBU_BUILD_SNAPSHOT=ON) 'out.png 2 panel'",
-    "anbu_out.png": "same build: AnbuSnapshot 'out.png 2 out'",
+    "anbu2_panel.png": "R4N-WAV/anbu@4c90b3b (Anbu 2.0.0-beta.1 source): AnbuSnapshot (Tests/AnbuSnapshot.cpp, ANBU_BUILD_SNAPSHOT=ON) 'out.png 2 panel', Linux/xvfb",
+    "anbu2_limit.png": "same build: AnbuSnapshot 'out.png 2 limit' (Limit and Auto Gain on, meter fed 8 dB)",
+    "anbu2_menu.png": "same build: AnbuSnapshot 'out.png 2 menu' (preset browser open)",
     "atelier_main.png": "R4N-WAV/Sonic-Lab@7fd3cbb8ae45 (Atelier 1.0.0 source): tests/Snapshot.cpp target atelier_snapshot, main.png, with the CI fonts",
     "atelier_eq.png": "same run, eq.png",
     "cry_v110_follow_ledon.png": "R4N-WAV/cry-vst@28f5947 (Cry 1.1.0 source): docs/v1.1.0/editor/v110_follow_ledon.png",

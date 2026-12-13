@@ -1,97 +1,119 @@
 {
   "schema": 1,
   "productId": "r4n.anbu",
-  "releaseId": "r4n.anbu@1.0.0+497f1d2aaf20.fc87427e1c60",
-  "version": "1.0.0",
-  "revision": 1,
+  "releaseId": "r4n.anbu@2.0.0-beta.1+4c90b3b5a3c1.bc098d768ac6",
+  "version": "2.0.0-beta.1",
+  "revision": 2,
   "complete": true,
-  "purpose": "Levels a vocal the way an optical compressor does, then thickens it with a warm console colour.",
+  "purpose": "Levels a vocal the way an optical compressor does and thickens it with colour, in a slim 500-series strip.",
   "features": [
     {
       "id": "peak-reduction",
       "title": "Even out a performance",
-      "body": "Turn PEAK REDUCTION up until the loud phrases sit with the quiet ones. The gain reduction meter shows how hard Anbu is working; the release follows the material like an opto cell rather than snapping back.",
+      "body": "Turn PEAK REDUCTION up until the loud phrases sit with the quiet ones. The needle meter shows the gain reduction; the release follows the material like an opto cell. At high settings the bass of a kick or an 808 stays in proportion.",
       "control": "PEAK REDUCTION"
     },
     {
       "id": "color",
       "title": "Add body without EQ",
-      "body": "COLOR drives a console-style stage that adds harmonics under the voice. A little makes a thin vocal fuller and closer; the tone display shows the harmonics it adds.",
+      "body": "COLOR adds harmonics under the voice: at 0 it is clean, around the middle a thin vocal gets fuller and closer, and at the top it saturates audibly.",
       "control": "COLOR"
     },
     {
       "id": "compress-limit",
       "title": "Choose how it catches peaks",
-      "body": "COMPRESS keeps the gentle, program-dependent levelling. LIMIT catches the edges of shouted lines harder, for vocals that have to stay on top of a dense mix.",
+      "body": "COMPRESS keeps the gentle, program-dependent levelling. LIMIT is steeper and holds every peak at or below -1 dBFS, even with OUTPUT turned up.",
       "control": "COMPRESS / LIMIT"
     },
     {
       "id": "auto-gain",
       "title": "Compare at the same loudness",
-      "body": "With AUTO GAIN on, Anbu matches its output to its input level, so you hear what the levelling and colour change rather than just a louder signal. MIX blends in the untouched voice.",
+      "body": "With AUTO GAIN on, Anbu matches its output loudness to its input, so you hear the levelling and colour rather than a level change; it does not jump up when you turn PEAK REDUCTION down. MIX blends in the untouched voice, exactly in time.",
       "control": "AUTO GAIN"
     }
   ],
-  "featuresRemoved": [],
+  "featuresRemoved": [
+    "noise",
+    "oversampling",
+    "phase",
+    "analyser"
+  ],
   "brand": {
-    "revision": "anbu-2026-12",
+    "revision": "anbu-2026-12b",
     "coverId": "cover",
-    "tint": "#A0302A"
+    "tint": "#7A2021"
   },
   "gallery": [
     {
       "id": "panel",
-      "title": "Gain reduction",
-      "caption": "The panel with the meter on gain reduction, the tone display and the oversampling and phase choices.",
-      "alt": "Anbu's red panel: a large needle meter reading gain reduction, the PEAK REDUCTION and COLOR controls on the left, input, output and mix on the right.",
+      "title": "The strip",
+      "caption": "The whole panel: the GR meter, PEAK REDUCTION with COMPRESS / LIMIT, then INPUT, COLOR, OUTPUT, MIX and AUTO GAIN, under the top bar.",
+      "alt": "Anbu's ivory 500-series strip: a needle meter, a large PEAK REDUCTION knob beside the COMPRESS and LIMIT buttons, and an oxblood panel with INPUT, COLOR, OUTPUT, MIX and AUTO GAIN.",
       "assetId": "panel",
-      "verifiedRelease": "1.0.0"
+      "verifiedRelease": "2.0.0-beta.1"
     },
     {
-      "id": "output",
-      "title": "Output level",
-      "caption": "The same panel with the meter switched to output level.",
-      "alt": "Anbu's panel with the needle meter switched to output level.",
-      "assetId": "output",
-      "verifiedRelease": "1.0.0"
+      "id": "limit",
+      "title": "Limit and Auto Gain",
+      "caption": "LIMIT and AUTO GAIN switched on, the needle reading 8 dB of gain reduction.",
+      "alt": "Anbu's panel with the LIMIT and AUTO GAIN lamps lit and the meter needle at 8 dB.",
+      "assetId": "limit",
+      "verifiedRelease": "2.0.0-beta.1"
+    },
+    {
+      "id": "presets",
+      "title": "Presets",
+      "caption": "The preset browser that opens from the top bar: search, factory and user presets by category.",
+      "alt": "Anbu's preset browser over the panel, listing the categories Vocals, Instruments, Mix & Master, Color and Creative.",
+      "assetId": "presets",
+      "verifiedRelease": "2.0.0-beta.1"
     }
   ],
   "audio": [],
   "facts": [
     "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
-    "Oversampling off, 2x, 4x or 8x, with low-latency or linear phase",
+    "Fixed linear-phase oversampling; 109 samples of latency at 48 kHz, compensated by the host",
     "Also built for macOS (VST3 and Audio Unit) by its own repository"
   ],
   "missing": "No listening examples have been published for Anbu yet.",
-  "source": "R4N-WAV/anbu@497f1d2: Source/PluginProcessor.cpp (parameters Peak Reduction, Color, Mode Compress/Limit, Input, Output, Mix, Noise, Auto Gain, Oversampling, OS Phase), Source/PluginEditor.cpp",
+  "source": "R4N-WAV/anbu@4c90b3b: Source/PluginProcessor.cpp (parameters Peak Reduction, Color, Input, Output, Mix, Mode Compress/Limit, Bypass, Auto Gain), Source/PluginEditor.cpp",
   "assets": {
     "cover": {
       "path": "r4n.anbu/cover.jpg",
-      "sha256": "7ff04a9a0790b54671f4bb9175cad9abaaf228e5ac1912d7ee55c370e4a17b32",
-      "size": 136533,
+      "sha256": "a202d8a4f7f61bd73df64e9f30bff3320b59892eb60d90571c54aae661bfddae",
+      "size": 75965,
       "type": "image/jpeg",
       "width": 1200,
       "height": 1200,
-      "provenance": "Lockup as drawn by Anbu's editor (R4N-WAV/anbu@497f1d2 Source/PluginEditor.cpp: logoWord அன்பு, Catamaran 800, logoLit #FFE9B0; by R4N in Barlow 600), set from the plug-in's own fonts (Resources/ui).",
-      "brandRevision": "anbu-2026-12"
+      "provenance": "Anbu 2 (R4N-WAV/anbu@4c90b3b, 2.0.0-beta.1): the header band of the rendered face (tools/face/studies3.py, variant 'twotone': oxblood #7A2021, wordmark அன்பு in Catamaran 800, 'OPTICAL LEVELLER' in Archivo Expanded 600, cream #EFE6CF), set at cover size from the same fonts.",
+      "brandRevision": "anbu-2026-12b"
     },
     "panel": {
       "path": "r4n.anbu/panel.jpg",
-      "sha256": "a88f30258495d60c4e99c033403622e5444ad11a73eadbaeb9b99ea07abd854e",
-      "size": 285227,
+      "sha256": "628580bf67fc644bda8da5abdba9da10892b940c53eb7614d207002409061f5d",
+      "size": 343705,
       "type": "image/jpeg",
-      "width": 1600,
-      "height": 1178,
-      "provenance": "R4N-WAV/anbu@497f1d2 (Anbu 1.0.0 source): AnbuSnapshot (Tests/AnbuSnapshot.cpp, ANBU_BUILD_SNAPSHOT=ON) 'out.png 2 panel'"
+      "width": 1040,
+      "height": 2480,
+      "provenance": "R4N-WAV/anbu@4c90b3b (Anbu 2.0.0-beta.1 source): AnbuSnapshot (Tests/AnbuSnapshot.cpp, ANBU_BUILD_SNAPSHOT=ON) 'out.png 2 panel', Linux/xvfb"
     },
-    "output": {
-      "path": "r4n.anbu/output.jpg",
-      "sha256": "8482e683b692a5c01188bed47e9b10846b44288d305e2a83288d1c8c997189ba",
-      "size": 283053,
+    "limit": {
+      "path": "r4n.anbu/limit.jpg",
+      "sha256": "be8bbfbd7303f1d2029c5443f10a7a18809d3bed3502d0d9f59f352e626767e3",
+      "size": 343521,
       "type": "image/jpeg",
-      "width": 1600,
-      "height": 1178,
-      "provenance": "same build: AnbuSnapshot 'out.png 2 out'"
+      "width": 1040,
+      "height": 2480,
+      "provenance": "same build: AnbuSnapshot 'out.png 2 limit' (Limit and Auto Gain on, meter fed 8 dB)"
+    },
+    "presets": {
+      "path": "r4n.anbu/presets.jpg",
+      "sha256": "05e29a32865045fb9abe3d6c737130784474acde48586dc57a54bac91fbcc4a2",
+      "size": 304990,
+      "type": "image/jpeg",
+      "width": 1040,
+      "height": 2480,
+      "provenance": "same build: AnbuSnapshot 'out.png 2 menu' (preset browser open)"
     }
   }
 }

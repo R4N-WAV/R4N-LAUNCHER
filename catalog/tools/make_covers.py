@@ -169,21 +169,28 @@ def gradient_fill(mask: Image.Image, top, bottom) -> Image.Image:
 # products: each returns (cover image, provenance string)
 
 def anbu():
-    # the lockup from Anbu's own editor: அன்பு in Catamaran 800 lit #FFE9B0, "by R4N" in Barlow 600, on the red panel
+    # Anbu 2 (the "Two-tone" face): the cream wordmark அன்பு reversed out of the oxblood enamel header band of the
+    # panel, on its ivory plate, with the band's "OPTICAL LEVELLER" line
     word = text_mask("அன்பு", font("catamaran800.ttf", 300))
-    by = text_mask("by R4N", font("barlow600.ttf", 70))
-    mark = stack([(word, 0), (by, 26)])
+    sub = text_mask("OPTICAL  LEVELLER", font("ArchivoExpanded-600.ttf", 56), tracking=0.12)
+    mark = stack([(word, 0), (sub, 40)])
     s = fit(mark, "r4n.anbu")
     m = scaled(mark, s)
-    base = radial((160, 44, 36), (78, 18, 16), center=(0.5, 0.38), radius=0.95)
+    base = radial((236, 228, 208), (212, 201, 177), center=(0.5, 0.40), radius=0.95)
+    base = grain(base, 6, 3)
     d = ImageDraw.Draw(base)
-    inset = 70
-    d.rounded_rectangle((inset, inset, SIZE - inset, SIZE - inset), radius=26, outline=(206, 160, 98), width=3)
-    d.rounded_rectangle((inset + 14, inset + 14, SIZE - inset - 14, SIZE - inset - 14), radius=20, outline=(120, 34, 28), width=2)
-    base = grain(base, 10, 3)
-    place(base, gradient_fill(m, (255, 239, 196), (240, 198, 128)), m, 0.5, shadow=((40, 8, 6), (0, 6), 6, 0.7),
-          glow=((255, 214, 150), 26, 0.35))
-    return base, "Lockup as drawn by Anbu's editor (R4N-WAV/anbu@497f1d2 Source/PluginEditor.cpp: logoWord அன்பு, Catamaran 800, logoLit #FFE9B0; by R4N in Barlow 600), set from the plug-in's own fonts (Resources/ui)."
+    pad_x, pad_y = 120, 120
+    bx0, by0 = (SIZE - m.width) // 2 - pad_x, (SIZE - m.height) // 2 - pad_y
+    bx1, by1 = SIZE - bx0, SIZE - by0
+    shadow = Image.new("L", base.size, 0)
+    ImageDraw.Draw(shadow).rounded_rectangle((bx0 + 10, by0 + 14, bx1 + 10, by1 + 14), radius=34, fill=150)
+    base.paste(Image.new("RGB", base.size, (70, 50, 36)), (0, 0), shadow.filter(ImageFilter.GaussianBlur(22)))
+    band = Image.new("L", base.size, 0)
+    ImageDraw.Draw(band).rounded_rectangle((bx0, by0, bx1, by1), radius=34, fill=255)
+    base.paste(gradient_fill(Image.new("L", base.size), (130, 36, 34), (104, 26, 27)), (0, 0), band)
+    d.rounded_rectangle((bx0, by0, bx1, by1), radius=34, outline=(176, 150, 110), width=3)
+    place(base, gradient_fill(m, (242, 233, 212), (228, 214, 186)), m, 0.5, shadow=((40, 8, 6), (0, 4), 4, 0.55))
+    return base, "Anbu 2 (R4N-WAV/anbu@4c90b3b, 2.0.0-beta.1): the header band of the rendered face (tools/face/studies3.py, variant 'twotone': oxblood #7A2021, wordmark அன்பு in Catamaran 800, 'OPTICAL LEVELLER' in Archivo Expanded 600, cream #EFE6CF), set at cover size from the same fonts."
 
 
 def atelier():

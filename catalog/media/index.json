@@ -94,25 +94,36 @@
     "r4n.anbu": [
       {
         "name": "panel.jpg",
-        "title": "Gain reduction",
-        "caption": "The panel with the meter on gain reduction, the tone display and the oversampling and phase choices.",
-        "version": "1.0.0",
-        "width": 1600,
-        "height": 1178,
-        "sha256": "a88f30258495d60c4e99c033403622e5444ad11a73eadbaeb9b99ea07abd854e",
-        "size": 285227,
-        "source": "R4N-WAV/anbu@497f1d2 (Anbu 1.0.0 source): AnbuSnapshot (Tests/AnbuSnapshot.cpp, ANBU_BUILD_SNAPSHOT=ON) 'out.png 2 panel'"
+        "title": "The strip",
+        "caption": "The whole panel under the top bar.",
+        "version": "2.0.0-beta.1",
+        "width": 1040,
+        "height": 2480,
+        "sha256": "628580bf67fc644bda8da5abdba9da10892b940c53eb7614d207002409061f5d",
+        "size": 343705,
+        "source": "R4N-WAV/anbu@4c90b3b (Anbu 2.0.0-beta.1 source): AnbuSnapshot (Tests/AnbuSnapshot.cpp, ANBU_BUILD_SNAPSHOT=ON) 'out.png 2 panel', Linux/xvfb"
       },
       {
-        "name": "output.jpg",
-        "title": "Output level",
-        "caption": "The same panel with the meter switched to output level.",
-        "version": "1.0.0",
-        "width": 1600,
-        "height": 1178,
-        "sha256": "8482e683b692a5c01188bed47e9b10846b44288d305e2a83288d1c8c997189ba",
-        "size": 283053,
-        "source": "same build: AnbuSnapshot 'out.png 2 out'"
+        "name": "limit.jpg",
+        "title": "Limit and Auto Gain",
+        "caption": "LIMIT and AUTO GAIN on, the needle at 8 dB.",
+        "version": "2.0.0-beta.1",
+        "width": 1040,
+        "height": 2480,
+        "sha256": "be8bbfbd7303f1d2029c5443f10a7a18809d3bed3502d0d9f59f352e626767e3",
+        "size": 343521,
+        "source": "same build: AnbuSnapshot 'out.png 2 limit' (Limit and Auto Gain on, meter fed 8 dB)"
+      },
+      {
+        "name": "presets.jpg",
+        "title": "Presets",
+        "caption": "The preset browser that opens from the top bar.",
+        "version": "2.0.0-beta.1",
+        "width": 1040,
+        "height": 2480,
+        "sha256": "05e29a32865045fb9abe3d6c737130784474acde48586dc57a54bac91fbcc4a2",
+        "size": 304990,
+        "source": "same build: AnbuSnapshot 'out.png 2 menu' (preset browser open)"
       }
     ],
     "r4n.atelier": [

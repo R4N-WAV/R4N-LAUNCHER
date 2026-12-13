@@ -33,7 +33,7 @@ FACTS_WIN = "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11,
 
 # release each page describes: the catalog buildId and the (corrected) version
 RELEASES = {
-    "r4n.anbu": ("r4n.anbu@1.0.0+497f1d2aaf20.fc87427e1c60", "1.0.0"),
+    "r4n.anbu": ("r4n.anbu@2.0.0-beta.1+4c90b3b5a3c1.bc098d768ac6", "2.0.0-beta.1"),
     "r4n.atelier": ("r4n.atelier@1.0.0+7fd3cbb8ae45.66a292be51d9", "0.4.0"),
     "r4n.cry": ("r4n.cry@1.1.0+28f59474a041.6f18f2efdaef", "1.1.0"),
     "r4n.ih1": ("r4n.ih1@1.0.0+bad885debfbb.900f423861e3", "0.6.0"),
@@ -47,23 +47,27 @@ RELEASES = {
 
 PAGES = {
     "r4n.anbu": {
-        "purpose": "Levels a vocal the way an optical compressor does, then thickens it with a warm console colour.",
+        "revision": 2,
+        "purpose": "Levels a vocal the way an optical compressor does and thickens it with colour, in a slim 500-series strip.",
         "features": [
             ("peak-reduction", "Even out a performance", "PEAK REDUCTION",
-             "Turn PEAK REDUCTION up until the loud phrases sit with the quiet ones. The gain reduction meter shows how hard Anbu is working; the release follows the material like an opto cell rather than snapping back."),
+             "Turn PEAK REDUCTION up until the loud phrases sit with the quiet ones. The needle meter shows the gain reduction; the release follows the material like an opto cell. At high settings the bass of a kick or an 808 stays in proportion."),
             ("color", "Add body without EQ", "COLOR",
-             "COLOR drives a console-style stage that adds harmonics under the voice. A little makes a thin vocal fuller and closer; the tone display shows the harmonics it adds."),
+             "COLOR adds harmonics under the voice: at 0 it is clean, around the middle a thin vocal gets fuller and closer, and at the top it saturates audibly."),
             ("compress-limit", "Choose how it catches peaks", "COMPRESS / LIMIT",
-             "COMPRESS keeps the gentle, program-dependent levelling. LIMIT catches the edges of shouted lines harder, for vocals that have to stay on top of a dense mix."),
+             "COMPRESS keeps the gentle, program-dependent levelling. LIMIT is steeper and holds every peak at or below -1 dBFS, even with OUTPUT turned up."),
             ("auto-gain", "Compare at the same loudness", "AUTO GAIN",
-             "With AUTO GAIN on, Anbu matches its output to its input level, so you hear what the levelling and colour change rather than just a louder signal. MIX blends in the untouched voice."),
+             "With AUTO GAIN on, Anbu matches its output loudness to its input, so you hear the levelling and colour rather than a level change; it does not jump up when you turn PEAK REDUCTION down. MIX blends in the untouched voice, exactly in time."),
         ],
-        "gallery": [("panel", "panel.jpg", "Gain reduction", "The panel with the meter on gain reduction, the tone display and the oversampling and phase choices.",
-                     "Anbu's red panel: a large needle meter reading gain reduction, the PEAK REDUCTION and COLOR controls on the left, input, output and mix on the right."),
-                    ("output", "output.jpg", "Output level", "The same panel with the meter switched to output level.",
-                     "Anbu's panel with the needle meter switched to output level.")],
-        "facts": [FACTS_WIN, "Oversampling off, 2x, 4x or 8x, with low-latency or linear phase", "Also built for macOS (VST3 and Audio Unit) by its own repository"],
-        "source": "R4N-WAV/anbu@497f1d2: Source/PluginProcessor.cpp (parameters Peak Reduction, Color, Mode Compress/Limit, Input, Output, Mix, Noise, Auto Gain, Oversampling, OS Phase), Source/PluginEditor.cpp",
+        "featuresRemoved": ["noise", "oversampling", "phase", "analyser"],   # 1.0 controls that 2.0 no longer has
+        "gallery": [("panel", "panel.jpg", "The strip", "The whole panel: the GR meter, PEAK REDUCTION with COMPRESS / LIMIT, then INPUT, COLOR, OUTPUT, MIX and AUTO GAIN, under the top bar.",
+                     "Anbu's ivory 500-series strip: a needle meter, a large PEAK REDUCTION knob beside the COMPRESS and LIMIT buttons, and an oxblood panel with INPUT, COLOR, OUTPUT, MIX and AUTO GAIN."),
+                    ("limit", "limit.jpg", "Limit and Auto Gain", "LIMIT and AUTO GAIN switched on, the needle reading 8 dB of gain reduction.",
+                     "Anbu's panel with the LIMIT and AUTO GAIN lamps lit and the meter needle at 8 dB."),
+                    ("presets", "presets.jpg", "Presets", "The preset browser that opens from the top bar: search, factory and user presets by category.",
+                     "Anbu's preset browser over the panel, listing the categories Vocals, Instruments, Mix & Master, Color and Creative.")],
+        "facts": [FACTS_WIN, "Fixed linear-phase oversampling; 109 samples of latency at 48 kHz, compensated by the host", "Also built for macOS (VST3 and Audio Unit) by its own repository"],
+        "source": "R4N-WAV/anbu@4c90b3b: Source/PluginProcessor.cpp (parameters Peak Reduction, Color, Input, Output, Mix, Mode Compress/Limit, Bypass, Auto Gain), Source/PluginEditor.cpp",
         "missing": "No listening examples have been published for Anbu yet.",
     },
     "r4n.atelier": {
@@ -244,12 +248,12 @@ PAGES = {
 }
 
 GALLERY_SOURCES: dict[str, Path] = {}   # every capture lives in catalog/media/<productId>
-TINTS = {"r4n.anbu": "#A0302A", "r4n.atelier": "#AB8954", "r4n.cry": "#3E66D6", "r4n.ih1": "#7A62C8", "r4n.isai": "#B8893E",
+TINTS = {"r4n.anbu": "#7A2021", "r4n.atelier": "#AB8954", "r4n.cry": "#3E66D6", "r4n.ih1": "#7A62C8", "r4n.isai": "#B8893E",
          "r4n.kural": "#1F6F86", "r4n.mq5": "#2A2A2C", "r4n.neethi": "#D8488A", "r4n.thudi": "#BA5442", "r4n.x": "#A89E88"}
 
 
 # a product whose colour scheme changed after the first covers gets a new brand revision (and a new cover)
-BRANDS = {"r4n.mq5": "mq5-2026-12c"}
+BRANDS = {"r4n.mq5": "mq5-2026-12c", "r4n.anbu": "anbu-2026-12b"}   # anbu-2026-12b: the ivory / oxblood 2.0 face
 
 
 def media_provenance(pid: str, name: str) -> str:
@@ -288,7 +292,7 @@ def main():
             "schema": 1, "productId": pid, "releaseId": build, "version": version, "revision": page.get("revision", 1), "complete": True,
             "purpose": page["purpose"],
             "features": [{"id": i, "title": t, "body": b, **({"control": c} if c else {})} for i, t, c, b in page["features"]],
-            "featuresRemoved": [],
+            "featuresRemoved": page.get("featuresRemoved", []),
             "brand": {"revision": brand, "coverId": "cover", "tint": TINTS[pid]},
             "gallery": gallery, "audio": [], "facts": page["facts"], "missing": page.get("missing"), "source": page["source"],
             "assets": assets,

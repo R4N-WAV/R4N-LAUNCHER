@@ -6,6 +6,7 @@ pages. Each cover's provenance is recorded in its page (`assets.cover.provenance
 | File | From | Licence |
 |---|---|---|
 | `fonts/catamaran800.ttf`, `fonts/barlow600.ttf`, `fonts/barlow700.ttf` | R4N-WAV/anbu@497f1d2 `Resources/ui` (the fonts Anbu and Kural draw their marks with) | SIL Open Font License 1.1 |
+| `fonts/ArchivoExpanded-600.ttf` | Archivo (Omnibus-Type, Google Fonts, wdth 125 wght 600): the panel print of Anbu 2 (4 UI KIT panel typography), used on its cover | SIL Open Font License 1.1 |
 | `fonts/BarlowCondensed-SemiBold.ttf` | R4N-WAV/thudi@b80ff41 `assets/fonts` | SIL Open Font License 1.1 |
 | `fonts/CormorantGaramond-Italic-wght.ttf` | google/fonts `ofl/cormorantgaramond` (the font Atelier's build fetches for its header) | SIL Open Font License 1.1 |
 | `fonts/Inter-Bold.otf`, `fonts/Inter-SemiBold.otf` | Inter 4 (rsms/inter, Debian `fonts-inter`): the interim MQ-5 lockup, after the label on MQ-5's panel renders | SIL Open Font License 1.1 |
