@@ -4,6 +4,7 @@ using System.Threading;
 using System.Windows;
 using R4N.Launcher.Core.Catalog;
 using R4N.Launcher.Core.Install;
+using R4N.Launcher.Core.Manager;
 using R4N.Launcher.Core.Operations;
 using R4N.Launcher.Core.Platform;
 using R4N.Launcher.Core.Prompts;
@@ -91,7 +92,10 @@ public partial class App : Application
         var pages = new PresentationLibrary(images, http, Path.Combine(paths.Root, "media"));
         var plugins = new PluginsViewModel(catalog, detector, engine, packages, receipts, history, images, pages, settings, paths, _log,
                                            version, system.WindowsBuild);
-        var window = new MainWindow(new MainViewModel(plugins, prompts, promptsError, settings, paths, version));
+        var pluginFolders = new WindowsPluginFolders(locations, () => settings.CustomVst2Folders, () => settings.FlStudioDatabaseFolder);
+        var removal = new PluginRemovalService(new WindowsRecycleBinRemover(new WindowsInstallerRunner()), new RestartManagerLockInspector(), _log);
+        var manager = new PluginManagerViewModel(pluginFolders, removal, settings, paths, _log);
+        var window = new MainWindow(new MainViewModel(plugins, prompts, promptsError, manager, settings, paths, version));
         MainWindow = window;
         window.Show();
         _log.Info($"R4N Launcher {version} started on Windows build {system.WindowsBuild}");

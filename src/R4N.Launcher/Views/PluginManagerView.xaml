@@ -1,0 +1,99 @@
+<UserControl x:Class="R4N.Launcher.Views.PluginManagerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             Foreground="{StaticResource Text}">
+    <UserControl.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RescanCommand}" />
+    </UserControl.InputBindings>
+    <!-- Every VST2, VST3 and AAX plug-in on the PC, whoever made it: a searchable list with Open folder and Delete.
+         Same page edge, heading and row style as Prompts. -->
+    <Grid Margin="24,24,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- heading and page tools -->
+        <DockPanel Margin="0,0,0,16">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button x:Name="DeleteSelectedButton" Content="{Binding DeleteSelectedText}" Command="{Binding DeleteSelectedCommand}" Style="{StaticResource Danger}" Margin="0,0,8,0"
+                        Visibility="{Binding HasSelection, Converter={StaticResource BoolToCollapsed}}" ToolTip="Delete (moves the plug-ins to the Recycle Bin and removes them from FL Studio)"
+                        AutomationProperties.Name="Delete selected plug-ins" />
+                <Button x:Name="RescanButton" Content="Rescan" Command="{Binding RescanCommand}" ToolTip="F5" AutomationProperties.Name="Rescan plug-in folders" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock x:Name="Heading" Text="Plug-in manager" Style="{StaticResource PageTitle}" AutomationProperties.HeadingLevel="Level1" Focusable="True" />
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Meta}" Margin="0,4,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- search and format -->
+        <WrapPanel Grid.Row="1" Margin="0,0,0,12">
+            <Grid Width="300" Margin="0,0,12,8">
+                <TextBox x:Name="SearchBox" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search plug-ins" />
+                <TextBlock Text="Search name, maker or folder  (Ctrl+F)" Style="{StaticResource MutedText}" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                           Visibility="{Binding Search, Converter={StaticResource NullToVisible}}" />
+            </Grid>
+            <RadioButton Style="{StaticResource Chip}" Content="{Binding AllLabel}" IsChecked="{Binding FormatAll}" GroupName="format" Margin="0,0,8,8" AutomationProperties.Name="Show all formats" />
+            <RadioButton Style="{StaticResource Chip}" Content="{Binding Vst3Label}" IsChecked="{Binding FormatVst3}" GroupName="format" Margin="0,0,8,8" AutomationProperties.Name="Show VST3 plug-ins" />
+            <RadioButton Style="{StaticResource Chip}" Content="{Binding Vst2Label}" IsChecked="{Binding FormatVst2}" GroupName="format" Margin="0,0,8,8" AutomationProperties.Name="Show VST2 plug-ins" />
+            <RadioButton Style="{StaticResource Chip}" Content="{Binding AaxLabel}" IsChecked="{Binding FormatAax}" GroupName="format" Margin="0,0,8,8" AutomationProperties.Name="Show AAX plug-ins" />
+        </WrapPanel>
+
+        <!-- outcome of the last deletion -->
+        <Border Grid.Row="2" Margin="0,0,0,12" Padding="16,10" Style="{StaticResource Card}"
+                BorderBrush="{Binding BannerTone, Converter={StaticResource ToneToBrush}}"
+                Visibility="{Binding Banner, Converter={StaticResource NullToCollapsed}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Dismiss" Command="{Binding DismissBannerCommand}" />
+                <TextBlock Text="{Binding Banner}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="3">
+            <ListBox x:Name="PluginList" Style="{StaticResource Rows}" ItemsSource="{Binding View}" SelectionMode="Extended" AutomationProperties.Name="Installed plug-ins"
+                     SelectionChanged="OnSelectionChanged">
+                <ListBox.InputBindings>
+                    <KeyBinding Key="Delete" Command="{Binding DeleteSelectedCommand}" />
+                </ListBox.InputBindings>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="14,9,8,9" AutomationProperties.Name="{Binding AutomationName}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="56" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border CornerRadius="4" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,2,0,0">
+                                <TextBlock Text="{Binding Format}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource Muted}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Meta}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                                           Visibility="{Binding Detail, Converter={StaticResource NullToCollapsed}}" />
+                                <TextBlock Text="{Binding Path}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding Path}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="{Binding FlText}" Style="{StaticResource Meta}" VerticalAlignment="Center" Margin="0,0,12,0"
+                                       ToolTip="Listed in FL Studio's Plugin Manager and/or starred as a favorite; Delete removes these entries too" />
+                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Open folder" Style="{StaticResource Ghost}" Command="{Binding DataContext.OpenFolderCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{Binding Name, StringFormat='Open the folder of {0}'}" />
+                                <Button Content="Delete…" Style="{StaticResource Danger}" Margin="8,0,0,0" Command="{Binding DataContext.DeleteCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{Binding Name, StringFormat='Delete {0}'}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Prose}" Foreground="{StaticResource Muted}" Margin="14,12,0,0" TextWrapping="Wrap"
+                       Visibility="{Binding IsEmpty, Converter={StaticResource BoolToCollapsed}}" />
+            <ProgressBar IsIndeterminate="True" VerticalAlignment="Top" Width="280" HorizontalAlignment="Left" Margin="14,12,0,0" AutomationProperties.Name="Scanning plug-in folders"
+                         Visibility="{Binding Busy, Converter={StaticResource BoolToCollapsed}}" />
+        </Grid>
+    </Grid>
+</UserControl>
