@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "productId": "r4n.ringo",
+  "displayName": "Ringo",
+  "description": "Rearrange drum loops into new time signatures with independent metronomes, swing and transient-aware slicing.",
+  "category": "Effect",
+  "version": "1.0.0-beta.1",
+  "buildId": "r4n.ringo@1.0.0-beta.1+b60e797acfb4.82c445072b2f",
+  "channel": "beta",
+  "platform": "win-x64",
+  "sourceRepo": "R4N-WAV/R4N-LAUNCHER",
+  "sourceCommit": "b60e797acfb4e7c2268c43f06e4591decedc6c56",
+  "minLauncherVersion": "1.0.0",
+  "minWindowsBuild": 17763,
+  "method": "installer",
+  "installer": {
+    "name": "Ringo-1.0.0-beta.1-win-x64-setup.exe",
+    "sha256": "82c445072b2f511652c41d8ff679eeb0a8778fb3199425e9dd3d504a93527bf0",
+    "size": 4081510,
+    "family": "nsis",
+    "uninstallKey": "4 Audio Ringo",
+    "scope": "machine"
+  },
+  "bundle": {
+    "name": "Ringo.vst3",
+    "root": "vst3"
+  },
+  "files": [
+    {
+      "root": "vst3",
+      "path": "Ringo.vst3/Contents/x86_64-win/Ringo.vst3",
+      "sha256": "4df92796f7671ca59d86dc5360471d2071d16a80280d912c62353c6b90e8a774",
+      "size": 4595712
+    }
+  ],
+  "previews": [
+    {
+      "title": "4/4 to 7/8, then swing and Character",
+      "name": "Ringo-Comparison.wav",
+      "sha256": "7e31438bb3d749c2228461d39178b33769d4bf536e9ee00499f45c0ea1640c95",
+      "size": 2592102
+    }
+  ]
+}

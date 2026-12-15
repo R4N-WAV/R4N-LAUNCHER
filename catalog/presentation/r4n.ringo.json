@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "productId": "r4n.ringo",
+  "releaseId": "r4n.ringo@1.0.0-beta.1+b60e797acfb4.82c445072b2f",
+  "version": "1.0.0-beta.1",
+  "revision": 1,
+  "complete": true,
+  "purpose": "Turn a straight drum loop into a new rhythm. Slice it into a different time signature and listen to the two pulses together.",
+  "features": [
+    {
+      "id": "meter",
+      "title": "Move from 4/4 to 7/8",
+      "body": "Keep the tempo to hear seven eighth notes per cycle, or choose Bar to fit all seven into the original bar. Switch on both metronomes to hear where the beats meet. Coincident clicks play once.",
+      "control": "Tempo / Bar"
+    },
+    {
+      "id": "rhythm",
+      "title": "Change the pocket",
+      "body": "Use Chop to divide a pulse into up to eight slices. Add Swing, substitute hits with Variation and shorten the tails with Gate.",
+      "control": "Rhythm"
+    },
+    {
+      "id": "tone",
+      "title": "Shape the sound",
+      "body": "Press Character to reveal Colour, Punch, Thickness and Clarity. Press it again to switch the processing on or off.",
+      "control": "Character"
+    }
+  ],
+  "featuresRemoved": [],
+  "brand": {
+    "revision": "ringo-01",
+    "coverId": "cover",
+    "tint": "#C8C2B7"
+  },
+  "gallery": [
+    {
+      "id": "rhythm",
+      "title": "Rhythm",
+      "caption": "Waveform and time signature controls with Swing, Chop, Variation and Gate.",
+      "alt": "Ringo editor. Waveform and time signature controls with Swing, Chop, Variation and Gate.",
+      "assetId": "rhythm",
+      "verifiedRelease": "1.0.0-beta.1"
+    },
+    {
+      "id": "character",
+      "title": "Character",
+      "caption": "Character bank with Colour, Punch, Thickness and Clarity.",
+      "alt": "Ringo editor. Character bank with Colour, Punch, Thickness and Clarity.",
+      "assetId": "character",
+      "verifiedRelease": "1.0.0-beta.1"
+    }
+  ],
+  "audio": [
+    {
+      "id": "comparison",
+      "title": "From 4/4 to 7/8 at 120 BPM",
+      "caption": "The dry loop switches to 7/8 at 4 seconds. At 11 seconds, listen for swing, shorter gates and Character.",
+      "assetId": "comparison"
+    }
+  ],
+  "facts": [
+    "Windows x64 VST3 effect",
+    "24 ms reported latency",
+    "Machine-wide installation requires administrator access"
+  ],
+  "missing": "Beta. Native Windows and FL Studio testing are pending.",
+  "source": "4 Audio Ringo 1.0.0 evaluation build, packaged at R4N-WAV/R4N-LAUNCHER@b60e797. Captures from the Windows VST3 under Wine.",
+  "assets": {
+    "cover": {
+      "path": "r4n.ringo/cover.jpg",
+      "sha256": "bfd00eae707cfc5bd723b7fd235e55f670a848ce79ddb5c5d137cf6efadadab0",
+      "size": 563158,
+      "type": "image/jpeg",
+      "provenance": "Rendered from the Ringo wordmark in the original Blender scene.",
+      "width": 1200,
+      "height": 1200,
+      "brandRevision": "ringo-01"
+    },
+    "rhythm": {
+      "path": "r4n.ringo/rhythm.png",
+      "sha256": "7b9089d412cc49a2b24b6404c52f4acdc22ebf9670830944bc37137f4675a656",
+      "size": 632294,
+      "type": "image/png",
+      "provenance": "Captured from the packaged Windows VST3 in an SDK host under Wine.",
+      "width": 960,
+      "height": 624
+    },
+    "character": {
+      "path": "r4n.ringo/character.png",
+      "sha256": "182553ad9eded849e04ddc7b3a1741e9652b53a5ad4f73a567d317b588270f9e",
+      "size": 642882,
+      "type": "image/png",
+      "provenance": "Captured from the packaged Windows VST3 in an SDK host under Wine.",
+      "width": 960,
+      "height": 624
+    },
+    "comparison": {
+      "path": "r4n.ringo/comparison.wav",
+      "sha256": "7e31438bb3d749c2228461d39178b33769d4bf536e9ee00499f45c0ea1640c95",
+      "size": 2592102,
+      "type": "audio/wav",
+      "provenance": "Original synthesized drums rendered through the Ringo engine.",
+      "durationMs": 18000
+    }
+  }
+}
