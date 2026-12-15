@@ -20,6 +20,7 @@ public class GeneratedFeedTests
             d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-1.json"));
             d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-2.json"));
             d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-3.json"));   // live on 2026-12-07 (no Cry 1.6.0)
+            d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-4.json"));   // live on 2026-12-15 (sequence 17)
         }
         return d;
     }
