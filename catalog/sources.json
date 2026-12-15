@@ -21,6 +21,7 @@
     { "productId": "r4n.atelier", "displayName": "Atelier", "repo": "R4N-WAV/Sonic-Lab" },
     { "productId": "r4n.mq5",     "displayName": "MQ-5",    "repo": "R4N-WAV/MQ-5",      "artwork": "catalog/presentation/assets/r4n.mq5/cover.jpg",
       "withoutManifest": { "family": "nsis", "uninstallKey": "R4N MQ-5", "bundle": "MQ-5.vst3", "category": "Effect",
-                           "description": "Five-band dynamic EQ: each band is an EQ, PUMP, COMP/EXPAND or CLIP/DECLIP, with Input, Output and Auto Gain." } }
+                           "description": "Five-band dynamic EQ: each band is an EQ, PUMP, COMP/EXPAND or CLIP/DECLIP, with Input, Output and Auto Gain." } },
+    { "productId": "r4n.ringo",   "displayName": "Ringo",   "repo": "R4N-WAV/R4N-LAUNCHER", "artwork": "catalog/presentation/assets/r4n.ringo/cover.jpg" }
   ]
 }

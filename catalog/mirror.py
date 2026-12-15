@@ -60,7 +60,8 @@ def publish(folder: Path, source_repo: str, source_tag: str) -> None:
     files.append(folder / "r4n-manifest.json")
     pre = ["--prerelease"] if SEMVER.match(ver).group(4) or m["channel"] == "beta" else []
     notes = folder / "_notes.md"
-    notes.write_text(
+    # Local packages have no upstream private release to cite.
+    notes.write_text((folder / "notes.md").read_text(encoding="utf-8") if source_repo == DIST else
         f"{m['displayName']} {ver} for Windows (VST3, 64-bit): the distribution copy used by the R4N Launcher.\n\n"
         f"The files are identical, byte for byte, to release {source_tag} of {source_repo} (built from "
         f"`{m['sourceCommit']}`), whose source code is private.\n\n"
