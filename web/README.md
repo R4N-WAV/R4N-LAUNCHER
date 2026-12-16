@@ -29,3 +29,11 @@ the default branch (and after catalog runs); a push to another branch only build
 Try it locally: put a `feed.json` in `web/` (the payload of `catalog.json`, e.g.
 `python catalog/envelope.py verify catalog.json --extract web/feed.json`) and run
 `python -m http.server --directory web`.
+
+## Download page
+
+`web/download/index.html` is a password-protected download page for the Windows setup, published with the site at
+`…/R4N-LAUNCHER/download/`. The download details are encrypted in the page (AES-256-GCM, key from the password by
+PBKDF2-SHA-256, 600,000 iterations), so the link cannot be read without the password. Rebuild it for a new release
+or a new password with `node download/seal.mjs '<password>' web/download/index.html` (template:
+`download/page.template.html`). The password itself is never stored in the repository.
