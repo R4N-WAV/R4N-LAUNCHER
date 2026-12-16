@@ -1,9 +1,9 @@
-; 4 Audio Launcher setup (Inno Setup 6.7+). Built by CI:
+﻿; 4 Audio Launcher setup (Inno Setup 6.7+). Built by CI:
 ;   ISCC.exe /DAppVersion=1.2.1 /DPublishDir=<dotnet publish output> installer\4Audio-Launcher.iss
-; Per-user install, no administrator rights: %LocalAppData%\Programs\4 Audio Launcher.
-; Uninstalling removes the program only. Installed plug-ins and the prompt library
-; (%LocalAppData%\R4N\Launcher, the data folder kept from the R4N Launcher so upgrades keep everything) are kept.
-; Brand art (icon, wizard image) comes from brand/make_brand.py.
+; Per-user install, no administrator rights: %LocalAppData%\Programs\4 Audio\Launcher (vendor folder per 4 UI KIT
+; tokens/brand.json). Uninstalling removes the program only. Installed plug-ins and the prompt library
+; (%LocalAppData%\4 Audio\Launcher; the launcher moves an R4N Launcher's data there at its first start) are kept.
+; The icon and wizard image are the 4 (4 UI KIT artwork) placed by brand/make_brand.py.
 
 #ifndef AppVersion
   #define AppVersion "1.2.1"
@@ -20,11 +20,12 @@ AppVersion={#AppVersion}
 AppVerName=4 Audio Launcher {#AppVersion}
 AppPublisher=4 Audio
 AppPublisherURL=https://github.com/R4N-WAV/R4N-LAUNCHER
+AppCopyright=© 4 Audio
 VersionInfoVersion={#AppVersion}
 VersionInfoCompany=4 Audio
 VersionInfoProductName=4 Audio Launcher
 VersionInfoDescription=4 Audio Launcher setup
-DefaultDirName={localappdata}\Programs\4 Audio Launcher
+DefaultDirName={localappdata}\Programs\4 Audio\Launcher
 ; move an R4N Launcher installation to the new folder instead of reusing "R4N Launcher"
 UsePreviousAppDir=no
 DisableProgramGroupPage=yes

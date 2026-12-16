@@ -26,8 +26,9 @@
                         WindowChrome.IsHitTestVisibleInChrome="True" Command="{Binding HomeCommand}"
                         AutomationProperties.Name="4 Audio Launcher home" ToolTip="Library home">
                     <StackPanel Orientation="Horizontal">
-                        <Image Source="/Assets/4audio-logo.png" Height="16" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
-                        <TextBlock Text="Launcher" FontSize="12.5" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Muted}" />
+                        <!-- the 4 as supplied (4 UI KIT), then the name in its own space in the kit's bar type -->
+                        <Image Source="/Assets/4_white.png" Height="22" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
+                        <TextBlock Text="4 AUDIO LAUNCHER" FontFamily="{StaticResource BrandFont}" FontSize="13" FontWeight="SemiBold" Margin="10,1,0,0" VerticalAlignment="Center" Foreground="{StaticResource Text}" />
                     </StackPanel>
                 </Button>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -145,7 +146,7 @@
 
                                 <TextBlock Text="About" Style="{StaticResource Label}" Margin="0,22,0,8" />
                                 <StackPanel Orientation="Horizontal">
-                                    <Image Source="/Assets/4audio-logo.png" Height="26" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="4 Audio" />
+                                    <Image Source="/Assets/4_white.png" Height="40" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="4 Audio" />
                                     <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding DataContext.Version, ElementName=Shell}" FontWeight="SemiBold" AutomationProperties.Name="Launcher version" />
                                         <TextBlock Text="Installs, updates and repairs 4 Audio plug-ins with their own installers." Style="{StaticResource Meta}" />

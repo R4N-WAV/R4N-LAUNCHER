@@ -27,7 +27,7 @@ const sealed = JSON.stringify({ salt: b64(salt), iv: b64(iv), iter, data: b64(da
 
 const html = readFileSync(path.join(here, 'page.template.html'), 'utf8')
   .replace('@@SEALED@@', sealed)
-  .replace('@@MARK@@', readFileSync(path.join(root, 'src/R4N.Launcher/Assets/4audio-mark.png')).toString('base64'))
+  .replaceAll('@@MARK@@', readFileSync(path.join(root, 'src/R4N.Launcher/Assets/4_white.png')).toString('base64'))
   .replace('@@FAVICON@@', readFileSync(path.join(root, 'web/icons/favicon.png')).toString('base64'));
 writeFileSync(out, html);
 console.log(`sealed ${details.url} -> ${out}`);

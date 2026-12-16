@@ -39,7 +39,7 @@ keeps the same AppId, so 1.2.0 installs over 1.1.x and 1.0.x and keeps settings,
 
 ## Useful switches
 
-- `R4N_LAUNCHER_DATA`: use another data folder instead of `%LocalAppData%\R4N\Launcher` (testing).
+- `R4N_LAUNCHER_DATA`: use another data folder instead of `%LocalAppData%\4 Audio\Launcher` (testing).
 - `R4N_CATALOG_URL`: read the catalog from another `catalog.json` URL. It must be an allowed GitHub address, and
   the signature rules are unchanged.
 - `R4N_LAUNCHER_METRICS`: write start-up timings to the given file (used by `ci/measure.ps1`).
@@ -48,9 +48,9 @@ keeps the same AppId, so 1.2.0 installs over 1.1.x and 1.0.x and keeps settings,
 
 | What | Where |
 |---|---|
-| Program | `%LocalAppData%\Programs\4 Audio Launcher` (an R4N Launcher install is moved here on upgrade) |
-| Prompt library | `%LocalAppData%\R4N\Launcher\prompts.db` (SQLite) |
-| Catalog cache, downloads (≤ 512 MiB, oldest removed first), logs, settings | `%LocalAppData%\R4N\Launcher\…` |
-| What the launcher installed and last verified | `%ProgramData%\R4N\Launcher\receipts` (user folder if not writable) |
-| Files the producer had put inside a plug-in's folder, saved before an update or removal | `Documents\4 Audio Launcher\Preserved files` (earlier: `Documents\R4N Launcher`) |
+| Program | `%LocalAppData%\Programs\4 Audio\Launcher` (an R4N Launcher install is replaced on upgrade) |
+| Prompt library | `%LocalAppData%\4 Audio\Launcher\prompts.db` (SQLite; an R4N Launcher's `R4N\Launcher` folder is moved here at the first start) |
+| Catalog cache, downloads (≤ 512 MiB, oldest removed first), logs, settings | `%LocalAppData%\4 Audio\Launcher\…` |
+| What the launcher installed and last verified | `%ProgramData%\4 Audio\Launcher\receipts` (user folder if not writable) |
+| Files the producer had put inside a plug-in's folder, saved before an update or removal | `Documents\4 Audio\Launcher\Preserved files` (earlier: `Documents\R4N Launcher`) |
 | Plug-ins | where each product's installer puts them (normally `C:\Program Files\Common Files\VST3`) |

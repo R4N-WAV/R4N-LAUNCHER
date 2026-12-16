@@ -15,15 +15,16 @@ remove 4 Audio plug-ins in one window. It also keeps a private, local prompt lib
 - **Settings** (a panel over the window, Ctrl+,): extra VST3 folders, motion, About, and **Repair**, which first
   checks every installation without changing anything and then repairs only what is damaged, to the exact version
   that is installed.
-- One integrated window: the 4 Audio mark in the title bar goes Home from anywhere; Windows' own caption buttons,
+- One integrated window: the 4 in the title bar goes Home from anywhere; Windows' own caption buttons,
   snap, system menu and keyboard shortcuts keep working.
 
 On the phone: https://r4n-wav.github.io/R4N-LAUNCHER/ has your prompts and *Check for updates* on the go
 ([web/README.md](web/README.md)).
 
 Download: the newest `launcher-v…` release of this repository (`4-Audio-Launcher-<version>-Windows-x64-Setup.exe`).
-The setup installs for your Windows user, with no administrator rights. Installed over an R4N Launcher, it moves the
-program to `4 Audio Launcher` and keeps prompts, settings and installed plug-ins (the data folder is unchanged).
+The setup installs for your Windows user, with no administrator rights. Installed over an R4N Launcher, it replaces it
+(program in `Programs\4 Audio\Launcher`) and moves its prompts and settings to `%LocalAppData%\4 Audio\Launcher`.
+Installed plug-ins stay.
 
 | Folder | What |
 |---|---|
@@ -33,7 +34,7 @@ program to `4 Audio Launcher` and keeps prompts, settings and installed plug-ins
 | `catalog/` | the signed product catalog: sources, builder, Sigstore envelope, distribution copies |
 | `publisher/kit/` | release tooling used by every plug-in repository |
 | `installer/`, `ci/`, `.github/workflows/` | launcher setup, measurement script, CI |
-| `brand/` | `make_brand.py`: the 4 Audio app icon, wordmark, web icons and setup wizard art |
+| `brand/` | the 4 from 4 UI KIT, as supplied, and `make_brand.py`, which places it on the app icon, web icons and setup art ([brand/README.md](brand/README.md)) |
 | `web/` | the phone version: prompts and Check for updates in the browser ([web/README.md](web/README.md)) |
 
 - How to build: [docs/BUILD.md](docs/BUILD.md)

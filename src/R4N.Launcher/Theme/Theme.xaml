@@ -48,6 +48,8 @@
     <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
+    <!-- the 4 UI KIT bar typeface, embedded (Assets/Fonts), for the name beside the 4 -->
+    <FontFamily x:Key="BrandFont">pack://application:,,,/Assets/Fonts/#Archivo Narrow</FontFamily>
 
     <!-- type scale (DIP): page title 28, section 20, card title 18, body 14.5, metadata 12.5 -->
     <system:Double x:Key="BodySize" xmlns:system="clr-namespace:System;assembly=System.Runtime">14.5</system:Double>

@@ -22,10 +22,11 @@
     <ProjectReference Include="..\R4N.Launcher.Core\R4N.Launcher.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- the 4 Audio marks (brand/make_brand.py): app icon, square mark, and the wordmark white on transparent -->
+    <!-- the 4 (4 UI KIT artwork as supplied, white version) and the app icon made from it by brand/make_brand.py;
+         the name beside it is set in the kit's bar typeface, Archivo Narrow SemiBold (SIL OFL) -->
     <Resource Include="Assets\4audio.ico" />
-    <Resource Include="Assets\4audio-mark.png" />
-    <Resource Include="Assets\4audio-logo.png" />
+    <Resource Include="Assets\4_white.png" />
+    <Resource Include="Assets\Fonts\ArchivoNarrow-SemiBold.ttf" />
     <!-- product pages, covers and screenshots: the same files the signed catalog publishes (catalog/presentation),
          packaged as the offline baseline; every asset is checked against its digest before it is shown -->
     <Resource Include="..\..\catalog\presentation\*.json" Link="Presentation\%(Filename)%(Extension)" />

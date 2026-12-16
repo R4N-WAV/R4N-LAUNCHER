@@ -1,7 +1,8 @@
 namespace R4N.Launcher.Core.Util;
 
-/// <summary>Where the launcher keeps its data. Everything per user lives under %LocalAppData%\R4N\Launcher
-/// (catalog cache, packages, prompts, settings, logs); uninstalling the launcher leaves it in place.</summary>
+/// <summary>Where the launcher keeps its data. Everything per user lives under %LocalAppData%\4 Audio\Launcher
+/// (catalog cache, packages, prompts, settings, logs); uninstalling the launcher leaves it in place. The vendor folder
+/// follows 4 UI KIT tokens/brand.json; data an R4N Launcher left in %LocalAppData%\R4N\Launcher is moved over once.</summary>
 public sealed class AppPaths
 {
     public string Root { get; }
@@ -18,9 +19,41 @@ public sealed class AppPaths
 
     public AppPaths(string? root = null, string? preserved = null)
     {
-        Root = root ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "R4N", "Launcher");
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        Root = root ?? MoveFromR4N(Path.Combine(local, Vendor, "Launcher"), Path.Combine(local, "R4N", "Launcher"));
         Directory.CreateDirectory(Root);
-        Preserved = preserved ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "4 Audio Launcher", "Preserved files");
+        Preserved = preserved ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Vendor, "Launcher", "Preserved files");
+    }
+
+    /// <summary>The vendor folder name (4 UI KIT tokens/brand.json vendorFolder).</summary>
+    public const string Vendor = "4 Audio";
+
+    /// <summary>The machine-wide receipts folder, %ProgramData%\4 Audio\Launcher\receipts (moved from R4N\Launcher once).</summary>
+    public static string MachineReceipts()
+    {
+        var common = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        return MoveFromR4N(Path.Combine(common, Vendor, "Launcher", "receipts"), Path.Combine(common, "R4N", "Launcher", "receipts"));
+    }
+
+    /// <summary>Returns the folder to use: <paramref name="current"/>, after moving <paramref name="legacy"/> there when
+    /// only the legacy folder exists. If the move cannot be made (in use, no permission), the legacy folder is used
+    /// unchanged, so nothing is ever lost or split. An empty legacy parent ("R4N") is removed after the move.</summary>
+    public static string MoveFromR4N(string current, string legacy)
+    {
+        if (Directory.Exists(current) || !Directory.Exists(legacy)) return current;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(current)!);
+            Directory.Move(legacy, current);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return legacy; }
+        try
+        {
+            var parent = Path.GetDirectoryName(legacy)!;
+            if (Directory.Exists(parent) && !Directory.EnumerateFileSystemEntries(parent).Any()) Directory.Delete(parent);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return current;
     }
 
     private string Dir(string name)

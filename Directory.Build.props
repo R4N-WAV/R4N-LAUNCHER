@@ -6,7 +6,7 @@
     <Version>1.2.1</Version>
     <Company>4 Audio</Company>
     <Product>4 Audio Launcher</Product>
-    <Copyright>4 Audio</Copyright>
+    <Copyright>© 4 Audio</Copyright>
     <Deterministic>true</Deterministic>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <InvariantGlobalization>false</InvariantGlobalization>

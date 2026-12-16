@@ -12,7 +12,7 @@ public sealed record PromptSummary(Guid Id, string Title, string Preview, bool P
 
 public sealed record ImportReport(int Added, int Skipped, int KeptAsCopies, int Rejected);
 
-/// <summary>The private prompt library: one SQLite file in %LocalAppData%\R4N\Launcher. Prompt text never
+/// <summary>The private prompt library: one SQLite file in %LocalAppData%\4 Audio\Launcher. Prompt text never
 /// leaves it except when the producer copies or exports it (no logging, no network).</summary>
 public sealed class PromptStore : IDisposable
 {

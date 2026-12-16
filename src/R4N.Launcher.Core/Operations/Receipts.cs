@@ -19,7 +19,7 @@ public sealed class ReceiptStore
 {
     private readonly string _dir;
 
-    /// <summary>Machine-wide receipts under %ProgramData%\R4N\Launcher\receipts when that folder is writable
+    /// <summary>Machine-wide receipts under %ProgramData%\4 Audio\Launcher\receipts when that folder is writable
     /// (the plug-ins are installed for all users), otherwise under the user's launcher folder.</summary>
     public ReceiptStore(string fallbackDir, string? machineDir = null)
     {

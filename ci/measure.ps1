@@ -27,6 +27,12 @@ public static class W {
 }
 "@
 
+# the launcher's data folder: 4 Audio\Launcher from 1.2.1 on (moved there at its first start), R4N\Launcher before
+function Data-Dir {
+  $new = "$env:LOCALAPPDATA\4 Audio\Launcher"
+  if (Test-Path $new) { $new } else { "$env:LOCALAPPDATA\R4N\Launcher" }
+}
+
 function Start-Launcher([string] $metrics) {
   if (Test-Path $metrics) { Remove-Item $metrics }
   $env:R4N_LAUNCHER_METRICS = $metrics
@@ -36,9 +42,9 @@ function Start-Launcher([string] $metrics) {
     if ($sw.Elapsed.TotalSeconds -gt 180) {
       Write-Host "---- launcher did not report ready; diagnostics ----"
       $p.Refresh(); Write-Host "process exited: $($p.HasExited) $(if ($p.HasExited) { 'code ' + $p.ExitCode })"
-      $logf = "$env:LOCALAPPDATA\R4N\Launcher\logs\launcher.log"
+      $logf = "$(Data-Dir)\logs\launcher.log"
       if (Test-Path $logf) { Get-Content $logf -Tail 80 } else { Write-Host "no launcher.log" }
-      $crash = "$env:LOCALAPPDATA\R4N\Launcher\logs\crash.log"
+      $crash = "$(Data-Dir)\logs\crash.log"
       if (Test-Path $crash) { Get-Content $crash -Tail 60 }
       if (-not $p.HasExited) {
         Save-Window $p (Join-Path $Out 'stuck.png')
@@ -417,7 +423,7 @@ Stop-Launcher $fp
 $result.checks = $checks
 
 # the same transitions with each motion setting (settings.json, as the Settings modal writes it)
-$sf = "$env:LOCALAPPDATA\R4N\Launcher\settings.json"
+$sf = "$(Data-Dir)\settings.json"
 if (Test-Path $sf) {
   foreach ($mode in @('full', 'reduced')) {
     $js = Get-Content $sf -Raw | ConvertFrom-Json

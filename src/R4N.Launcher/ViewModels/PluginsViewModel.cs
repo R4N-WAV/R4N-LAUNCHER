@@ -365,7 +365,7 @@ public sealed class PluginsViewModel : ObservableObject
         switch (kind)
         {
             case OpKind.Uninstall when !Dialogs.Confirm($"Remove {name}?",
-                $"This runs {name}'s uninstaller for all users of this PC and removes {where}. Your presets, settings and projects are not touched. Files you added inside the plug-in folder are copied to Documents\\4 Audio Launcher first.",
+                $"This runs {name}'s uninstaller for all users of this PC and removes {where}. Your presets, settings and projects are not touched. Files you added inside the plug-in folder are copied to Documents\\4 Audio\\Launcher first.",
                 $"Remove {name}", danger: true):
                 return;
             case OpKind.Rollback when !Dialogs.Confirm($"Install {name} {release!.Version}?",
