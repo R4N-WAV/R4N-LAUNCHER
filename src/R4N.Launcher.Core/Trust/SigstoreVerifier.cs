@@ -158,7 +158,7 @@ public sealed class SigstoreVerifier(SigstoreTrustRoot trust)
         var uris = SanUris(leaf);
         var identity = uris.FirstOrDefault(u => policy.IdentityPattern.IsMatch(u));
         if (identity is null)
-            return SignatureCheck.Fail($"signed by {string.Join(", ", uris)}, not by the R4N catalog workflow");
+            return SignatureCheck.Fail($"signed by {string.Join(", ", uris)}, not by the 4 Audio catalog workflow");
         var issuer = OidcIssuer(leaf);
         if (issuer != policy.Issuer)
             return SignatureCheck.Fail($"certificate issuer {issuer ?? "(none)"} is not {policy.Issuer}");

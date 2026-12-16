@@ -3,10 +3,10 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.2.0</Version>
-    <Company>R4N</Company>
-    <Product>R4N Launcher</Product>
-    <Copyright>R4N</Copyright>
+    <Version>1.2.1</Version>
+    <Company>4 Audio</Company>
+    <Product>4 Audio Launcher</Product>
+    <Copyright>4 Audio</Copyright>
     <Deterministic>true</Deterministic>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <InvariantGlobalization>false</InvariantGlobalization>

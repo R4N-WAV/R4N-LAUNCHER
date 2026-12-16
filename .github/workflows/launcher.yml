@@ -1,6 +1,6 @@
 name: launcher
 
-# Builds, tests, packages and measures the R4N Launcher on Windows on every push. Publishing a release is a
+# Builds, tests, packages and measures the 4 Audio Launcher (formerly the R4N Launcher) on Windows on every push. Publishing a release is a
 # deliberate act: only Run workflow with "publish" ticked creates launcher-vX.Y.Z (the version in release.json),
 # and only if that tag is not published yet. A branch push never publishes a launcher release.
 on:
@@ -51,7 +51,7 @@ jobs:
         run: |
           $v = (Get-Content release.json -Raw | ConvertFrom-Json).version
           "version=$v" >> $env:GITHUB_OUTPUT
-          Write-Host "R4N Launcher $v"
+          Write-Host "4 Audio Launcher $v"
 
       - name: Unit tests on Windows (includes the 1,000-prompt timing)
         run: dotnet test tests/R4N.Launcher.Tests -c Release --logger "console;verbosity=detailed"
@@ -72,11 +72,11 @@ jobs:
             Invoke-WebRequest "https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe" -OutFile is.exe
             Start-Process .\is.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-" -Wait
           }
-          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" "/DPublishDir=$PWD\publish" installer\R4N-Launcher.iss
+          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" "/DPublishDir=$PWD\publish" installer\4Audio-Launcher.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-ChildItem dist | Format-Table Name, Length
 
-      - name: Start from the shipped 1.0.1 (upgrade path 1.0.1 -> 1.1.0 -> 1.2.0)
+      - name: Start from the shipped 1.0.1 (upgrade path 1.0.1 -> 1.1.0 -> 1.2.1, R4N Launcher -> 4 Audio Launcher)
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -143,8 +143,12 @@ jobs:
           $setup = Get-ChildItem dist\*.exe | Select-Object -First 1
           $p = Start-Process $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=launcher-setup.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content launcher-setup.log -Tail 30; exit 1 }
-          $exe = "$env:LOCALAPPDATA\Programs\R4N Launcher\R4N Launcher.exe"
+          $exe = "$env:LOCALAPPDATA\Programs\4 Audio Launcher\4 Audio Launcher.exe"
           if (-not (Test-Path $exe)) { throw "not installed: $exe" }
+          # the rebrand moves the program: the R4N Launcher folder and its Start menu shortcut are gone
+          if (Test-Path "$env:LOCALAPPDATA\Programs\R4N Launcher\R4N Launcher.exe") { throw "the R4N Launcher program folder was left behind" }
+          if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\R4N Launcher.lnk") { throw "the R4N Launcher shortcut was left behind" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\4 Audio Launcher.lnk")) { throw "no 4 Audio Launcher shortcut" }
           (Get-Item $exe).VersionInfo | Format-List ProductVersion, FileVersion
           "EXE=$exe" >> $env:GITHUB_ENV
 
@@ -200,9 +204,10 @@ jobs:
           $s = Get-Content "$data\settings.json" -Raw | ConvertFrom-Json
           if ($s.futureField -ne "kept") { throw "settings lost a field written by another launcher version" }
           if (-not ($s.customVst3Folders -contains "C:\VST3-extra")) { throw "custom VST3 folder lost on upgrade" }
-          $keys = @(Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -like "R4N Launcher*" })
+          $keys = @(Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -like "*Launcher*" })
           $keys | ForEach-Object { $v = Get-ItemProperty $_.PSPath; "$($_.PSChildName): $($v.DisplayName) $($v.DisplayVersion)" }
-          if ($keys.Count -ne 1) { throw "expected one R4N Launcher entry in Apps & Features, found $($keys.Count)" }
+          if ($keys.Count -ne 1) { throw "expected one launcher entry in Apps & Features, found $($keys.Count)" }
+          if ((Get-ItemProperty $keys[0].PSPath).DisplayName -notlike "4 Audio Launcher*") { throw "Apps & Features still shows the old name" }
           if ($keys[0].PSChildName -ne "{3F6A2C1E-8B47-4D2A-9E5B-7C1D4F8A2B60}_is1") { throw "installer identity changed" }
           if ($s.PSObject.Properties.Name -contains 'includeBeta') { "the 1.1.0 beta preference is kept in the file, and no longer filters anything" }
           New-Item -ItemType Directory -Force measurements | Out-Null
@@ -229,10 +234,10 @@ jobs:
           $data = "$env:LOCALAPPDATA\R4N\Launcher"
           New-Item -ItemType Directory -Force $data | Out-Null
           if (-not (Test-Path "$data\prompts.db")) { throw "the launcher did not create its prompt library" }
-          $un = "$env:LOCALAPPDATA\Programs\R4N Launcher\unins000.exe"
+          $un = "$env:LOCALAPPDATA\Programs\4 Audio Launcher\unins000.exe"
           Start-Process $un -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
-          for ($i = 0; $i -lt 60 -and (Test-Path "$env:LOCALAPPDATA\Programs\R4N Launcher\R4N Launcher.exe"); $i++) { Start-Sleep -Milliseconds 500 }
-          if (Test-Path "$env:LOCALAPPDATA\Programs\R4N Launcher\R4N Launcher.exe") { throw "the launcher was not removed" }
+          for ($i = 0; $i -lt 60 -and (Test-Path "$env:LOCALAPPDATA\Programs\4 Audio Launcher\4 Audio Launcher.exe"); $i++) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path "$env:LOCALAPPDATA\Programs\4 Audio Launcher\4 Audio Launcher.exe") { throw "the launcher was not removed" }
           if (-not (Test-Path "$data\prompts.db")) { throw "uninstalling removed the prompt library" }
           "launcher removed; prompt library kept at $data"
 
@@ -286,10 +291,10 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then echo "$tag already published"; exit 0; fi
           setup=$(ls art/dist/*.exe | head -1)
           sha=$(sha256sum "$setup" | cut -d' ' -f1)
-          printf '%s\n' "R4N Launcher $v for Windows 10/11 (x64), built from \`$GITHUB_SHA\`." "" \
+          printf '%s\n' "4 Audio Launcher $v (formerly R4N Launcher) for Windows 10/11 (x64), built from \`$GITHUB_SHA\`." "" \
             "Run **$(basename "$setup")**: it installs for your Windows user, no administrator rights needed (Windows may say *Windows protected your PC*: *More info* > *Run anyway*; the installer is not code-signed)." \
             "" "SHA-256: \`$sha\`" "" "Uninstalling the launcher keeps your installed plug-ins and your prompt library." > notes.md
-          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "R4N Launcher $v" --notes-file notes.md "$setup"
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "4 Audio Launcher $v" --notes-file notes.md "$setup"
           mkdir check && gh release download "$tag" --dir check
           [ "$(sha256sum "check/$(basename "$setup")" | cut -d' ' -f1)" = "$sha" ] || { echo "upload differs"; exit 1; }
           gh release edit "$tag" --draft=false --latest

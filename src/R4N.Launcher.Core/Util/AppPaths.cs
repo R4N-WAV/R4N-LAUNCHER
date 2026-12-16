@@ -20,7 +20,7 @@ public sealed class AppPaths
     {
         Root = root ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "R4N", "Launcher");
         Directory.CreateDirectory(Root);
-        Preserved = preserved ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "R4N Launcher", "Preserved files");
+        Preserved = preserved ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "4 Audio Launcher", "Preserved files");
     }
 
     private string Dir(string name)

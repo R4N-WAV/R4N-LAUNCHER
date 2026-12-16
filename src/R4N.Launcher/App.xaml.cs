@@ -94,7 +94,7 @@ public partial class App : Application
         var window = new MainWindow(new MainViewModel(plugins, prompts, promptsError, settings, paths, version));
         MainWindow = window;
         window.Show();
-        _log.Info($"R4N Launcher {version} started on Windows build {system.WindowsBuild}");
+        _log.Info($"4 Audio Launcher {version} started on Windows build {system.WindowsBuild}");
     }
 
     protected override void OnExit(ExitEventArgs e)

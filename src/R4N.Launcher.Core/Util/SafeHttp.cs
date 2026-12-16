@@ -15,7 +15,7 @@ public sealed class HttpStatusError(HttpStatusCode status, TimeSpan? retryAfter,
 public sealed class SafeHttp : IDisposable
 {
     private readonly HttpClient _client;
-    public static readonly string UserAgent = $"R4N-Launcher/{typeof(SafeHttp).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}";
+    public static readonly string UserAgent = $"4Audio-Launcher/{typeof(SafeHttp).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}";
 
     public SafeHttp(HttpMessageHandler? handler = null)
     {
@@ -38,7 +38,7 @@ public sealed class SafeHttp : IDisposable
         for (var hop = 0; hop < 6; hop++)
         {
             if (!CatalogValidator.IsAllowedUrl(current))
-                throw new InvalidOperationException($"refusing to download from {SafeHost(current)}: not an allowed R4N/GitHub address");
+                throw new InvalidOperationException($"refusing to download from {SafeHost(current)}: not an allowed 4 Audio/GitHub address");
             using var req = new HttpRequestMessage(HttpMethod.Get, current);
             headers?.Invoke(req.Headers);
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);

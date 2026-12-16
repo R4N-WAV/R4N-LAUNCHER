@@ -1,4 +1,4 @@
-# R4N Launcher for the phone
+# 4 Audio Launcher for the phone
 
 A browser version of the launcher for mobile, with two parts only:
 

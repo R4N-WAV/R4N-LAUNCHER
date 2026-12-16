@@ -161,20 +161,35 @@ public class PackagedPagesTests
         return d!.FullName;
     }
 
+    /// <summary>data/catalog-real-5.json: the signed catalog live on 2026-12-16 (sequence 18), the first to list Ringo
+    /// 1.0.0-beta.3 (the release its packaged page describes). Sequence 17 (catalog-real-4) was the first with Anbu
+    /// 2.0.0-beta.1.</summary>
     private static CatalogFeed Live()
     {
-        var env = JsonSerializer.Deserialize<CatalogEnvelope>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-3.json")), CatalogFeed.Json)!;
+        var env = JsonSerializer.Deserialize<CatalogEnvelope>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-5.json")), CatalogFeed.Json)!;
         var feed = JsonSerializer.Deserialize<CatalogFeed>(Convert.FromBase64String(env.Payload), CatalogFeed.Json)!;
         Assert.Empty(CatalogValidator.Sanitize(feed));
         ReviewedFacts.Embedded.Apply(feed);
         return feed;
     }
 
+    /// <summary>Packaged pages that the live catalog has moved past: page version and Latest, exactly. The launcher shows
+    /// these labelled ("Details for … are not published yet. This page describes …"). A page that falls behind without
+    /// an entry fails, and so does an entry that no longer matches (the page was updated, or a newer release came out),
+    /// so this list always names the pages still to be written.</summary>
+    private static readonly Dictionary<string, (string Page, string Latest)> BehindLatest = new()
+    {
+        ["r4n.anbu"] = ("2.0.0-beta.1", "2.0.0-beta.4"),
+        ["r4n.cry"] = ("1.1.0", "1.6.0"),
+        ["r4n.mq5"] = ("0.2.0-beta.2", "0.3.0-beta.2"),
+    };
+
     [Fact]
     public void Every_product_has_a_valid_complete_page_for_latest()
     {
         var feed = Live();
         var dir = Path.Combine(Repo(), "catalog", "presentation");
+        Assert.All(BehindLatest.Keys, id => Assert.Contains(feed.Products, p => p.ProductId == id));
         foreach (var product in feed.Products)
         {
             var file = Path.Combine(dir, product.ProductId + ".json");
@@ -184,8 +199,14 @@ public class PackagedPagesTests
             Assert.Null(PresentationValidator.Check(page, product));
             var latest = ReleaseResolver.Resolve(product, R4N.Launcher.Core.Install.Detection.None(product.ProductId), R4N.Launcher.Core.Versioning.SemVersion.Parse("1.2.0"), 26100).Latest!;
             var view = PresentationSelector.Choose(product, latest, page, 0);
-            Assert.True(view.DescribesLatest, $"{product.ProductId}: page is for {page.Version}, Latest is {latest.Version}");
-            Assert.True(page.Features.Count is >= 2 and <= 4, $"{product.ProductId}: {page.Features.Count} features");
+            if (BehindLatest.TryGetValue(product.ProductId, out var behind))
+            {
+                Assert.Equal(behind, (page.Version, latest.Version));
+                Assert.False(view.DescribesLatest, $"{product.ProductId}: now describes Latest; remove it from BehindLatest");
+                Assert.Equal($"Details for {latest.Version} are not published yet. This page describes {page.Version}.", view.Gap);
+            }
+            else Assert.True(view.DescribesLatest, $"{product.ProductId}: page is for {page.Version}, Latest is {latest.Version}");
+            Assert.True(page.Features.Count is >= 2 and <= 5, $"{product.ProductId}: {page.Features.Count} features");
             foreach (var (id, a) in page.Assets)
             {
                 var path = Path.Combine(dir, "assets", a.Path.Replace('/', Path.DirectorySeparatorChar));
@@ -206,7 +227,7 @@ public class PackagedPagesTests
     {
         var dir = Path.Combine(Repo(), "catalog", "presentation");
         var pages = Directory.GetFiles(dir, "r4n.*.json").Select(f => { using var s = File.OpenRead(f); return PresentationValidator.Parse(s)!; }).ToList();
-        Assert.Equal(10, pages.Count);
+        Assert.Equal(11, pages.Count);
         Assert.Equal(pages.Count, pages.Select(p => p.Purpose).Distinct().Count());
         Assert.Equal(pages.Sum(p => p.Features.Count), pages.SelectMany(p => p.Features.Select(f => f.Body)).Distinct().Count());
         foreach (var p in pages)

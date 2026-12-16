@@ -324,7 +324,7 @@ public sealed class PromptsViewModel : ObservableObject
         if (!ConfirmLeave()) return;
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Export prompts", Filter = "R4N prompt export (*.json)|*.json", FileName = $"R4N prompts {DateTime.Now:yyyy-MM-dd}.json",
+            Title = "Export prompts", Filter = "4 Audio prompt export (*.json)|*.json", FileName = $"4 Audio prompts {DateTime.Now:yyyy-MM-dd}.json",
         };
         if (dlg.ShowDialog() != true) return;
         using (var fs = File.Create(dlg.FileName)) _store.Export(fs);
@@ -334,7 +334,7 @@ public sealed class PromptsViewModel : ObservableObject
     public ICommand ImportCommand => new RelayCommand(() =>
     {
         if (!ConfirmLeave()) return;
-        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Import prompts", Filter = "R4N prompt export (*.json)|*.json|All files|*.*" };
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Import prompts", Filter = "4 Audio prompt export (*.json)|*.json|All files|*.*" };
         if (dlg.ShowDialog() != true) return;
         try
         {

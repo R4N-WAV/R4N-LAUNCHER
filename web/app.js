@@ -1,4 +1,4 @@
-/* R4N Launcher for the phone: the prompt library and "Check for updates", nothing else.
+/* 4 Audio Launcher for the phone: the prompt library and "Check for updates", nothing else.
  * Prompts live in this browser only (localStorage) and use the desktop launcher's export format
  * (r4n-prompts, version 1), so a file exported on either side imports on the other.
  * Updates read feed.json published next to this page by .github/workflows/web.yml, which first verifies
@@ -221,11 +221,11 @@ async function doExport() {
   flushEditor();
   const n = live().length;
   if (!n) { toast('There are no prompts to export.'); return; }
-  const name = `r4n-prompts-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = `4audio-prompts-${new Date().toISOString().slice(0, 10)}.json`;
   const blob = new Blob([JSON.stringify(exportFile(), null, 2)], { type: 'application/json' });
   const file = new File([blob], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'R4N prompts' }); toast(`Exported ${plural(n, 'prompt')}`); return; }
+    try { await navigator.share({ files: [file], title: '4 Audio prompts' }); toast(`Exported ${plural(n, 'prompt')}`); return; }
     catch (e) { if (e && e.name === 'AbortError') return; }
   }
   const url = URL.createObjectURL(blob);
@@ -238,9 +238,9 @@ async function doExport() {
  * but different content is kept as a separate copy (nothing is overwritten), as on the desktop. */
 function importText(text) {
   let file;
-  try { file = JSON.parse(text); } catch { throw new Error('This is not an R4N prompt export.'); }
-  if (!file || file.format !== 'r4n-prompts' || !Array.isArray(file.prompts)) throw new Error('This is not an R4N prompt export.');
-  if (!(file.version >= 1)) throw new Error('This is not an R4N prompt export.');
+  try { file = JSON.parse(text); } catch { throw new Error('This is not a 4 Audio prompt export.'); }
+  if (!file || file.format !== 'r4n-prompts' || !Array.isArray(file.prompts)) throw new Error('This is not a 4 Audio prompt export.');
+  if (!(file.version >= 1)) throw new Error('This is not a 4 Audio prompt export.');
   if (file.version > 1) throw new Error(`Prompt export version ${file.version} is newer than this page understands.`);
   if (file.prompts.length > 100_000) throw new Error('The file holds too many prompts.');
   let added = 0, skipped = 0, copies = 0, rejected = 0;
@@ -408,7 +408,7 @@ function renderUpdates(fromCheck) {
     foot.push(`Catalog ${f.sequence}, published ${dateText(f.generatedUtc)}.`);
     if (cat.meta && cat.meta.verifiedUtc) foot.push(`Its signature was verified when it was copied for the phone (${dateText(cat.meta.verifiedUtc)}).`);
     if (f.expiresUtc && Date.parse(f.expiresUtc) < Date.now()) foot.push('This copy has expired: check again when you are online.');
-    foot.push('Install and update on the PC with the R4N Launcher.');
+    foot.push('Install and update on the PC with the 4 Audio Launcher.');
   } else if (!checking) foot.push('Tap Check for updates to read the catalog.');
   $('catalogFoot').textContent = foot.join(' ');
   const n = updateCount();
@@ -430,8 +430,8 @@ function renderProduct(id) {
   rels.map((r) => el('option', { value: r.version, selected: have === r.version }, r.version + (r.channel && r.channel !== 'stable' ? ` (${r.channel})` : ''))),
   have && have !== 'none' && !rels.some((r) => r.version === have) ? el('option', { value: have, selected: true }, have) : null);
   const status = !l ? null : !have ? 'Set the version you have to see if it needs an update.'
-    : have === 'none' ? 'Not installed. Install it on the PC with the R4N Launcher.'
-    : hasUpdate(p) ? `Update to ${l.version} on the PC with the R4N Launcher.`
+    : have === 'none' ? 'Not installed. Install it on the PC with the 4 Audio Launcher.'
+    : hasUpdate(p) ? `Update to ${l.version} on the PC with the 4 Audio Launcher.`
     : cmpVer(have, l.version) > 0 ? 'Newer than the latest published version (a local build).' : 'Up to date.';
   v.replaceChildren(...[
     cover ? el('img', { class: 'hero', src: cover, alt: `${p.displayName} cover`, referrerpolicy: 'no-referrer' }) : null,

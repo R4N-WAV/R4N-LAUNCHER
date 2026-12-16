@@ -1,4 +1,4 @@
-# Measures the INSTALLED, packaged R4N Launcher (Release, self-contained) on this machine, following the
+# Measures the INSTALLED, packaged 4 Audio Launcher (Release, self-contained) on this machine, following the
 # protocol in the 1.2.0 Data Pack section 9, and takes screenshots for review.
 # Windows PowerShell 5.1 (UI Automation). Output: <Out>\metrics.json, <Out>\metrics.md, <Out>\*.png
 param(
@@ -254,7 +254,7 @@ if ($open) {
     $close = Find-Element $fp 'Close screenshot viewer' 10
     if ($close) { Invoke-Element $close | Out-Null; Start-Sleep -Milliseconds 600 }
   }
-  $homeBtn = Find-Element $fp 'R4N Launcher home'
+  $homeBtn = Find-Element $fp '4 Audio Launcher home'
   if ($homeBtn) { Click-Element $homeBtn; Start-Sleep -Seconds 1 }
   $checks.homeFromPageFocus = Focused-Name
   $checks.homeFromPageOk = ($checks.homeFromPageFocus -eq 'Open Cry')
@@ -349,7 +349,7 @@ if ($settings) {
     $root = [System.Windows.Automation.AutomationElement]::FromHandle($fp.MainWindowHandle)
     $texts = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
       (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Text)))
-    $checks.repairScan = @($texts | ForEach-Object { $_.Current.Name } | Where-Object { $_ -ne 'Check all installations' -and $_ -match 'installation|No R4N plug-ins are installed' }) | Select-Object -First 1
+    $checks.repairScan = @($texts | ForEach-Object { $_.Current.Name } | Where-Object { $_ -ne 'Check all installations' -and $_ -match 'installation|No 4 Audio plug-ins are installed' }) | Select-Object -First 1
     $checks.repairButtonShown = Visible $fp 'Repair damaged'
     Save-Window $fp (Join-Path $Out 'settings-repair.png')
   }
@@ -405,7 +405,7 @@ if ($nav) {
     Start-Sleep -Seconds 1
   }
   # Home by keyboard from Prompts
-  $homeBtn = Find-Element $fp 'R4N Launcher home'
+  $homeBtn = Find-Element $fp '4 Audio Launcher home'
   if ($homeBtn) {
     $homeBtn.SetFocus(); Start-Sleep -Milliseconds 200
     [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Seconds 1
@@ -467,12 +467,12 @@ $result.idleMinimized = Sample-Idle $r.Process 60
 # 4. normal exit leaves no launcher process
 Stop-Launcher $r.Process
 Start-Sleep -Seconds 3
-$left = @(Get-Process -Name 'R4N Launcher' -ErrorAction SilentlyContinue)
+$left = @(Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($Exe)) -ErrorAction SilentlyContinue)
 $result.processesAfterExit = $left.Count
 
 $result | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $Out 'metrics.json') -Encoding UTF8
 $md = @"
-# R4N Launcher measurements (packaged Release build)
+# 4 Audio Launcher measurements (packaged Release build)
 
 Machine: $($result.os); $($result.cpu); $($result.logicalCpus) logical CPUs; $($result.ramGiB) GB RAM. Power plan: $($result.powerPlan)
 Launcher $($result.exeVersion), installed size $($result.installedMiB) MiB (self-contained .NET runtime included).

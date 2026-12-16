@@ -37,7 +37,7 @@ public sealed class PromptStore : IDisposable
     {
         var version = Convert.ToInt32(Scalar("PRAGMA user_version;"));
         if (version > CurrentSchema)
-            throw new InvalidOperationException($"The prompt library was created by a newer R4N Launcher (schema {version}). Update the launcher to open it.");
+            throw new InvalidOperationException($"The prompt library was created by a newer 4 Audio Launcher (schema {version}). Update the launcher to open it.");
         using var tx = _db.BeginTransaction();
         if (version < 1)
         {
@@ -197,8 +197,8 @@ public sealed class PromptStore : IDisposable
     {
         ExportFile file;
         try { file = JsonSerializer.Deserialize<ExportFile>(input, ExportJson) ?? throw new InvalidDataException("empty file"); }
-        catch (JsonException ex) { throw new InvalidDataException($"This is not an R4N prompt export ({ex.Message})."); }
-        if (file.Format != "r4n-prompts") throw new InvalidDataException("This is not an R4N prompt export.");
+        catch (JsonException ex) { throw new InvalidDataException($"This is not a 4 Audio prompt export ({ex.Message})."); }
+        if (file.Format != "r4n-prompts") throw new InvalidDataException("This is not a 4 Audio prompt export.");
         if (file.Version is < 1 or > 1) throw new InvalidDataException($"Prompt export version {file.Version} is newer than this launcher understands.");
         if (file.Prompts.Count > 100_000) throw new InvalidDataException("The file holds too many prompts.");
         int added = 0, skipped = 0, copies = 0, rejected = 0;

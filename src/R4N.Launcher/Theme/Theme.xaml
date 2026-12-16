@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:R4N.Launcher.ViewModels">
 
-    <!-- R4N 1.2.0 tokens (Data Pack §6): neutral charcoal surfaces; colour belongs to the product artwork.
+    <!-- 4 Audio launcher tokens (from R4N 1.2.0 (Data Pack §6): neutral charcoal surfaces; colour belongs to the product artwork).
          Amber and soft green appear only for genuine status, always with words. Measured contrast of the composite
          colours (WCAG 2.2 formula): Text on Canvas 16.2:1, on Card 13.9:1, on Raised 11.8:1; Secondary on Card 7.8:1,
          on Canvas 9.1:1, on Raised 6.7:1; Ink on the warm-white primary control 14.6:1; Amber on Card 8.9:1; Green on
@@ -245,7 +245,7 @@
         </Setter>
     </Style>
 
-    <!-- the R4N mark in the title bar: the Home command -->
+    <!-- the 4 Audio mark in the title bar: the Home command -->
     <Style x:Key="HomeButton" TargetType="Button">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />

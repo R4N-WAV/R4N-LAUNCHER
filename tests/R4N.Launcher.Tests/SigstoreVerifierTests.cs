@@ -37,7 +37,7 @@ public class SigstoreVerifierTests : IDisposable
     {
         var r = Verifier().Verify(_artifact, _pki.Sign(_artifact, new FakeSigstore.Options(Identity: identity)), SignerPolicy.R4NCatalog);
         Assert.False(r.Valid);
-        Assert.Contains("not by the R4N catalog workflow", r.Reason);
+        Assert.Contains("not by the 4 Audio catalog workflow", r.Reason);
     }
 
     [Fact]

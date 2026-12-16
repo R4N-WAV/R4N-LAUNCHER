@@ -1,4 +1,4 @@
-# How the R4N Launcher works
+# How the 4 Audio Launcher (formerly R4N Launcher) works
 
 ## Processes and privileges
 
@@ -80,7 +80,7 @@ build, with results cached by size and timestamp. It reports:
    handle. The bytes the elevated installer reads are therefore the bytes that were verified.
 3. Ask Windows Restart Manager whether an app (for example the DAW) holds the plug-in open. If one does,
    wait: say which app it is and offer Retry without downloading again.
-4. Copy any files the producer put inside the plug-in folder to `Documents\R4N Launcher\Preserved files`.
+4. Copy any files the producer put inside the plug-in folder to `Documents\4 Audio Launcher\Preserved files`.
 5. Journal the step, then run the installer with the family's fixed quiet arguments. Commands, flags and paths
    never come from remote data.
 6. Do not trust the exit code alone: re-detect, then check the version and every file digest. Only then write

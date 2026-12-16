@@ -13,7 +13,7 @@ public sealed record ScanReport(IReadOnlyList<ScanItem> Items)
     public int Unverifiable => Items.Count(i => i.Verdict == ScanVerdict.Unverifiable);
     public bool NothingToRepair => Damaged.Count == 0;
 
-    public string Summary => Items.Count == 0 ? "No R4N plug-ins are installed."
+    public string Summary => Items.Count == 0 ? "No 4 Audio plug-ins are installed."
         : NothingToRepair
             ? $"All {Healthy} checked installation{(Healthy == 1 ? "" : "s")} match their published files. Nothing was changed." +
               (Unverifiable > 0 ? $" {Unverifiable} could not be checked (no published build to compare with)." : "")
