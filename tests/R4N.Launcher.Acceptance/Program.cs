@@ -114,11 +114,10 @@ foreach (var product in feed.Products.OrderBy(p => p.DisplayName))
     {
         var binPath = FileVerifier.ToLocal(d.Vst3Dir!, binary.Path);
         OpResult locked;
+        // damage first, then hold the binary open: with a one-file release (Ringo) the damaged file is the binary
+        File.WriteAllText(victimPath, "damaged again");
         using (new FileStream(binPath, FileMode.Open, FileAccess.Read, FileShare.Read))
-        {
-            File.WriteAllText(victimPath, "damaged again");
             locked = await Run(product, OpKind.Repair, null);
-        }
         var retry = await Run(product, OpKind.Repair, null);
         Row($"{product.DisplayName}: locked plug-in waits, retry succeeds", locked.Stage == OpStage.WaitingForApp && retry.Success,
             $"while open: {locked.Stage}: {locked.Message} | after closing: {retry.Message}");

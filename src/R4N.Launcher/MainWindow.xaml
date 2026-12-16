@@ -71,6 +71,8 @@
                                      IsChecked="{Binding IsLibrary, Mode=TwoWay}" AutomationProperties.Name="Library" ToolTip="Library (Ctrl+1)" />
                         <RadioButton x:Name="NavPrompts" Style="{StaticResource RailItem}" Content="Prompts" Tag="&#xE70F;" GroupName="nav"
                                      IsChecked="{Binding IsPrompts, Mode=TwoWay}" AutomationProperties.Name="Prompts" ToolTip="Prompts (Ctrl+2)" />
+                        <RadioButton x:Name="NavManager" Style="{StaticResource RailItem}" Content="Plug-in manager" Tag="&#xE7B8;" GroupName="nav"
+                                     IsChecked="{Binding IsManager, Mode=TwoWay}" AutomationProperties.Name="Plug-in manager" ToolTip="Plug-in manager: every VST2, VST3 and AAX plug-in (Ctrl+3)" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -82,6 +84,7 @@
                     <TextBlock Text="{Binding PromptsError}" TextWrapping="Wrap" Margin="32" Foreground="{StaticResource Warn}"
                                Visibility="{Binding PromptsError, Converter={StaticResource NullToCollapsed}}" />
                 </Grid>
+                <v:PluginManagerView x:Name="ManagerPage" DataContext="{Binding Manager}" Visibility="{Binding DataContext.IsManager, ElementName=Shell, Converter={StaticResource BoolToCollapsed}}" />
             </Grid>
 
             <!-- ================================ SETTINGS (modal over rail and workspace) ================================ -->
@@ -120,6 +123,34 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <Button Content="Add a folder…" Command="{Binding AddFolderCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+
+                                <StackPanel DataContext="{Binding DataContext.Manager, ElementName=Shell}">
+                                    <TextBlock Text="VST2 folders (plug-in manager)" Style="{StaticResource Label}" Margin="0,22,0,6" />
+                                    <TextBlock Text="The plug-in manager searches the standard VST2 folders and the one in Windows' VST registry key. Add the other folders your DAW scans."
+                                               Style="{StaticResource Prose}" Foreground="{StaticResource Muted}" FontSize="13" />
+                                    <ItemsControl ItemsSource="{Binding Vst2Folders}" Margin="0,6,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,0,0,4">
+                                                    <Button DockPanel.Dock="Right" Content="Remove" Style="{StaticResource Ghost}" Command="{Binding DataContext.RemoveVst2FolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding StringFormat='Remove VST2 folder {0}'}" />
+                                                    <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Content="Add a VST2 folder…" Command="{Binding AddVst2FolderCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+
+                                    <TextBlock Text="FL Studio plug-in database" Style="{StaticResource Label}" Margin="0,22,0,6" />
+                                    <TextBlock Text="When the plug-in manager deletes a plug-in, it also removes it from FL Studio's plug-in list and favorites, kept in this folder."
+                                               Style="{StaticResource Prose}" Foreground="{StaticResource Muted}" FontSize="13" />
+                                    <TextBlock Text="{Binding FlDatabaseText}" FontFamily="{StaticResource MonoFont}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                    <WrapPanel Margin="0,6,0,0">
+                                        <Button Content="Choose folder…" Command="{Binding ChooseFlDatabaseCommand}" Margin="0,0,8,0" AutomationProperties.Name="Choose FL Studio plug-in database folder" />
+                                        <Button Content="Use the default" Style="{StaticResource Ghost}" Command="{Binding ResetFlDatabaseCommand}"
+                                                Visibility="{Binding HasCustomFlDatabase, Converter={StaticResource BoolToCollapsed}}" />
+                                    </WrapPanel>
+                                </StackPanel>
 
                                 <TextBlock Text="Motion" Style="{StaticResource Label}" Margin="0,22,0,6" />
                                 <RadioButton Content="Follow Windows (Settings › Accessibility › Visual effects)" IsChecked="{Binding MotionSystem}" GroupName="motion" />

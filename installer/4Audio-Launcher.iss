@@ -1,12 +1,12 @@
 ﻿; 4 Audio Launcher setup (Inno Setup 6.7+). Built by CI:
-;   ISCC.exe /DAppVersion=1.2.1 /DPublishDir=<dotnet publish output> installer\4Audio-Launcher.iss
+;   ISCC.exe /DAppVersion=1.3.0 /DPublishDir=<dotnet publish output> installer\4Audio-Launcher.iss
 ; Per-user install, no administrator rights: %LocalAppData%\Programs\4 Audio\Launcher (vendor folder per 4 UI KIT
 ; tokens/brand.json). Uninstalling removes the program only. Installed plug-ins and the prompt library
 ; (%LocalAppData%\4 Audio\Launcher; the launcher moves an R4N Launcher's data there at its first start) are kept.
 ; The icon and wizard image are the 4 (4 UI KIT artwork) placed by brand/make_brand.py.
 
 #ifndef AppVersion
-  #define AppVersion "1.2.1"
+  #define AppVersion "1.3.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\publish"

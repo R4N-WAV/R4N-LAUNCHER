@@ -24,11 +24,16 @@ public partial class MainWindow : Window
         DataContext = vm;
         InputBindings.Add(new KeyBinding(new RelayCommand(() => _vm.Navigate(0)), Key.D1, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(new RelayCommand(() => _vm.Navigate(1)), Key.D2, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(new RelayCommand(() => _vm.Navigate(2)), Key.D3, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(vm.OpenSettingsCommand, Key.OemComma, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(vm.HomeCommand, Key.Home, ModifierKeys.Alt));
         vm.SettingsToggled += OnSettingsToggled;
         vm.HomeArrived += OnHomeArrived;
-        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.IsPrompts) && vm.IsPrompts) PromptsPage.FocusEntry(); };
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.IsPrompts) && vm.IsPrompts) PromptsPage.FocusEntry();
+            if (e.PropertyName == nameof(MainViewModel.IsManager) && vm.IsManager) ManagerPage.FocusEntry();
+        };
         if (vm.Settings.WindowWidth is { } w && vm.Settings.WindowHeight is { } h && w >= MinWidth && h >= MinHeight)
         {
             Width = Math.Min(w, SystemParameters.WorkArea.Width);
@@ -40,6 +45,7 @@ public partial class MainWindow : Window
         {
             var started = System.Diagnostics.Process.GetCurrentProcess().StartTime.ToUniversalTime();
             var firstFrame = (DateTime.UtcNow - started).TotalMilliseconds;
+            if (vm.IsManager) _ = vm.Manager.EnsureLoadedAsync();   // reopened on the manager page
             await vm.Plugins.StartAsync();
             var ready = (DateTime.UtcNow - started).TotalMilliseconds;
             // measurement hook for the acceptance runs: process start -> first frame -> catalog painted and detected
