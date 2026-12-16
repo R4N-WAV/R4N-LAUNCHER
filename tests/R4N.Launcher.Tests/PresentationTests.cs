@@ -161,11 +161,12 @@ public class PackagedPagesTests
         return d!.FullName;
     }
 
-    /// <summary>data/catalog-real-4.json: the signed catalog live on 2026-12-15 (sequence 17), the first to list Anbu
-    /// 2.0.0-beta.1 (the release its packaged page describes) and Ringo.</summary>
+    /// <summary>data/catalog-real-5.json: the signed catalog live on 2026-12-16 (sequence 18), the first to list Ringo
+    /// 1.0.0-beta.3 (the release its packaged page describes). Sequence 17 (catalog-real-4) was the first with Anbu
+    /// 2.0.0-beta.1.</summary>
     private static CatalogFeed Live()
     {
-        var env = JsonSerializer.Deserialize<CatalogEnvelope>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-4.json")), CatalogFeed.Json)!;
+        var env = JsonSerializer.Deserialize<CatalogEnvelope>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-5.json")), CatalogFeed.Json)!;
         var feed = JsonSerializer.Deserialize<CatalogFeed>(Convert.FromBase64String(env.Payload), CatalogFeed.Json)!;
         Assert.Empty(CatalogValidator.Sanitize(feed));
         ReviewedFacts.Embedded.Apply(feed);

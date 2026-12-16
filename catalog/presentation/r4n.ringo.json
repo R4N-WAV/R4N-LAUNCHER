@@ -1,29 +1,35 @@
 {
   "schema": 1,
   "productId": "r4n.ringo",
-  "releaseId": "r4n.ringo@1.0.0-beta.1+b60e797acfb4.82c445072b2f",
-  "version": "1.0.0-beta.1",
-  "revision": 1,
+  "releaseId": "r4n.ringo@1.0.0-beta.3+d9e162d0091b.3c0cb88475a9",
+  "version": "1.0.0-beta.3",
+  "revision": 2,
   "complete": true,
-  "purpose": "Turn a straight drum loop into a new rhythm. Slice it into a different time signature and listen to the two pulses together.",
+  "purpose": "Turn a straight drum loop into a new rhythm. Choose a new time signature, hear where the downbeat moved and change the grouping by ear.",
   "features": [
     {
       "id": "meter",
-      "title": "Move from 4/4 to 7/8",
-      "body": "Keep the tempo to hear seven eighth notes per cycle, or choose Bar to fit all seven into the original bar. Switch on both metronomes to hear where the beats meet. Coincident clicks play once.",
-      "control": "Tempo / Bar"
+      "control": "Output / Tempo / Bar",
+      "title": "Move from 4/4 to 7/8 in two clicks",
+      "body": "Click the OUTPUT display and pick 7/8: the phrase returns every 1.750 s at 120 BPM. Flip TEMPO / BAR to fit the seven pulses into the input bar instead. The display shows the meters, grouping and cycle length."
+    },
+    {
+      "id": "groups",
+      "control": "Grouping",
+      "title": "Hear the groups",
+      "body": "Choose 2+2+3, 3+2+2 or 2+3+2 in the output picker, or toggle beat cells for your own grouping. Group starts are accented in the audio, not only on the metronome."
     },
     {
       "id": "rhythm",
+      "control": "Rhythm",
       "title": "Change the pocket",
-      "body": "Use Chop to divide a pulse into up to eight slices. Add Swing, substitute hits with Variation and shorten the tails with Gate.",
-      "control": "Rhythm"
+      "body": "Chop divides each pulse into 1, 2, 4 or 8 slices. Swing pairs within each group, Variation and Regenerate substitute slices, and Gate shortens the tails. Evolve and Lock vary or hold the pattern."
     },
     {
       "id": "tone",
+      "control": "Char In",
       "title": "Shape the sound",
-      "body": "Press Character to reveal Colour, Punch, Thickness and Clarity. Press it again to switch the processing on or off.",
-      "control": "Character"
+      "body": "CHAR IN switches Character on or off in one click. Choose the CHARACTER bank to set Colour, Punch, Thickness and Clarity."
     }
   ],
   "featuresRemoved": [],
@@ -36,18 +42,26 @@
     {
       "id": "rhythm",
       "title": "Rhythm",
-      "caption": "Waveform and time signature controls with Swing, Chop, Variation and Gate.",
-      "alt": "Ringo editor. Waveform and time signature controls with Swing, Chop, Variation and Gate.",
+      "caption": "4/4 into 7/8 with the display line, TEMPO / BAR rocker and the Rhythm bank.",
+      "alt": "Ringo editor. Waveform display reading 4/4 to 7/8, 2+2+3, 1.750 s, with Swing, Chop, Variation and Gate.",
       "assetId": "rhythm",
-      "verifiedRelease": "1.0.0-beta.1"
+      "verifiedRelease": "1.0.0-beta.3"
+    },
+    {
+      "id": "meter",
+      "title": "Signature picker",
+      "caption": "Common signatures, a typed N/D field and the output grouping cells.",
+      "alt": "Ringo editor with the output signature picker open, showing 7/8 and grouping 2+2+3.",
+      "assetId": "meter",
+      "verifiedRelease": "1.0.0-beta.3"
     },
     {
       "id": "character",
       "title": "Character",
-      "caption": "Character bank with Colour, Punch, Thickness and Clarity.",
+      "caption": "Character bank with Colour, Punch, Thickness and Clarity, CHAR IN lit.",
       "alt": "Ringo editor. Character bank with Colour, Punch, Thickness and Clarity.",
       "assetId": "character",
-      "verifiedRelease": "1.0.0-beta.1"
+      "verifiedRelease": "1.0.0-beta.3"
     }
   ],
   "audio": [
@@ -59,12 +73,12 @@
     }
   ],
   "facts": [
-    "Windows x64 VST3 effect",
+    "Windows x64 VST3 effect by 4 Audio",
     "24 ms reported latency",
     "Machine-wide installation requires administrator access"
   ],
-  "missing": "Beta. Native Windows and FL Studio testing are pending.",
-  "source": "4 Audio Ringo 1.0.0 evaluation build, packaged at R4N-WAV/R4N-LAUNCHER@b60e797. Captures from the Windows VST3 under Wine.",
+  "missing": "Beta. Listening approval and FL Studio and Cubase testing are pending.",
+  "source": "4 Audio Ringo 1.0.0-beta.3 built by R4N-WAV/TIME-SIGNATURE-VST3@d9e162d. Captures from that Windows VST3 build on a GitHub Windows runner.",
   "assets": {
     "cover": {
       "path": "r4n.ringo/cover.jpg",
@@ -78,29 +92,38 @@
     },
     "rhythm": {
       "path": "r4n.ringo/rhythm.png",
-      "sha256": "7b9089d412cc49a2b24b6404c52f4acdc22ebf9670830944bc37137f4675a656",
-      "size": 632294,
+      "sha256": "dd9c34d1aec0372b0de5e09e5bd2dc7453c9ff317887be43a120a8eea267e9fe",
+      "size": 551087,
       "type": "image/png",
-      "provenance": "Captured from the packaged Windows VST3 in an SDK host under Wine.",
+      "provenance": "Captured from the 1.0.0-beta.3 Windows VST3 (TIME-SIGNATURE-VST3 d9e162d, the published build) in the SDK test host on a GitHub Windows runner.",
       "width": 960,
       "height": 624
     },
     "character": {
       "path": "r4n.ringo/character.png",
-      "sha256": "182553ad9eded849e04ddc7b3a1741e9652b53a5ad4f73a567d317b588270f9e",
-      "size": 642882,
+      "sha256": "b86adca2ba54c2de5e24aa7c5b7d84f3355be754679c9cee8bf714387ebba313",
+      "size": 551699,
       "type": "image/png",
-      "provenance": "Captured from the packaged Windows VST3 in an SDK host under Wine.",
+      "provenance": "Captured from the 1.0.0-beta.3 Windows VST3 (TIME-SIGNATURE-VST3 d9e162d, the published build) in the SDK test host on a GitHub Windows runner.",
       "width": 960,
       "height": 624
     },
     "comparison": {
       "path": "r4n.ringo/comparison.wav",
-      "sha256": "7e31438bb3d749c2228461d39178b33769d4bf536e9ee00499f45c0ea1640c95",
+      "sha256": "d910532d92d66231d9a31d39be0e5c86af69c45a52172c73b57e0fc9565c7f0c",
       "size": 2592102,
       "type": "audio/wav",
-      "provenance": "Original synthesized drums rendered through the Ringo engine.",
+      "provenance": "Original synthesized drums rendered through the Ringo 1.0.0-beta.3 engine.",
       "durationMs": 18000
+    },
+    "meter": {
+      "path": "r4n.ringo/meter.png",
+      "sha256": "d45ca3c015b51343c4b61e4a0ff79087d06ff91571ea4043ef8e35946580c87e",
+      "size": 476342,
+      "type": "image/png",
+      "provenance": "Captured from the 1.0.0-beta.3 Windows VST3 (TIME-SIGNATURE-VST3 d9e162d, the published build) in the SDK test host on a GitHub Windows runner.",
+      "width": 960,
+      "height": 624
     }
   }
 }

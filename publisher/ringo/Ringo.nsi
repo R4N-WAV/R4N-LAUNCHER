@@ -95,9 +95,9 @@ Section "Uninstall"
   SetErrorLevel 2
   Abort
   remove:
-  ; the whole bundle, also files added inside it: a folder left behind still looks like Ringo to a DAW scan
-  ; and to the R4N Launcher (which copies such files out before it runs this uninstaller)
-  RMDir /r "${BUNDLE}"
+  RMDir "${BIN}"
+  RMDir "${BUNDLE}\Contents"
+  RMDir "${BUNDLE}"
   Delete "${APP}\NotoCJK.txt"
   Delete "${APP}\Steinberg.txt"
   Delete "${APP}\OFL-Archivo.txt"

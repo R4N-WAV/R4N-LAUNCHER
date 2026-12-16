@@ -1,9 +1,18 @@
 # Ringo Windows x64
 
-The Ringo distribution lives in this repository under tags of the form `r4n.ringo-v1.0.0-beta.1`. The product source stays outside the launcher. Build from the extracted Ringo review package with NSIS 3.11 including the amd64-unicode target.
+The Ringo distribution lives in this repository under tags of the form `r4n.ringo-v1.0.0-beta.3`, published by the
+catalog workflow from `mirror/inbox/r4n.ringo/<version>/`. The product source is R4N-WAV/TIME-SIGNATURE-VST3.
+
+From 1.0.0-beta.3 the installer is not rebuilt here. Ship the `Ringo-build` artifact of a Ringo CI run whose Windows
+`verify` job passed (silent install, installed DLL hash equal to the build, file properties, VST3 host against the
+installed path, uninstall) and whose `validator` job passed:
 
 ```sh
-bash publisher/ringo/build.sh /path/to/extracted-review /path/to/empty-output
+bash publisher/ringo/build.sh /path/to/Ringo-build /path/to/preview.wav mirror/inbox/r4n.ringo/<version>
 ```
 
-The build checks the reviewed DLL hash and stamps the current packaging commit in the manifest. Run setup with /S in a clean Windows test environment, verify the installed tree with publisher/kit/r4n_manifest.py verify --strict, repeat for Repair and remove using the registered UninstallString and /S. Only publish the installer, manifest and audio preview. Refresh the page releaseId, version and revision for each new release. The cover comes from running Blender in background mode with Studio/Ringo.blend and publisher/ringo/cover.py from the launcher repository root.
+The script checks the installer and DLL against the hashes reviewed for that run, then writes the manifest with the
+product repository and commit as source. Add `notes.md` and `source.json` (`{"repo":"R4N-WAV/R4N-LAUNCHER","tag":"r4n.ringo-v<version>"}`),
+update `catalog/presentation/r4n.ringo.json` (releaseId, version, revision, screenshots captured from that build)
+and push to the default branch. Only the installer, manifest and audio preview are published; never the Blender file.
+The cover comes from running Blender in background mode with Studio/Ringo.blend and publisher/ringo/cover.py.
