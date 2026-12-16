@@ -11,7 +11,7 @@ public sealed class MainViewModel : ObservableObject
     {
         Plugins = plugins; Prompts = prompts; PromptsError = promptsError; Manager = manager; Settings = settings; Paths = paths;
         _tab = settings.LastTab switch { "prompts" => 1, "manager" => 2, _ => 0 };
-        Version = $"R4N Launcher {version}";
+        Version = $"4 Audio Launcher {version}";
         VersionShort = $"Launcher {version}";
         Plugins.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(PluginsViewModel.Selected)) Raise(nameof(PageTitle)); };
     }
@@ -53,7 +53,7 @@ public sealed class MainViewModel : ObservableObject
         return true;
     }
 
-    /// <summary>The R4N mark: one activation returns to the Library home from a plug-in page, the viewer or Prompts.
+    /// <summary>The 4 Audio mark: one activation returns to the Library home from a plug-in page, the viewer or Prompts.
     /// Idempotent on Home; filters, selection and scroll are kept; running installs and repairs carry on; no
     /// history entry is added (Back from Home has nothing to undo). Unavailable while Settings is open.</summary>
     public System.Windows.Input.ICommand HomeCommand => new RelayCommand(GoHome, () => !SettingsOpen);

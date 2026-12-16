@@ -1,4 +1,4 @@
-# Measures the INSTALLED, packaged R4N Launcher (Release, self-contained) on this machine, following the
+# Measures the INSTALLED, packaged 4 Audio Launcher (Release, self-contained) on this machine, following the
 # protocol in the 1.2.0 Data Pack section 9, and takes screenshots for review.
 # Windows PowerShell 5.1 (UI Automation). Output: <Out>\metrics.json, <Out>\metrics.md, <Out>\*.png
 param(
@@ -27,6 +27,12 @@ public static class W {
 }
 "@
 
+# the launcher's data folder: 4 Audio\Launcher from 1.2.1 on (moved there at its first start), R4N\Launcher before
+function Data-Dir {
+  $new = "$env:LOCALAPPDATA\4 Audio\Launcher"
+  if (Test-Path $new) { $new } else { "$env:LOCALAPPDATA\R4N\Launcher" }
+}
+
 function Start-Launcher([string] $metrics) {
   if (Test-Path $metrics) { Remove-Item $metrics }
   $env:R4N_LAUNCHER_METRICS = $metrics
@@ -36,9 +42,9 @@ function Start-Launcher([string] $metrics) {
     if ($sw.Elapsed.TotalSeconds -gt 180) {
       Write-Host "---- launcher did not report ready; diagnostics ----"
       $p.Refresh(); Write-Host "process exited: $($p.HasExited) $(if ($p.HasExited) { 'code ' + $p.ExitCode })"
-      $logf = "$env:LOCALAPPDATA\R4N\Launcher\logs\launcher.log"
+      $logf = "$(Data-Dir)\logs\launcher.log"
       if (Test-Path $logf) { Get-Content $logf -Tail 80 } else { Write-Host "no launcher.log" }
-      $crash = "$env:LOCALAPPDATA\R4N\Launcher\logs\crash.log"
+      $crash = "$(Data-Dir)\logs\crash.log"
       if (Test-Path $crash) { Get-Content $crash -Tail 60 }
       if (-not $p.HasExited) {
         Save-Window $p (Join-Path $Out 'stuck.png')
@@ -254,7 +260,7 @@ if ($open) {
     $close = Find-Element $fp 'Close screenshot viewer' 10
     if ($close) { Invoke-Element $close | Out-Null; Start-Sleep -Milliseconds 600 }
   }
-  $homeBtn = Find-Element $fp 'R4N Launcher home'
+  $homeBtn = Find-Element $fp '4 Audio Launcher home'
   if ($homeBtn) { Click-Element $homeBtn; Start-Sleep -Seconds 1 }
   $checks.homeFromPageFocus = Focused-Name
   $checks.homeFromPageOk = ($checks.homeFromPageFocus -eq 'Open Cry')
@@ -349,7 +355,7 @@ if ($settings) {
     $root = [System.Windows.Automation.AutomationElement]::FromHandle($fp.MainWindowHandle)
     $texts = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
       (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Text)))
-    $checks.repairScan = @($texts | ForEach-Object { $_.Current.Name } | Where-Object { $_ -ne 'Check all installations' -and $_ -match 'installation|No R4N plug-ins are installed' }) | Select-Object -First 1
+    $checks.repairScan = @($texts | ForEach-Object { $_.Current.Name } | Where-Object { $_ -ne 'Check all installations' -and $_ -match 'installation|No 4 Audio plug-ins are installed' }) | Select-Object -First 1
     $checks.repairButtonShown = Visible $fp 'Repair damaged'
     Save-Window $fp (Join-Path $Out 'settings-repair.png')
   }
@@ -405,7 +411,7 @@ if ($nav) {
     Start-Sleep -Seconds 1
   }
   # Home by keyboard from Prompts
-  $homeBtn = Find-Element $fp 'R4N Launcher home'
+  $homeBtn = Find-Element $fp '4 Audio Launcher home'
   if ($homeBtn) {
     $homeBtn.SetFocus(); Start-Sleep -Milliseconds 200
     [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Seconds 1
@@ -417,7 +423,7 @@ Stop-Launcher $fp
 $result.checks = $checks
 
 # the same transitions with each motion setting (settings.json, as the Settings modal writes it)
-$sf = "$env:LOCALAPPDATA\R4N\Launcher\settings.json"
+$sf = "$(Data-Dir)\settings.json"
 if (Test-Path $sf) {
   foreach ($mode in @('full', 'reduced')) {
     $js = Get-Content $sf -Raw | ConvertFrom-Json
@@ -467,12 +473,12 @@ $result.idleMinimized = Sample-Idle $r.Process 60
 # 4. normal exit leaves no launcher process
 Stop-Launcher $r.Process
 Start-Sleep -Seconds 3
-$left = @(Get-Process -Name 'R4N Launcher' -ErrorAction SilentlyContinue)
+$left = @(Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($Exe)) -ErrorAction SilentlyContinue)
 $result.processesAfterExit = $left.Count
 
 $result | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $Out 'metrics.json') -Encoding UTF8
 $md = @"
-# R4N Launcher measurements (packaged Release build)
+# 4 Audio Launcher measurements (packaged Release build)
 
 Machine: $($result.os); $($result.cpu); $($result.logicalCpus) logical CPUs; $($result.ramGiB) GB RAM. Power plan: $($result.powerPlan)
 Launcher $($result.exeVersion), installed size $($result.installedMiB) MiB (self-contained .NET runtime included).

@@ -1,9 +1,9 @@
-# R4N Launcher
+# 4 Audio Launcher
 
-A Windows x64 desktop app where a producer can discover, install, update, repair and remove R4N plug-ins in one
-window. It also keeps a private, local prompt library.
+*Formerly the R4N Launcher.* A Windows x64 desktop app where a producer can discover, install, update, repair and
+remove 4 Audio plug-ins in one window. It also keeps a private, local prompt library.
 
-- **Library:** every R4N plug-in on a square, logo-led cover, two to a row on a desktop window, with
+- **Library:** every plug-in on a square, logo-led cover, two to a row on a desktop window, with
   **Installed** and **Latest** and one action under each. Latest is the highest published version, whatever its
   publication channel. *Check for updates* always asks the catalog again and says what it found. A version label
   alone never makes an update: Update is offered only when the release changes the installed plug-in.
@@ -20,14 +20,16 @@ window. It also keeps a private, local prompt library.
 - **Settings** (a panel over the window, Ctrl+,): extra VST3 and VST2 folders, FL Studio's plug-in database folder, motion, About, and **Repair**, which first
   checks every installation without changing anything and then repairs only what is damaged, to the exact version
   that is installed.
-- One integrated window: the R4N mark in the title bar goes Home from anywhere; Windows' own caption buttons,
+- One integrated window: the 4 in the title bar goes Home from anywhere; Windows' own caption buttons,
   snap, system menu and keyboard shortcuts keep working.
 
 On the phone: https://r4n-wav.github.io/R4N-LAUNCHER/ has your prompts and *Check for updates* on the go
 ([web/README.md](web/README.md)).
 
-Download: the newest `launcher-v…` release of this repository. The setup installs for your Windows user, with no
-administrator rights.
+Download: the newest `launcher-v…` release of this repository (`4-Audio-Launcher-<version>-Windows-x64-Setup.exe`).
+The setup installs for your Windows user, with no administrator rights. Installed over an R4N Launcher, it replaces it
+(program in `Programs\4 Audio\Launcher`) and moves its prompts and settings to `%LocalAppData%\4 Audio\Launcher`.
+Installed plug-ins stay.
 
 | Folder | What |
 |---|---|
@@ -37,6 +39,7 @@ administrator rights.
 | `catalog/` | the signed product catalog: sources, builder, Sigstore envelope, distribution copies |
 | `publisher/kit/` | release tooling used by every plug-in repository |
 | `installer/`, `ci/`, `.github/workflows/` | launcher setup, measurement script, CI |
+| `brand/` | the 4 from 4 UI KIT, as supplied, and `make_brand.py`, which places it on the app icon, web icons and setup art ([brand/README.md](brand/README.md)) |
 | `web/` | the phone version: prompts and Check for updates in the browser ([web/README.md](web/README.md)) |
 
 - How to build: [docs/BUILD.md](docs/BUILD.md)

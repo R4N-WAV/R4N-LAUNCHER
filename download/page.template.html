@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 Audio Launcher download</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#161616">
+<link rel="icon" type="image/png" href="data:image/png;base64,@@FAVICON@@">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600&family=IBM+Plex+Mono:wght@500&family=Archivo:wdth,wght@100..125,400..600&display=swap">
+<style>
+/* 4 UI KIT: the 4 as supplied in white ink on a dark surface; Archivo Narrow (the bar's type); keys cut at the 4's
+   75-degree crossbar angle (offset = height x tan 15). */
+:root{color-scheme:dark;--bg:#161616;--glass:rgba(16,16,18,.5);--line:rgba(255,255,255,.18);--ink:#fff;--mut:rgba(255,255,255,.66);--err:#f0907f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 20% 0%,#232322 0%,#161616 55%,#111 100%);color:var(--ink);font:16px/1.55 Archivo,"Segoe UI",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:12px;height:40px;padding:0 16px;background:var(--glass);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar img{height:26px;width:auto}
+.bar span{font:600 14px/1 "Archivo Narrow",sans-serif;letter-spacing:.18em;text-transform:uppercase}
+main{flex:1;display:grid;place-items:center;padding:44px 18px}
+.box{width:100%;max-width:460px;text-align:center}
+.mark{height:clamp(120px,24vh,190px);width:auto;display:block;margin:0 auto 26px}
+h1{font:600 clamp(28px,6vw,40px)/1.05 Archivo,sans-serif;font-stretch:125%;margin:0 0 28px;letter-spacing:.02em}
+.lead{color:var(--mut);margin:0 auto 28px;max-width:38ch}
+form{display:flex;gap:10px;flex-wrap:wrap}
+label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+input{flex:1 1 220px;font:500 16px "Archivo Narrow",sans-serif;letter-spacing:.06em;color:var(--ink);background:var(--glass);border:1px solid var(--line);height:50px;padding:0 20px;clip-path:polygon(13px 0,100% 0,calc(100% - 13px) 100%,0 100%)}
+input::placeholder{color:rgba(255,255,255,.45)}
+button,.dl{font:600 14px/1 "Archivo Narrow",sans-serif;letter-spacing:.18em;text-transform:uppercase;height:50px;padding:0 30px;border:0;cursor:pointer;background:var(--ink);color:#161616;display:inline-flex;align-items:center;justify-content:center;gap:12px;text-decoration:none;clip-path:polygon(13px 0,100% 0,calc(100% - 13px) 100%,0 100%)}
+button:hover,.dl:hover{background:#e9e7e2}
+button:disabled{opacity:.42;cursor:progress}
+:focus-visible{outline:2px solid rgba(255,255,255,.7);outline-offset:3px}
+.msg{min-height:1.5em;margin:12px 0 0;color:var(--err);font-size:14px}
+.unlocked{display:none}
+.open .locked{display:none}.open .unlocked{display:block}
+.dl{width:100%;height:58px;font-size:15px;clip-path:polygon(15px 0,100% 0,calc(100% - 15px) 100%,0 100%)}
+.meta{color:var(--mut);font:500 13px "IBM Plex Mono",ui-monospace,monospace;margin:14px 0 26px}
+ul{list-style:none;padding:0;margin:0 0 22px;text-align:left;border-top:1px solid var(--line)}
+li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:12px}
+li b{flex:none;width:7.6em;color:var(--mut);font:600 12px/1.9 "Archivo Narrow",sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.note{font-size:14px;color:var(--mut);text-align:left;background:var(--glass);border:1px solid var(--line);padding:14px 16px;margin:0}
+.note i{color:var(--ink);font-style:normal;font-weight:600}
+footer{color:rgba(255,255,255,.45);font:500 12px "Archivo Narrow",sans-serif;letter-spacing:.14em;text-align:center;padding:18px}
+@media (prefers-reduced-motion:no-preference){.open .unlocked{animation:in .35s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<header class="bar"><img src="data:image/png;base64,@@MARK@@" alt="4"><span>Launcher</span></header>
+<main>
+  <div class="box" id="box">
+    <img class="mark" alt="4" src="data:image/png;base64,@@MARK@@">
+    <h1>4 Audio Launcher</h1>
+    <div class="locked">
+      <form id="f" autocomplete="off">
+        <label for="pw">Password</label>
+        <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required autofocus>
+        <button id="go" type="submit">Unlock</button>
+      </form>
+      <p class="msg" id="msg" role="alert" aria-live="assertive"></p>
+    </div>
+    <div class="unlocked" aria-live="polite">
+      <p class="lead">Your copy is ready.</p>
+      <a class="dl" id="dl" href="#" rel="noopener noreferrer">
+        <span>Download for Windows</span>
+      </a>
+      <p class="meta" id="meta"></p>
+      <ul>
+        <li><b>System</b><span>Windows 10 or 11, 64-bit</span></li>
+        <li><b>Install</b><span>For your Windows user. No administrator rights needed.</span></li>
+        <li><b>Upgrading</b><span>Replaces the R4N Launcher and keeps your prompts, settings and installed plug-ins.</span></li>
+      </ul>
+      <p class="note">The setup is not code-signed yet. If Windows says <i>Windows protected your PC</i>, choose <i>More info</i>, then <i>Run anyway</i>.</p>
+    </div>
+  </div>
+</main>
+<footer>© 4 Audio Software 2026</footer>
+<script>
+{
+  // The download details are encrypted with AES-256-GCM under a key derived from the password (PBKDF2-SHA-256).
+  const SEALED = @@SEALED@@;
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const box = document.getElementById('box'), f = document.getElementById('f'), pw = document.getElementById('pw');
+  const go = document.getElementById('go'), msg = document.getElementById('msg');
+
+  async function open(password) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(SEALED.salt), iterations: SEALED.iter },
+      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(SEALED.iv) }, key, b64(SEALED.data));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+
+  function show(d) {
+    const a = document.getElementById('dl');
+    a.href = d.url;
+    document.getElementById('meta').textContent = `Version ${d.version} · ${d.file}${d.size ? ' · ' + d.size : ''}`;
+    box.classList.add('open');
+    a.focus();
+  }
+
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    msg.textContent = '';
+    go.disabled = true; go.textContent = 'Checking…';
+    try { show(await open(pw.value)); }
+    catch { msg.textContent = 'That password is not right. Try again.'; pw.select(); }
+    finally { go.disabled = false; go.textContent = 'Unlock'; }
+  });
+
+  if (!(window.crypto && crypto.subtle)) {
+    msg.textContent = 'This browser cannot unlock the page. Open it in a current browser over https.';
+    go.disabled = true;
+  }
+}
+</script>
+</body>
+</html>

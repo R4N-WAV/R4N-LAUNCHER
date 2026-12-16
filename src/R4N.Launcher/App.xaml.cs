@@ -25,7 +25,7 @@ public partial class App : Application
         {
             try
             {
-                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "R4N", "Launcher", "logs");
+                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppPaths.Vendor, "Launcher", "logs");
                 Directory.CreateDirectory(dir);
                 File.AppendAllText(Path.Combine(dir, "crash.log"), $"{DateTimeOffset.UtcNow:u} {e.ExceptionObject}{Environment.NewLine}");
             }
@@ -72,7 +72,7 @@ public partial class App : Application
         var detector = new Detector(new WindowsUninstallRegistry(), locations);
         var system = new WindowsSystemInfo();
         var packages = new PackageStore(paths.Packages, http, system, _log);
-        var machineReceipts = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "R4N", "Launcher", "receipts");
+        var machineReceipts = AppPaths.MachineReceipts();
         var receipts = new ReceiptStore(paths.Receipts, machineReceipts);
         var engine = new OperationEngine(packages, detector, new WindowsInstallerRunner(), new RestartManagerLockInspector(), system,
                                          receipts, new Journal(paths.JournalFile), paths, _log);
@@ -98,7 +98,7 @@ public partial class App : Application
         var window = new MainWindow(new MainViewModel(plugins, prompts, promptsError, manager, settings, paths, version));
         MainWindow = window;
         window.Show();
-        _log.Info($"R4N Launcher {version} started on Windows build {system.WindowsBuild}");
+        _log.Info($"4 Audio Launcher {version} started on Windows build {system.WindowsBuild}");
     }
 
     protected override void OnExit(ExitEventArgs e)

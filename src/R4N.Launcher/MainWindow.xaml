@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:R4N.Launcher.Views"
         x:Name="Shell"
-        Title="R4N Launcher" Width="1280" Height="800" MinWidth="720" MinHeight="540"
-        WindowStartupLocation="CenterScreen" Icon="/Assets/r4n.ico"
+        Title="4 Audio Launcher" Width="1280" Height="800" MinWidth="720" MinHeight="540"
+        WindowStartupLocation="CenterScreen" Icon="/Assets/4audio.ico"
         Style="{StaticResource {x:Type Window}}">
     <!-- One integrated frame (Data Pack §6): the native window keeps its resize border, snap, system menu (Alt+Space),
          Alt+F4, Win+arrows and double-click maximize; the client area extends into a 40 DIP title bar. Only blank title
@@ -24,10 +24,11 @@
             <DockPanel>
                 <Button x:Name="HomeButton" DockPanel.Dock="Left" Style="{StaticResource HomeButton}" Margin="8,4,0,4"
                         WindowChrome.IsHitTestVisibleInChrome="True" Command="{Binding HomeCommand}"
-                        AutomationProperties.Name="R4N Launcher home" ToolTip="Library home">
+                        AutomationProperties.Name="4 Audio Launcher home" ToolTip="Library home">
                     <StackPanel Orientation="Horizontal">
-                        <Image Source="/Assets/r4n-logo.png" Height="16" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
-                        <TextBlock Text="Launcher" FontSize="12.5" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Muted}" />
+                        <!-- the 4 as supplied (4 UI KIT), then the name in its own space in the kit's bar type -->
+                        <Image Source="/Assets/4_white.png" Height="22" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
+                        <TextBlock Text="4 AUDIO LAUNCHER" FontFamily="{StaticResource BrandFont}" FontSize="13" FontWeight="SemiBold" Margin="10,1,0,0" VerticalAlignment="Center" Foreground="{StaticResource Text}" />
                     </StackPanel>
                 </Button>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -162,7 +163,7 @@
                                              Visibility="{Binding FleetBusy, Converter={StaticResource BoolToCollapsed}}" AutomationProperties.Name="Checking installations" />
                                 <WrapPanel Margin="0,10,0,0">
                                     <Button Content="Check all installations" Command="{Binding ScanCommand}" Margin="0,0,8,8" AutomationProperties.Name="Check all installations"
-                                            ToolTip="Read-only: compares every installed R4N plug-in with its published files" />
+                                            ToolTip="Read-only: compares every installed 4 Audio plug-in with its published files" />
                                     <Button Content="{Binding RepairDamagedText}" Command="{Binding RepairDamagedCommand}" Style="{StaticResource Primary}" Margin="0,0,8,8"
                                             AutomationProperties.Name="Repair damaged" Visibility="{Binding CanRepairDamaged, Converter={StaticResource BoolToCollapsed}}" />
                                 </WrapPanel>
@@ -176,10 +177,10 @@
 
                                 <TextBlock Text="About" Style="{StaticResource Label}" Margin="0,22,0,8" />
                                 <StackPanel Orientation="Horizontal">
-                                    <Image Source="/Assets/r4n-logo.png" Height="26" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="R4N" />
+                                    <Image Source="/Assets/4_white.png" Height="40" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="4 Audio" />
                                     <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding DataContext.Version, ElementName=Shell}" FontWeight="SemiBold" AutomationProperties.Name="Launcher version" />
-                                        <TextBlock Text="Installs, updates and repairs R4N plug-ins with their own installers." Style="{StaticResource Meta}" />
+                                        <TextBlock Text="Installs, updates and repairs 4 Audio plug-ins with their own installers." Style="{StaticResource Meta}" />
                                     </StackPanel>
                                 </StackPanel>
                                 <Button Content="Open the launcher's data folder" Style="{StaticResource Ghost}" HorizontalAlignment="Left" Margin="-10,8,0,0"

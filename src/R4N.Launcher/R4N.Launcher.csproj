@@ -4,9 +4,9 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <RootNamespace>R4N.Launcher</RootNamespace>
-    <AssemblyName>R4N Launcher</AssemblyName>
+    <AssemblyName>4 Audio Launcher</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>Assets\r4n.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\4audio.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PlatformTarget>x64</PlatformTarget>
     <!-- self-contained: runs on a clean Windows 10/11 without installing .NET -->
@@ -22,10 +22,11 @@
     <ProjectReference Include="..\R4N.Launcher.Core\R4N.Launcher.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Assets\r4n.ico" />
-    <Resource Include="Assets\r4n-mark.png" />
-    <!-- the real R4N mark (Data Pack appendix, SHA-256 8b2e566f...), white on transparent -->
-    <Resource Include="Assets\r4n-logo.png" />
+    <!-- the 4 (4 UI KIT artwork as supplied, white version) and the app icon made from it by brand/make_brand.py;
+         the name beside it is set in the kit's bar typeface, Archivo Narrow SemiBold (SIL OFL) -->
+    <Resource Include="Assets\4audio.ico" />
+    <Resource Include="Assets\4_white.png" />
+    <Resource Include="Assets\Fonts\ArchivoNarrow-SemiBold.ttf" />
     <!-- product pages, covers and screenshots: the same files the signed catalog publishes (catalog/presentation),
          packaged as the offline baseline; every asset is checked against its digest before it is shown -->
     <Resource Include="..\..\catalog\presentation\*.json" Link="Presentation\%(Filename)%(Extension)" />

@@ -261,7 +261,7 @@ public sealed class PluginsViewModel : ObservableObject
     public string EmptyText => _search.Length > 0 ? $"No plug-in matches \"{_search}\"." : _filter switch
     {
         "updates" => "Nothing installed has a newer published version.",
-        "installed" => "No R4N plug-ins are installed yet.",
+        "installed" => "No 4 Audio plug-ins are installed yet.",
         _ => Products.Count == 0 ? "The catalog has not been loaded yet." : "Nothing to show.",
     };
     /// <summary>The one next step for an empty result.</summary>
@@ -365,7 +365,7 @@ public sealed class PluginsViewModel : ObservableObject
         switch (kind)
         {
             case OpKind.Uninstall when !Dialogs.Confirm($"Remove {name}?",
-                $"This runs {name}'s uninstaller for all users of this PC and removes {where}. Your presets, settings and projects are not touched. Files you added inside the plug-in folder are copied to Documents\\R4N Launcher first.",
+                $"This runs {name}'s uninstaller for all users of this PC and removes {where}. Your presets, settings and projects are not touched. Files you added inside the plug-in folder are copied to Documents\\4 Audio\\Launcher first.",
                 $"Remove {name}", danger: true):
                 return;
             case OpKind.Rollback when !Dialogs.Confirm($"Install {name} {release!.Version}?",
@@ -433,7 +433,7 @@ public sealed class PluginsViewModel : ObservableObject
     // ---- Repair (Settings): scan everything read-only first, then repair confirmed damage only ----------------
 
     private ScanReport? _scan;
-    private string _repairText = "Checks every installed R4N plug-in against its published files without changing anything. Then you choose whether to repair what is damaged.";
+    private string _repairText = "Checks every installed 4 Audio plug-in against its published files without changing anything. Then you choose whether to repair what is damaged.";
     public ObservableCollection<string> RepairLines { get; } = [];
     public string RepairText { get => _repairText; private set => Set(ref _repairText, value); }
     public bool CanRepairDamaged => _scan is { NothingToRepair: false } && !Busy && !Checking;

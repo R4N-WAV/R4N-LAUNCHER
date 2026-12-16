@@ -98,7 +98,7 @@
             <ScrollViewer x:Name="GridScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
                           SizeChanged="OnGridSize" PanningMode="VerticalOnly">
                 <StackPanel Margin="{Binding CardsMargin, ElementName=Root}" HorizontalAlignment="Stretch">
-                    <ItemsControl x:Name="Cards" ItemsSource="{Binding View}" AutomationProperties.Name="R4N plug-ins" KeyboardNavigation.TabNavigation="Continue">
+                    <ItemsControl x:Name="Cards" ItemsSource="{Binding View}" AutomationProperties.Name="4 Audio plug-ins" KeyboardNavigation.TabNavigation="Continue">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <UniformGrid Columns="{Binding Columns, RelativeSource={RelativeSource AncestorType=v:PluginsView}}" />

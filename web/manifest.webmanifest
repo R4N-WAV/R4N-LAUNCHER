@@ -1,7 +1,7 @@
 {
-  "name": "R4N Launcher",
-  "short_name": "R4N",
-  "description": "Your R4N prompts and plug-in updates on the phone.",
+  "name": "4 Audio Launcher",
+  "short_name": "4 Audio",
+  "description": "Your 4 Audio prompts and plug-in updates on the phone.",
   "start_url": "./#/prompts",
   "scope": "./",
   "display": "standalone",

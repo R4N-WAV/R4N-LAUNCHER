@@ -170,7 +170,7 @@ public class ReleaseResolverTests
         Assert.Equal("Latest 2.0.0", r.LatestText);
         Assert.Equal(ResolutionState.LatestNotInstallable, r.State);
         Assert.False(r.CanUpdate);
-        Assert.Contains("needs R4N Launcher 9.0.0", r.StatusText);
+        Assert.Contains("needs 4 Audio Launcher 9.0.0", r.StatusText);
     }
 
     [Fact]

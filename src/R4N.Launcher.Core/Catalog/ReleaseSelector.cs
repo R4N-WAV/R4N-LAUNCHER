@@ -32,7 +32,7 @@ public static class ReleaseSelector
         {
             if (SemVersion.Parse(r.MinLauncherVersion) > launcherVersion)
             {
-                needs.Add(new Unsupported(r, $"needs R4N Launcher {r.MinLauncherVersion} or newer"));
+                needs.Add(new Unsupported(r, $"needs 4 Audio Launcher {r.MinLauncherVersion} or newer"));
                 continue;
             }
             if (r.MinWindowsBuild > 0 && windowsBuild > 0 && windowsBuild < r.MinWindowsBuild)

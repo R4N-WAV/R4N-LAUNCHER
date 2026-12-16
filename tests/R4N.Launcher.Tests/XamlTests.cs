@@ -42,7 +42,7 @@ public class XamlTests
     {
         var shell = File.ReadAllText(Path.Combine(AppDir(), "MainWindow.xaml"));
         Assert.DoesNotContain("<TabControl", shell);
-        Assert.Contains("AutomationProperties.Name=\"R4N Launcher home\"", shell);
+        Assert.Contains("AutomationProperties.Name=\"4 Audio Launcher home\"", shell);
         Assert.Contains("AutomationProperties.Name=\"Navigation\"", shell);
         foreach (var name in new[] { "HomeButton", "MinButton", "MaxButton", "CloseButton" })
         {
