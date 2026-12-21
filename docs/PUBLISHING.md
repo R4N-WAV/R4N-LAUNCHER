@@ -84,6 +84,17 @@ family `nsis`, uninstall key `R4N MQ-5`, bundle `MQ-5.vst3`). The setup must sta
 Next releases should come from a `publish` job with the publisher kit (`PRODUCT_ID=r4n.mq5`, same family, key and
 bundle). Mark test builds as GitHub pre-releases; v0.1.0 is not marked, so it is listed as stable.
 
+## Ninaivu (r4n.ninaivu)
+
+Ninaivu (`R4N-WAV/Ninaivu`, 4 Audio tape delay with five cartridges) is approved in `catalog/sources.json` as
+`r4n.ninaivu`, with its cover (`catalog/presentation/assets/r4n.ninaivu/cover.jpg`, made by `make_covers.py` from the
+wordmark printed on its rendered face). Its repository carries the publisher kit (`.github/r4n/`) and a `publish`
+job in `.github/workflows/build.yml`: family `inno`, uninstall key `{6DD3E2D4-267A-4BC6-B04C-F56A2DDA196B}_is1`,
+bundle `NINAIVU.vst3`. Every push builds and tests on Windows (ctest, validator, installer test); nothing is
+published until a release is requested (tag `v0.1.0`, or Run workflow with *release*). **No release exists yet**,
+so the catalog does not list Ninaivu until the first one; its product page (`make_pages.py`) is written then, with
+screenshots captured from that build.
+
 ## Trust model
 
 - The catalog is signed **keylessly with Sigstore**, so there is no key to keep, rotate or leak. The signing
