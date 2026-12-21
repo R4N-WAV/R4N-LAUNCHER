@@ -91,9 +91,10 @@ Ninaivu (`R4N-WAV/Ninaivu`, 4 Audio tape delay with five cartridges) is approved
 wordmark printed on its rendered face). Its repository carries the publisher kit (`.github/r4n/`) and a `publish`
 job in `.github/workflows/build.yml`: family `inno`, uninstall key `{6DD3E2D4-267A-4BC6-B04C-F56A2DDA196B}_is1`,
 bundle `NINAIVU.vst3`. Every push builds and tests on Windows (ctest, validator, installer test); nothing is
-published until a release is requested (tag `v0.1.0`, or Run workflow with *release*). **No release exists yet**,
-so the catalog does not list Ninaivu until the first one; its product page (`make_pages.py`) is written then, with
-screenshots captured from that build.
+published until a release is requested (a `v*` tag, or Run workflow with *release*). **v0.1.0** was published on
+2026-12-21 from commit 9f75949 (buildId `r4n.ninaivu@0.1.0+9f7594963e56.8f5cc360490e`, stable) and its page is in
+`make_pages.py`. Its screenshots come from the same UI code built on Linux (Xvfb), not from the Windows installer;
+the page says so. Not yet checked in FL Studio.
 
 ## Trust model
 

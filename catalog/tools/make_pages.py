@@ -41,11 +41,34 @@ RELEASES = {
     "r4n.kural": ("r4n.kural@1.0.0+e7e20c2baf4e.0c78bfd9fc4b", "0.2.0"),
     "r4n.mq5": ("r4n.mq5@0.2.0-beta.2+7017d268cddf.0050858c9019", "0.2.0-beta.2"),
     "r4n.neethi": ("r4n.neethi@1.0.0+40adbedda9f4.3bb7e6fa31aa", "1.0.0"),
+    "r4n.ninaivu": ("r4n.ninaivu@0.1.0+9f7594963e56.8f5cc360490e", "0.1.0"),
     "r4n.thudi": ("r4n.thudi@1.0.0+b80ff41da30e.9578f76be535", "1.0.0"),
     "r4n.x": ("r4n.x@1.0.0+e7ded83067e2.7a417583ec9b", "0.5.2"),
 }
 
 PAGES = {
+    "r4n.ninaivu": {
+        "purpose": "A tape delay with a slot in its echo path: five cartridges (Ripple, Resonance, Fold, Grain and Pitch) change what every repeat becomes.",
+        "features": [
+            ("time", "Set the echo", "TIME · FREE / SYNC",
+             "TIME sets the delay in milliseconds in FREE, or as a note division in SYNC. SINGLE, DUAL (separate TIME L and TIME R) and PING PONG choose how the repeats sit in the stereo field; NUDGE shifts a synced echo by up to 25 ms either way. The display shows the target time."),
+            ("tape", "Shape the repeats", "FEEDBACK · SATURATION · LOW CUT · HIGH CUT",
+             "FEEDBACK sets how long the echoes last, SATURATION drives the tape, LOW CUT and HIGH CUT darken or thin each pass, WIDTH spreads them and DUCK pulls the echoes down while you play. MIX sets the balance with the dry signal."),
+            ("cartridges", "Swap the cartridge", "RIPPLE · RESONANCE · FOLD · GRAIN · PITCH",
+             "The keys above the slot exchange the plate: Ripple (radius, density, damping), Resonance (tune, decay, material), Fold, Grain and Pitch, each with its own three knobs. ON switches the cartridge in, AMOUNT sets how much, and POST or LOOP puts it after the delay or inside the feedback loop."),
+            ("presets", "Start from a preset", "Top bar · preset browser",
+             "The top bar steps through 15 factory presets in three banks (Slap, Throws, Cartridges), opens a searchable browser, saves your own, and keeps two versions to compare with A and B."),
+        ],
+        "gallery": [("panel", "panel.jpg", "The panel", "DUAL and SYNC with the Ripple cartridge seated: the delay controls on the left, the cartridge slot on the right, under the top bar.",
+                     "Ninaivu's graphite panel: a timing display and large TIME knob on the left, FEEDBACK and MIX, a row of tone knobs, and on the right a teal Ripple cartridge plate with three knobs in a slot."),
+                    ("pitch", "pitch.jpg", "Pitch cartridge", "The Pitch cartridge in the slot: SHIFT, FINE and FORMANT.",
+                     "The same panel with a violet Pitch plate showing a stepped line and the SHIFT, FINE and FORMANT knobs."),
+                    ("presets", "presets.jpg", "Presets", "The preset browser that opens from the top bar: categories, factory and user presets, search.",
+                     "A dark browser over the panel listing the categories Slap, Throws, Cartridges and User, and the presets of the Slap bank.")],
+        "facts": [FACTS_WIN, "34 automatable parameters; Bypass in the top bar", "Stereo or mono; 4x oversampled tape record stage"],
+        "source": "R4N-WAV/Ninaivu@9f75949 (v0.1.0): engine/include/ninaivu/params.hpp (parameters), presets/src/presets.cpp (factory presets), plugin/source/faceplate.cpp and editor.cpp (panel, top bar)",
+        "missing": "Ninaivu 0.1.0 is a first release: it has not yet been checked in FL Studio or other hosts on Windows, and no listening examples have been published. The screenshots come from the release's source built on Linux, not from the Windows installer.",
+    },
     "r4n.anbu": {
         "revision": 2,
         "purpose": "Levels a vocal the way an optical compressor does and thickens it with colour, in a slim 500-series strip.",
@@ -249,7 +272,7 @@ PAGES = {
 
 GALLERY_SOURCES: dict[str, Path] = {}   # every capture lives in catalog/media/<productId>
 TINTS = {"r4n.anbu": "#7A2021", "r4n.atelier": "#AB8954", "r4n.cry": "#3E66D6", "r4n.ih1": "#7A62C8", "r4n.isai": "#B8893E",
-         "r4n.kural": "#1F6F86", "r4n.mq5": "#2A2A2C", "r4n.neethi": "#D8488A", "r4n.thudi": "#BA5442", "r4n.x": "#A89E88"}
+         "r4n.kural": "#1F6F86", "r4n.mq5": "#2A2A2C", "r4n.neethi": "#D8488A", "r4n.ninaivu": "#393836", "r4n.thudi": "#BA5442", "r4n.x": "#A89E88"}
 
 
 # a product whose colour scheme changed after the first covers gets a new brand revision (and a new cover)

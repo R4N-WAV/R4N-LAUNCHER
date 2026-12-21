@@ -304,6 +304,38 @@
         "size": 112239,
         "source": "R4N-WAV/MQ-5@7017d26 (MQ-5 0.2.0-beta.2 release): lab/tools/win_editor_test.cpp capture (editor_overlay.bmp) of the released MQ-5.vst3 (sha256 82319d043731) under Wine, audio played on its own thread; all host-test checks passed"
       }
+    ],
+    "r4n.ninaivu": [
+      {
+        "name": "panel.jpg",
+        "title": "The panel",
+        "version": "0.1.0",
+        "width": 1200,
+        "height": 560,
+        "sha256": "a124562f0774216cc6c053fc95fc75d5819d7b088b5b35d42967dbf4e7fc5106",
+        "size": 109413,
+        "source": "R4N-WAV/Ninaivu@29c2086 (UI code identical to the v0.1.0 release 9f75949): tools/scripts/ui_capture/cap_kit.sh capture of the Linux build (SDK editorhost under Xvfb, VSTGUI cairo), not of the Windows installer (09_ripple.png)"
+      },
+      {
+        "name": "pitch.jpg",
+        "title": "Pitch cartridge",
+        "version": "0.1.0",
+        "width": 1200,
+        "height": 560,
+        "sha256": "dbbad4b7f3ccd53109fce6bd771b6c0dc5cd2ceb66ca2cc5ce73b036bccee1ca",
+        "size": 108337,
+        "source": "R4N-WAV/Ninaivu@29c2086 (UI code identical to the v0.1.0 release 9f75949): tools/scripts/ui_capture/cap_kit.sh capture of the Linux build (SDK editorhost under Xvfb, VSTGUI cairo), not of the Windows installer (10_pitch.png)"
+      },
+      {
+        "name": "presets.jpg",
+        "title": "Presets",
+        "version": "0.1.0",
+        "width": 1200,
+        "height": 560,
+        "sha256": "3b422b20d8c2927d52d98f5db66872c30bcccf2f82b5dfe39bc3fd4c1658601f",
+        "size": 73573,
+        "source": "R4N-WAV/Ninaivu@29c2086 (UI code identical to the v0.1.0 release 9f75949): tools/scripts/ui_capture/cap_kit.sh capture of the Linux build (SDK editorhost under Xvfb, VSTGUI cairo), not of the Windows installer (02_preset_menu.png)"
+      }
     ]
   }
 }
