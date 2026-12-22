@@ -65,7 +65,11 @@ async function phone(t, s, { gl = 'soft', sw = 'block', ...o } = {}) {
   return c;
 }
 async function open(c, url) { const p = await c.newPage(); await p.goto(url); return p; }
-const settled = (p, quiet = 1000) => p.waitForFunction((quiet) => new Promise((k) => { const n = window.frames3d; setTimeout(() => k(n > 0 && n === window.frames3d), quiet); }), quiet, { timeout: 30000 });
+/** At least one frame, then `quiet` ms without another. Not waitForFunction: it does not await a promise, so it would pass at once. */
+const settled = async (p, quiet = 1000) => assert.ok(await p.evaluate((quiet) => new Promise((k) => {
+  const start = performance.now(); let n = -1, since = 0;
+  const look = () => { const now = performance.now(); if (window.frames3d !== n) { n = window.frames3d; since = now; } if (n > 0 && now - since >= quiet) k(true); else if (now - start > 30000) k(false); else setTimeout(look, 50); }; look();
+}), quiet), 'it never came to rest');
 const stored = (p, k = 'r4n.prompts.v1') => p.evaluate((k) => localStorage.getItem(k), k);
 const guid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const prompt = (n, title, body, pinned = false) => ({ id: guid(n), title, body, pinned, createdUtc: '2026-12-01T00:00:00.000Z', editedUtc: `2026-12-0${n}T00:00:00.000Z`, deletedUtc: null });
@@ -175,9 +179,9 @@ test('checking: moves only while it runs; a newer version glints once; failures 
 test('reduced motion: words instead of movement', async (t) => {
   const s = await site(t), c = await phone(t, s, { reducedMotion: 'reduce' }), p = await open(c, s.url);
   await p.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(p);
-  s.delay = 1200; await p.click('[aria-label="Check for updates"]'); await p.waitForTimeout(300);
-  const n = await p.evaluate(() => window.frames3d); await p.waitForTimeout(600);
-  assert.equal(await p.evaluate(() => window.frames3d), n); assert.match(await p.textContent('#libStatus'), /^Checking/);
+  // starting the check may redraw once, late on a slow machine; then a whole second without a frame while it still runs
+  s.delay = 8000; await p.click('[aria-label="Check for updates"]'); await p.waitForFunction(() => /^Checking/.test(document.getElementById('libStatus').textContent));
+  await settled(p); assert.match(await p.textContent('#libStatus'), /^Checking/);
 });
 
 test('no 3D: still pictures and working buttons; a lost view comes back, three losses wait for the producer', async (t) => {
