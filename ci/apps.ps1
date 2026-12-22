@@ -22,7 +22,7 @@ function Shot($p, $n) { [N]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
 function Web { @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*4 Audio*Launcher*applications*' }).Count }
 function Close-It($p, $n) { $p.CloseMainWindow() | Out-Null; $ok = $p.WaitForExit(15000); for ($i = 0; $i -lt 40 -and (Web); $i++) { Start-Sleep -Milliseconds 250 }; Check $n ($ok -and -not (Web)) "web processes left: $(Web)"; if (-not $ok) { $p.Kill() } }
 function Js($page, $code) { try { Js1 $page $code } catch { Write-Host "      (no look inside $page`: $($_.Exception.Message))" } }
-function Groove { "$(Js 'SAMPLE' 'document.body.innerText + [...document.querySelectorAll("input")].map(i => i.value).join()')" -match 'Example groove' }
+function Groove { "$(Js 'SAMPLE' 'document.body.innerText + [...document.querySelectorAll("input")].map(i => i.value).join()')" -match 'Example groove|SAMPLE example' }
 function Js1($page, $code) { $t = (Invoke-RestMethod http://127.0.0.1:9333/json) | Where-Object { $_.url -like "*$page*" -and $_.type -eq 'page' } | Select-Object -First 1
   $w = New-Object System.Net.WebSockets.ClientWebSocket; $n = [Threading.CancellationToken]::None; $w.ConnectAsync([Uri]$t.webSocketDebuggerUrl, $n).Wait()
   $m = [Text.Encoding]::UTF8.GetBytes((@{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $code; returnByValue = $true } } | ConvertTo-Json -Depth 5 -Compress))
@@ -70,6 +70,7 @@ Close-It $p 'the window closes, and nothing stays behind'
 $p = Start-It; Go $p 'NavSample'
 Check 'SAMPLE still has its project after a restart' (Until { Groove } 40); Close-It $p 'closes again'
 
+Start-Sleep 2; Remove-Item "$env:LOCALAPPDATA\4 Audio\Launcher\applications" -Recurse -Force        # a first visit: otherwise its own copy opens
 Policy 'AdditionalBrowserArguments' '--host-resolver-rules="MAP * ~NOTFOUND"'
 $p = Start-It; Go $p 'NavGallery'
 $n = Named $p 'Audio Gallery could not be opened. Check the connection and try again.' 30
