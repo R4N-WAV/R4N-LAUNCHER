@@ -14,6 +14,8 @@
     <EmbeddedResource Include="Trust\sigstore-trusted-root.json" LogicalName="sigstore-trusted-root.json" />
     <!-- the same file build_feed.py merges into new catalogs; applied here to catalogs signed before it existed -->
     <EmbeddedResource Include="..\..\catalog\reviewed.json" LogicalName="reviewed.json" />
+    <!-- sections, groups and applications of the Library: one file for the desktop and the phone -->
+    <EmbeddedResource Include="..\..\library\library.json" LogicalName="library.json" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="R4N.Launcher.Tests" />

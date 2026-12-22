@@ -88,7 +88,8 @@ public sealed class OperationEngine(
                                                                  detection.Version?.ToString(), target.Version, step, _clock.GetUtcNow()));
         Step("download");
         Report(progress, product, kind, OpStage.Downloading, 0, $"Downloading {product.DisplayName} {target.Version}");
-        var dl = new Progress<TransferProgress>(p => Report(progress, product, kind, OpStage.Downloading, (double)p.Received / Math.Max(1, p.Total),
+        // forwarded at once and in order: a report that is posted elsewhere could arrive after the next phase began
+        var dl = new OrderedProgress<TransferProgress>(p => Report(progress, product, kind, OpStage.Downloading, (double)p.Received / Math.Max(1, p.Total),
             $"Downloading {PackageStore.Fmt(p.Received)} of {PackageStore.Fmt(p.Total)}"));
         var installer = await packages.EnsureAsync(product.ProductId, target.Version, target.Installer, dl, ct).ConfigureAwait(false);
 
@@ -317,6 +318,11 @@ public sealed class OperationEngine(
 
     private static IProgress<double>? Fraction(IProgress<OpProgress>? p, CatalogProduct product, OpKind kind, OpStage stage, string message) =>
         p is null ? null : new ThrottledProgress(f => p.Report(new OpProgress(product.ProductId, kind, stage, f, message)));
+
+    private sealed class OrderedProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
+    }
 
     private sealed class ThrottledProgress(Action<double> report) : IProgress<double>
     {
