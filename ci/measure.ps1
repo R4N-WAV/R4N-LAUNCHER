@@ -21,6 +21,7 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool repaint);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, IntPtr e);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
@@ -201,6 +202,9 @@ $result = [ordered]@{
 
 if (-not $BaselineOnly) {
 # 1. first launch (catalog downloaded and verified): the 1.2.0 flows, with screenshots and checks
+# The pictures and UI checks draw the balls as meshes even without a graphics card (WPF's software renderer). That
+# shows what the scene looks like; it is not evidence of hardware rendering, and the timed runs below do not do it.
+$env:R4N_LAUNCHER_FORCE3D = '1'
 $frames = Join-Path $Out 'frames.jsonl'
 if (Test-Path $frames) { Remove-Item $frames }
 $env:R4N_LAUNCHER_FRAMES = $frames
@@ -211,6 +215,55 @@ $first = Start-Launcher (Join-Path $Out 'm-first.json')
 $result.firstLaunch = $first.Metrics
 $fp = $first.Process
 Start-Sleep -Seconds 8
+
+function Rect-Of($p) { $q = New-Object W+RECT; [W]::GetWindowRect($p.MainWindowHandle, [ref] $q) | Out-Null; "$($q.L),$($q.T) $($q.R - $q.L)x$($q.B - $q.T)" }
+function Hover($e) { $b = $e.Current.BoundingRectangle; [W]::SetCursorPos([int]($b.X + $b.Width * 0.62), [int]($b.Y + $b.Width * 0.4)) | Out-Null; Start-Sleep -Milliseconds 700 }
+function Snap($p, [string] $file) {   # like Save-Window, with the pointer left where it is
+  $q = New-Object W+RECT; [W]::GetWindowRect($p.MainWindowHandle, [ref] $q) | Out-Null
+  $bmp = New-Object System.Drawing.Bitmap ($q.R - $q.L), ($q.B - $q.T); $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.CopyFromScreen($q.L, $q.T, 0, 0, $bmp.Size); $g.Dispose(); $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+}
+
+# the first thing the producer sees: maximized, then a clearly smaller window on Restore
+$checks.scene = $first.Metrics.scene
+$checks.opensMaximized = ($first.Metrics.windowState -eq 'Maximized')
+$checks.maximizedRect = Rect-Of $fp
+Save-Window $fp (Join-Path $Out 'first-launch.png')
+$restore = Find-Element $fp 'Restore' 10
+$checks.maximizeButtonIsRestore = [bool]$restore
+if ($restore) { Invoke-Element $restore | Out-Null; Start-Sleep -Seconds 1 }
+$checks.restoredRect = Rect-Of $fp
+$checks.restoredAsPlanned = ($checks.restoredRect -like "*$($first.Metrics.normal)")
+Save-Window $fp (Join-Path $Out 'restored.png')
+
+# the balls: the name on hover and on keyboard focus, always-on names, the Manage rows
+$ringo = Find-Element $fp 'Open Ringo' 10
+if ($ringo) { Hover $ringo; Snap $fp (Join-Path $Out 'orb-hover.png'); $checks.orbHelp = $ringo.Current.HelpText }
+[W]::SetCursorPos(2000, 2000) | Out-Null
+$search = Find-Element $fp 'Search plug-ins' 5
+if ($search) { $search.SetFocus(); for ($k = 0; $k -lt 8; $k++) { [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 120; if ((Focused-Name) -like 'Open *') { break } }
+  $checks.tabReachesOrbs = Focused-Name; Start-Sleep -Milliseconds 400; Snap $fp (Join-Path $Out 'orb-focus.png') }
+$sections = 'Mixing', 'Instrument', 'Effect', 'Tools & Applications', 'Other plugins'
+$checks.sections = @(Get-Names $fp | Where-Object { $sections -contains $_ } | Select-Object -Unique) -join ', '
+$checks.orbs = @(Get-Names $fp | Where-Object { $_ -like 'Open *' } | Select-Object -Unique) -join ', '
+$manage = Find-Element $fp 'Manage as a list' 5
+if ($manage) { Select-Element $manage; Start-Sleep -Seconds 2; Save-Window $fp (Join-Path $Out 'manage.png')
+  $checks.manageVersions = @(Get-Names $fp | Where-Object { $_ -match '^(Installed|Latest) ' } | Select-Object -First 18) -join '; '
+  $orbs = Find-Element $fp 'Show as orbs' 5; Select-Element $orbs; Start-Sleep -Seconds 1 }
+
+# the applications: their page, their link, nothing that looks like an installer
+foreach ($name in 'Audio Gallery', 'Arai', 'SAMPLE') {
+  $o = Find-Element $fp "Open $name" 10
+  if (-not $o) { $checks["tool_$name"] = 'not found'; continue }
+  Invoke-Element $o | Out-Null; Start-Sleep -Milliseconds 1500
+  Save-Window $fp (Join-Path $Out ("tool-" + $name.ToLower().Replace(' ', '-') + ".png"))
+  $n = @(Get-Names $fp)
+  $link = Find-Element $fp "Open $name in your browser" 2; $none = Find-Element $fp "${name}: link unavailable" 2
+  $checks["tool_$name"] = if ($link) { "$(@($n | Where-Object { $_ -like 'Opens *' })[0]) enabled=$($link.Current.IsEnabled)" } elseif ($none) { "link unavailable, enabled=$($none.Current.IsEnabled)" } else { 'no Open control' }
+  if (@($n | Where-Object { $_ -match '^(Install|Repair|Uninstall|Check files|Release history)' }).Count) { $checks["tool_${name}_installerUi"] = 'FOUND' }
+  $back = Find-Element $fp 'Back to the Library' 5; if ($back) { Invoke-Element $back | Out-Null; Start-Sleep -Milliseconds 800 }
+  $checks["tool_${name}_backFocus"] = Focused-Name
+}
 
 # the Library at the four reference widths (logical = physical here: the runner is at 100 %) and the minimum size
 foreach ($w in @(960, 1280, 1600, 1920)) {
@@ -225,8 +278,6 @@ Save-Window $fp (Join-Path $Out 'home-min.png')
 Start-Sleep -Seconds 2
 Save-Window $fp (Join-Path $Out 'grid.png')
 
-# Installed and Latest, from the shared resolver, on the card
-$checks.cryLatestOnCard = @(Get-Names $fp | Where-Object { $_ -match '^(Installed|Latest) ' } | Select-Object -First 18) -join '; '
 $checks.noChannelSummary = -not (@(Get-Names $fp | Where-Object { $_ -match 'beta published|Latest stable' }).Count)
 
 # Check for updates: busy at once, then a result that says what was found
@@ -271,8 +322,8 @@ if ($open) {
 }
 
 # every product page (copy, art, screenshots), and timing of Check files on an installed product
-foreach ($name in @('Anbu', 'Atelier', 'Cry', 'IH1', 'Isai', 'Kural', 'Neethi', 'Thudi', 'X')) {
-  $o = Find-Element $fp "Open $name" 10
+foreach ($name in @('Anbu', 'Atelier', 'Cry', 'IH1', 'Isai', 'Kural', 'MQ-5', 'Neethi', 'Ninaivu', 'Ringo', 'Thudi', 'X')) {
+  $o = Find-Element $fp "Open $name" 5
   if (-not $o) { $checks["page_$name"] = 'card not found'; continue }
   Invoke-Element $o | Out-Null; Start-Sleep -Milliseconds 1500
   Save-Window $fp (Join-Path $Out ("page-" + $name.ToLower() + ".png"))
@@ -318,19 +369,31 @@ if ($target) {
   $checks.checkFilesWithin2000to3150 = -not (@($timing | Where-Object { $_ -lt 1990 -or $_ -gt 3150 }).Count)
 } else { $checks.checkFilesVisibleMs = 'not run: no healthy installed product with a matched build' }
 
-# the frame: maximize fills the work area (taskbar clear), restore, minimize
-$max = Find-Element $fp 'Maximize'
-if ($max) {
-  Invoke-Element $max | Out-Null; Start-Sleep -Seconds 1
-  $r = New-Object W+RECT; [W]::GetWindowRect($fp.MainWindowHandle, [ref] $r) | Out-Null
-  $checks.maximizedRect = "$($r.L),$($r.T) $($r.R - $r.L)x$($r.B - $r.T)"
-  Save-Window $fp (Join-Path $Out 'maximized.png')
-  $restore = Find-Element $fp 'Restore' 5
-  $checks.maximizeButtonBecameRestore = [bool]$restore
-  if ($restore) { Invoke-Element $restore | Out-Null; Start-Sleep -Seconds 1 }
-}
+# the frame: a size the producer drags is remembered; minimize and a second start come back to the last state
+$wide = 'Maximize'
+$max = Find-Element $fp $wide
+if ($max) { Invoke-Element $max | Out-Null; Start-Sleep -Seconds 1; $checks.maximizedAgainRect = Rect-Of $fp; Save-Window $fp (Join-Path $Out 'maximized.png') }
 $min = Find-Element $fp 'Minimize'
-if ($min) { Invoke-Element $min | Out-Null; Start-Sleep -Milliseconds 800; $checks.minimized = ((Get-Process -Id $fp.Id).MainWindowHandle -ne 0); [W]::ShowWindow($fp.MainWindowHandle, 9) | Out-Null; Start-Sleep -Seconds 1 }
+if ($min) {
+  Invoke-Element $min | Out-Null; Start-Sleep -Milliseconds 800
+  $checks.minimized = [W]::IsIconic($fp.MainWindowHandle)
+  $second = Start-Process -FilePath $Exe -PassThru; $second.WaitForExit(15000) | Out-Null; Start-Sleep -Seconds 1
+  $checks.secondStartExits = $second.HasExited
+  $checks.secondStartRestoresMaximized = ((Rect-Of $fp) -eq $checks.maximizedAgainRect)
+}
+$restore = Find-Element $fp 'Restore' 5
+if ($restore) { Invoke-Element $restore | Out-Null; Start-Sleep -Seconds 1 }
+
+# opening and closing pages 50 times keeps nothing behind
+$mem = @()
+for ($k = 1; $k -le 50; $k++) {
+  $o = Find-Element $fp $(if ($k % 5 -eq 0) { 'Open SAMPLE' } else { 'Open Cry' }) 10
+  if (-not $o) { break }
+  Invoke-Element $o | Out-Null; Start-Sleep -Milliseconds 350
+  $b = Find-Element $fp $(if ($k % 5 -eq 0) { 'Back to the Library' } else { 'Back to all plug-ins' }) 10; if ($b) { Invoke-Element $b | Out-Null }; Start-Sleep -Milliseconds 350
+  if ($k -in 10, 20, 30, 40, 50) { Start-Sleep -Seconds 3; $fp.Refresh(); $mem += [math]::Round($fp.PrivateMemorySize64 / 1MB, 1) }
+}
+$checks.privateMiBAfter10to50Pages = $mem -join ', '
 
 # narrow window: one column
 [W]::MoveWindow($fp.MainWindowHandle, 0, 0, 760, 760, $true) | Out-Null
@@ -421,6 +484,27 @@ if ($nav) {
 }
 Stop-Launcher $fp
 $result.checks = $checks
+# closed as a normal window, opens maximized again
+$again = Start-Launcher (Join-Path $Out 'm-again.json')
+$checks.opensMaximizedAfterClosingNormal = ($again.Metrics.windowState -eq 'Maximized')
+$manage = Find-Element $again.Process 'Manage as a list' 10
+if ($manage) { Select-Element $manage; Start-Sleep -Seconds 1 }
+Stop-Launcher $again.Process
+# started in Manage, where no balls are drawn: a page still shows its own, and Back returns to the row
+$m = Start-Launcher (Join-Path $Out 'm-manage.json')
+$d = Find-Element $m.Process 'Cry details' 20
+$checks.startsInManage = [bool]$d
+if ($d) {
+  Invoke-Element $d | Out-Null; Start-Sleep -Seconds 2
+  $file = Join-Path $Out 'page-from-manage.png'; Save-Window $m.Process $file
+  $bmp = [System.Drawing.Bitmap]::FromFile($file); $blue = 0       # Cry's panel is blue; nothing else on this page's left half is
+  for ($x = 0; $x -lt $bmp.Width / 2; $x += 4) { for ($y = 40; $y -lt [math]::Min(460, $bmp.Height); $y += 4) { $c = $bmp.GetPixel($x, $y); if ($c.B -gt 110 -and $c.B -gt $c.R + 50) { $blue++ } } }
+  $bmp.Dispose(); $checks.pageFromManageShowsBall = ($blue -gt 200); $checks.pageFromManageBluePoints = $blue
+  $b = Find-Element $m.Process 'Back to all plug-ins' 10; if ($b) { Invoke-Element $b | Out-Null; Start-Sleep -Seconds 1 }
+  $checks.manageReturnFocus = Focused-Name
+}
+$orbs = Find-Element $m.Process 'Show as orbs' 5; if ($orbs) { Select-Element $orbs; Start-Sleep -Seconds 1 }
+Stop-Launcher $m.Process
 
 # the same transitions with each motion setting (settings.json, as the Settings modal writes it)
 $sf = "$(Data-Dir)\settings.json"
@@ -446,6 +530,7 @@ if (Test-Path $sf) {
   $js | ConvertTo-Json -Depth 5 | Set-Content $sf -Encoding UTF8
 }
 $env:R4N_LAUNCHER_FRAMES = ''
+$env:R4N_LAUNCHER_FORCE3D = ''
 $result.transitions = @(if (Test-Path $frames) { Get-Content $frames | ForEach-Object { $_ | ConvertFrom-Json } })
 } else { $result.checks = [ordered]@{ baselineOnly = $true }; $result.transitions = @() }
 
@@ -459,7 +544,9 @@ for ($i = 1; $i -le $WarmRuns; $i++) {
 }
 $ff = $warm | ForEach-Object { $_.firstFrameMs } | Sort-Object
 $cr = $warm | ForEach-Object { $_.catalogReadyMs } | Sort-Object
-$result.warm = [ordered]@{ runs = $warm.Count; firstFrameMedianMs = $ff[[int]($ff.Count / 2)]; firstFrameWorstMs = $ff[-1]
+$result.warm = [ordered]@{ runs = $warm.Count; firstFrameMedianMs = $ff[[int]($ff.Count / 2)]; firstFrameWorstMs = $ff[-1]; firstFrameP95Ms = $ff[[math]::Ceiling($ff.Count * 0.95) - 1]; catalogReadyP95Ms = $cr[[math]::Ceiling($cr.Count * 0.95) - 1]
+                            firstOrbMedianMs = @($warm | ForEach-Object { $_.firstOrbMs } | Sort-Object)[[int]($warm.Count / 2)]; allOrbsMedianMs = @($warm | ForEach-Object { $_.allOrbsMs } | Sort-Object)[[int]($warm.Count / 2)]
+                            scene = $warm[0].scene; renderTier = $warm[0].renderTier
                             catalogReadyMedianMs = $cr[[int]($cr.Count / 2)]; catalogReadyWorstMs = $cr[-1] }
 
 # 3. idle, visible, refresh complete; then minimized
@@ -487,6 +574,7 @@ Launcher $($result.exeVersion), installed size $($result.installedMiB) MiB (self
 |---|---|---|
 | First launch to verified, painted catalog (network) | report separately | first frame $($result.firstLaunch.firstFrameMs) ms, catalog ready $($result.firstLaunch.catalogReadyMs) ms |
 | Warm launch to cached catalog, $($result.warm.runs) runs | median <= 1500 ms | first frame median $($result.warm.firstFrameMedianMs) ms (worst $($result.warm.firstFrameWorstMs)); catalog ready median $($result.warm.catalogReadyMedianMs) ms (worst $($result.warm.catalogReadyWorstMs)) |
+| Balls (scene: $($result.warm.scene)) | report separately | first median $($result.warm.firstOrbMedianMs) ms, all median $($result.warm.allOrbsMedianMs) ms |
 | Idle visible, $($result.idleVisible.seconds) s after $SettleSeconds s settling | <= 0.2 % of one core; private <= 120 MiB | CPU $($result.idleVisible.cpuPercentOfOneCore) %; private median $($result.idleVisible.privateMiBMedian) MiB (max $($result.idleVisible.privateMiBMax)); working set $($result.idleVisible.workingSetMiBMedian) MiB; $($result.idleVisible.samples) samples |
 | Minimized, $($result.idleMinimized.seconds) s | no periodic work | CPU $($result.idleMinimized.cpuPercentOfOneCore) %; private $($result.idleMinimized.privateMiBMedian) MiB |
 | After normal exit | 0 launcher processes | $($result.processesAfterExit) |

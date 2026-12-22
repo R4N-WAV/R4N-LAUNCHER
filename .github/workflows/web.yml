@@ -13,7 +13,7 @@ on:
     types: [completed]
   push:
     branches: ["**"]
-    paths: ["web/**", ".github/workflows/web.yml"]
+    paths: ["web/**", "library/**", "tests/web/**", "tests/test_site.py", "release.json", ".github/workflows/web.yml"]
   schedule:
     - cron: "41 * * * *"
   workflow_dispatch:
@@ -41,18 +41,11 @@ jobs:
           python-version: "3.12"
 
       - name: Tools
-        run: python -m pip install --quiet "sigstore==4.6.0"
-
-      - name: Page
-        run: |
-          mkdir -p site
-          cp -r web/. site/
-          node --check site/app.js
-          node --check site/sw.js
+        run: python -m pip install --quiet "sigstore==4.6.0" "pillow==13.0.0" numpy
 
       - name: Catalog for the phone (only if its signature verifies)
         run: |
-          mkdir -p dl
+          mkdir -p dl site
           gh release download catalog --repo "${{ github.repository }}" --pattern catalog.json --dir dl
           python catalog/envelope.py verify dl/catalog.json --extract site/feed.json
           python - <<'PY'
@@ -67,15 +60,43 @@ jobs:
           json.dump(meta, open("site/catalog-meta.json", "w"), indent=1)
           print(f"feed sequence {meta['sequence']}, {len(feed['products'])} products")
           PY
-          touch site/.nojekyll
+
+      # after the signature was verified: new screenshots in it are checked and become the balls' pictures
+      - name: Page
+        run: |
+          python library/build_site.py --out site --feed site/feed.json
+          for f in site/sw.js site/v/*/*.js; do node --check "$f"; done
 
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
+  test:
+    runs-on: ubuntu-24.04      # a system Playwright has a Chromium for
+    timeout-minutes: 15
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Tools
+        run: |
+          python -m pip install --quiet "pillow==13.0.0" numpy
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Rules, site build, and the site in Chromium (offline upgrade from 1.2.1 included)
+        run: |
+          node --test tests/web/core.test.mjs
+          python -m unittest tests/test_site.py
+          node --test tests/web/site.test.mjs
+
   deploy:
-    needs: build
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name != 'push'
+    needs: [build, test]
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'skipped') && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name != 'push') }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

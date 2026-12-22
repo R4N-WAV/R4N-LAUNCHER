@@ -88,7 +88,8 @@ public sealed class OperationEngine(
                                                                  detection.Version?.ToString(), target.Version, step, _clock.GetUtcNow()));
         Step("download");
         Report(progress, product, kind, OpStage.Downloading, 0, $"Downloading {product.DisplayName} {target.Version}");
-        var dl = new Progress<TransferProgress>(p => Report(progress, product, kind, OpStage.Downloading, (double)p.Received / Math.Max(1, p.Total),
+        // forwarded at once and in order: a report that is posted elsewhere could arrive after the next phase began
+        var dl = new OrderedProgress<TransferProgress>(p => Report(progress, product, kind, OpStage.Downloading, (double)p.Received / Math.Max(1, p.Total),
             $"Downloading {PackageStore.Fmt(p.Received)} of {PackageStore.Fmt(p.Total)}"));
         var installer = await packages.EnsureAsync(product.ProductId, target.Version, target.Installer, dl, ct).ConfigureAwait(false);
 
@@ -214,10 +215,13 @@ public sealed class OperationEngine(
         Report(progress, product, OpKind.Uninstall, OpStage.Verifying, null, "Waiting for the uninstaller to finish");
         var deadline = _clock.GetUtcNow() + UninstallWait;
         Detection after;
+        bool leftovers;
         while (true)
         {
             after = detector.Detect(product, CancellationToken.None);
-            var ownedGone = d.BundlePath is null || !(Directory.Exists(d.BundlePath) || File.Exists(d.BundlePath));
+            // some uninstallers remove only their own files: what the user added stays, and the removal is complete
+            leftovers = Directory.Exists(d.BundlePath) && Detector.HoldsOnlyUserFiles(product, d.BundlePath);
+            var ownedGone = d.BundlePath is null || leftovers || !(Directory.Exists(d.BundlePath) || File.Exists(d.BundlePath));
             if (after.Record is null && ownedGone) break;
             if (_clock.GetUtcNow() > deadline)
             {
@@ -233,6 +237,7 @@ public sealed class OperationEngine(
         var others = after.Copies.Where(c => !string.Equals(c.Path, d.BundlePath, StringComparison.OrdinalIgnoreCase)).ToList();
         var msg = $"{product.DisplayName} was removed. Your presets and settings were not touched.";
         if (preserved is not null) msg += $" Files you had added inside the plug-in folder were saved to {preserved}.";
+        if (leftovers) msg += $" Its uninstaller also left them in {d.BundlePath}; you can delete that folder.";
         if (others.Count > 0) msg += $" Another copy is still present (not managed by the launcher): {string.Join(", ", others.Select(o => o.Path))}.";
         return new OpResult(true, OpStage.Done, msg, PreservedFolder: preserved);
     }
@@ -321,6 +326,11 @@ public sealed class OperationEngine(
 
     private static IProgress<double>? Fraction(IProgress<OpProgress>? p, CatalogProduct product, OpKind kind, OpStage stage, string message) =>
         p is null ? null : new ThrottledProgress(f => p.Report(new OpProgress(product.ProductId, kind, stage, f, message)));
+
+    private sealed class OrderedProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
+    }
 
     private sealed class ThrottledProgress(Action<double> report) : IProgress<double>
     {

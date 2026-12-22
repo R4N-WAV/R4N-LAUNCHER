@@ -1,6 +1,6 @@
 # Ringo Windows x64
 
-The Ringo distribution lives in this repository under tags of the form `r4n.ringo-v1.0.0-beta.3`, published by the
+The Ringo distribution lives in this repository under tags of the form `r4n.ringo-v1.0.0-beta.4`, published by the
 catalog workflow from `mirror/inbox/r4n.ringo/<version>/`. The product source is R4N-WAV/TIME-SIGNATURE-VST3.
 
 From 1.0.0-beta.3 the installer is not rebuilt here. Ship the `Ringo-build` artifact of a Ringo CI run whose Windows

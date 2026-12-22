@@ -1,0 +1,22 @@
+<!doctype html><title>…</title><body style="margin:0;background:#161616;font:12px system-ui;color:#b9b8b2"><canvas id=c></canvas><script type=module>
+// Renders the glass shaders for bake.js: mode=layer (one ball over a black or white screen), cast, sheet (every entry).
+import { sphereMesh, makeGlass } from './glass.js';
+const u = new URLSearchParams(location.search), mode = u.get('mode'), px = +u.get('px');
+const [orb, cast] = await Promise.all(['orb.frag', 'cast.frag'].map(async f => (await fetch(f)).text()));
+const ids = JSON.parse(u.get('ids') || '[""]'), cols = +(u.get('cols') || 1), cell = mode === 'sheet' ? px : px / .9;
+const W = mode === 'sheet' ? cols * (cell + 28) + 28 : px, H = mode === 'sheet' ? Math.ceil(ids.length / cols) * (cell + 44) + 28 : px;
+c.width = W; c.height = H;
+const gl = c.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: mode === 'sheet', preserveDrawingBuffer: true });
+const G = makeGlass(gl, orb, cast), imgs = [];
+for (const i of ids) { const v = i || u.get('screen'); let s;
+  if (/^#/.test(v)) { s = document.createElement('canvas'); s.width = s.height = 4; const x = s.getContext('2d'); x.fillStyle = v; x.fillRect(0, 0, 4, 4); }
+  else { s = new Image(); s.src = v; await s.decode(); } imgs.push(G.texture(s)); }
+G.begin(W, H, W, H);
+const tilt = (u.get('tilt') || '0,0').split(',').map(Number);
+const at = k => mode === 'sheet' ? [28 + (k % cols) * (cell + 28) + cell / 2, 14 + Math.floor(k / cols) * (cell + 44) + cell / 2] : [px / 2, px / 2];
+if (mode === 'cast') G.cast(px / 2, px / 2, px / 4, 1, 0);
+else ids.forEach((_, k) => { const [x, y] = at(k); if (mode === 'sheet') G.cast(x, y, cell * .45, 1, 0); G.orb(imgs[k], x, y, cell * .45, ...tilt, 1); });
+const b = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, b);
+let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+window.result = { w: W, h: H, error: gl.getError(), data: btoa(s) }; document.title = 'done';
+</script>

@@ -1,12 +1,15 @@
 ﻿; 4 Audio Launcher setup (Inno Setup 6.7+). Built by CI:
-;   ISCC.exe /DAppVersion=1.3.0 /DPublishDir=<dotnet publish output> installer\4Audio-Launcher.iss
+;   ISCC.exe /DAppVersion=2.0.0-beta.1 /DFileVersion=2.0.0.1 /DPublishDir=<dotnet publish output> installer\4Audio-Launcher.iss
 ; Per-user install, no administrator rights: %LocalAppData%\Programs\4 Audio\Launcher (vendor folder per 4 UI KIT
 ; tokens/brand.json). Uninstalling removes the program only. Installed plug-ins and the prompt library
 ; (%LocalAppData%\4 Audio\Launcher; the launcher moves an R4N Launcher's data there at its first start) are kept.
 ; The icon and wizard image are the 4 (4 UI KIT artwork) placed by brand/make_brand.py.
 
 #ifndef AppVersion
-  #define AppVersion "1.3.0"
+  #error AppVersion is missing (the full version in release.json)
+#endif
+#ifndef FileVersion
+  #error FileVersion is missing (four numbers, in release.json): Windows resources cannot hold "-beta.1"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\publish"
@@ -21,7 +24,9 @@ AppVerName=4 Audio Launcher {#AppVersion}
 AppPublisher=4 Audio
 AppPublisherURL=https://github.com/R4N-WAV/R4N-LAUNCHER
 AppCopyright=© 4 Audio
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#FileVersion}
+VersionInfoProductTextVersion={#AppVersion}
+VersionInfoTextVersion={#AppVersion}
 VersionInfoCompany=4 Audio
 VersionInfoProductName=4 Audio Launcher
 VersionInfoDescription=4 Audio Launcher setup

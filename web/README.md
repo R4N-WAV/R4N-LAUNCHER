@@ -1,6 +1,11 @@
 # 4 Audio Launcher for the phone
 
-A browser version of the launcher for mobile, with two parts only:
+A browser version of the launcher for mobile, with three parts:
+
+- **Library**: every plug-in and application as a glass ball, in the same sections as on the desktop. Press shows the
+  name, a tap opens the page; *Show names* keeps the names visible. One WebGL2 canvas (`scene.js`, shaders in
+  `library/glass/`) draws behind real buttons; without accelerated 3D the buttons show still pictures. Applications
+  have a page with pictures and a link that opens them in the browser.
 
 - **Prompts**: write, search, pin, duplicate, delete with Undo, and Copy exactly what is on screen. Prompts are
   kept in this browser on this phone (localStorage) and never sent anywhere. **Import / Export** (menu ⋯) use the
@@ -17,18 +22,29 @@ Screen on iPhone, menu > Install app on Android).
 
 ## How it is published
 
-`.github/workflows/web.yml` deploys `web/` to GitHub Pages: `https://r4n-wav.github.io/R4N-LAUNCHER/`.
+`.github/workflows/web.yml` builds the site with `library/build_site.py` (from `web/` and `library/`) and deploys it to GitHub Pages: `https://r4n-wav.github.io/R4N-LAUNCHER/`.
 Browsers cannot read `catalog.json` from the release download (no CORS headers), so the workflow downloads it,
 verifies its Sigstore signature with `catalog/envelope.py` (the launcher's own rule), and publishes the feed
 as `feed.json` with `catalog-meta.json` beside the page. A catalog that does not verify is not published. It
-runs after every catalog run, on changes to `web/`, and hourly.
+runs after every catalog run, on changes to `web/` or `library/`, and hourly. A new screenshot in the verified feed
+is checked (pinned address, type, size, digest) and becomes the picture in its ball; otherwise the packaged one stays.
+
+The code goes to `v/<id>/`, named after its content. The service worker stores one complete version and keeps serving
+it until the page has saved the open prompt and the producer presses Reload. It touches only its own caches: other
+pages share this origin.
 
 One-time setup: **Settings > Pages > Build and deployment > Source: GitHub Actions**. The workflow deploys from
 the default branch (and after catalog runs); a push to another branch only builds and checks the site.
 
-Try it locally: put a `feed.json` in `web/` (the payload of `catalog.json`, e.g.
-`python catalog/envelope.py verify catalog.json --extract web/feed.json`) and run
-`python -m http.server --directory web`.
+Try it locally:
+
+```bash
+python catalog/envelope.py verify catalog.json --extract feed.json
+python library/build_site.py --out site --feed feed.json && cp feed.json site/
+python -m http.server --directory site
+```
+
+Tests: `node --test tests/web/core.test.mjs tests/web/site.test.mjs` and `python -m unittest tests/test_site.py`.
 
 ## Download page
 

@@ -10,12 +10,12 @@ artifact=$(realpath "${1:?expected the Ringo-build artifact folder}")
 preview=$(realpath "${2:?expected the preview wav}")
 out=$(realpath -m "${3:?expected output folder}")
 cd "$(dirname "$0")"
-version=1.0.0-beta.3
-commit=d9e162d0091b49cad641bc7e82d021e60372dc79          # TIME-SIGNATURE-VST3, CI run 49675831552
+version=1.0.0-beta.4
+commit=c7442b49b1cab499d85a66308b7beb0ed16837b3          # TIME-SIGNATURE-VST3, CI run 51015962568
 exe="$artifact/dist/Ringo-$version-win-x64-setup.exe"
 sha256sum -c - <<SUMS
-3c0cb88475a9d670d627cca25774b0a7bba860c4100a8cbc9a9e372f67c88dfb  $exe
-8ecf954b8dec4da9663b3479e65427be90cd9ea3be135e11cd8fe54ef0fb6b97  $artifact/build/Ringo.vst3
+741aa5a29ebb7231efaa0be753d53d9183ebd98ea7d6cd85000060248db48ef3  $exe
+97af47cfae735d313424df1eb039408a55f78a8a471f43f9b7f364e28d22b354  $artifact/build/Ringo.vst3
 SUMS
 mkdir -p "$out"
 bundle=$(mktemp -d)/Ringo.vst3

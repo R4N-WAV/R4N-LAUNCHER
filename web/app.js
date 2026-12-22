@@ -1,12 +1,14 @@
-/* 4 Audio Launcher for the phone: the prompt library and "Check for updates", nothing else.
+/* 4 Audio Launcher for the phone: the Library, the prompt library and "Check for updates".
  * Prompts live in this browser only (localStorage) and use the desktop launcher's export format
  * (r4n-prompts, version 1), so a file exported on either side imports on the other.
  * Updates read feed.json published next to this page by .github/workflows/web.yml, which first verifies
  * the signed catalog.json exactly as the desktop launcher does. Nothing is installed from here. */
-'use strict';
+import data from './data.js';
+import { asField, cmpVer, decode, keepEndings, orderPrompts, parseVer, readMap, readPrompts, writePrompts } from './core.js';
+import { makeLibrary } from './library.js';
 
 const $ = (id) => document.getElementById(id);
-const KEY = { prompts: 'r4n.prompts.v1', catalog: 'r4n.catalog.v1', mine: 'r4n.mine.v1', changes: 'r4n.changes.v1' };
+const KEY = { prompts: 'r4n.prompts.v1', catalog: 'r4n.catalog.v1', mine: 'r4n.mine.v1', changes: 'r4n.changes.v1', view: 'r4n.view.v1', links: 'r4n.toollinks.v1' };
 const MAX_TITLE = 200, MAX_BODY = 1_000_000, PURGE_DAYS = 30;
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -36,7 +38,7 @@ function uuid() {
 }
 const nowIso = () => new Date().toISOString();
 function ago(iso) {
-  const s = (Date.now() - Date.parse(iso)) / 1000;
+  const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
   if (!isFinite(s)) return '';
   if (s < 45) return 'just now';
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
@@ -64,111 +66,98 @@ function toast(text, action, onAction) {
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; }
   catch {
-    const t = el('textarea', { readonly: true, style: 'position:fixed;top:-1000px;opacity:0' });
+    const t = el('textarea', { readonly: true, class: 'off-screen' });
     t.value = text; document.body.append(t); t.select(); t.setSelectionRange(0, text.length);
     let ok = false; try { ok = document.execCommand('copy'); } catch { /* not supported */ }
     t.remove(); return ok;
   }
 }
 
-// ---------------------------------------------------------------------------------------------- semver
-
-function parseVer(v) {
-  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(String(v || '').trim());
-  return m ? { n: [+m[1], +m[2], +m[3]], pre: m[4] ? m[4].split('.') : [] } : null;
-}
-/** Semantic-version precedence (2.0.0): a pre-release sorts below its release; build metadata is ignored. */
-function cmpVer(a, b) {
-  const x = parseVer(a), y = parseVer(b);
-  if (!x || !y) return x ? 1 : y ? -1 : 0;
-  for (let i = 0; i < 3; i++) if (x.n[i] !== y.n[i]) return x.n[i] < y.n[i] ? -1 : 1;
-  if (!x.pre.length || !y.pre.length) return x.pre.length === y.pre.length ? 0 : x.pre.length ? -1 : 1;
-  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
-    const p = x.pre[i], q = y.pre[i];
-    if (p === undefined) return -1;
-    if (q === undefined) return 1;
-    const pn = /^\d+$/.test(p), qn = /^\d+$/.test(q);
-    if (pn && qn) { if (+p !== +q) return +p < +q ? -1 : 1; }
-    else if (pn !== qn) return pn ? -1 : 1;
-    else if (p !== q) return p < q ? -1 : 1;
-  }
-  return 0;
-}
-
 // ---------------------------------------------------------------------------------------------- prompts
 
-let db = load(KEY.prompts, null);
-if (!db || db.schema !== 1 || !Array.isArray(db.prompts)) db = { schema: 1, prompts: [] };
-(function purge() {
-  const cut = Date.now() - PURGE_DAYS * 86400e3;
-  const before = db.prompts.length;
-  db.prompts = db.prompts.filter((p) => !p.deletedUtc || Date.parse(p.deletedUtc) >= cut);
-  if (db.prompts.length !== before) store(KEY.prompts, db);
-})();
-const saveDb = () => store(KEY.prompts, db);
-const live = () => db.prompts.filter((p) => !p.deletedUtc);
-const byId = (id) => db.prompts.find((p) => p.id === id);
-function ordered(list) {
-  return list.slice().sort((a, b) => (b.pinned - a.pinned) || (b.editedUtc < a.editedUtc ? -1 : b.editedUtc > a.editedUtc ? 1 : 0) || (a.id < b.id ? -1 : 1));
+const read = () => { try { return readPrompts(localStorage.getItem(KEY.prompts)); } catch { return readPrompts(null); } };
+let db = read();
+/** Every change starts from what is stored now, so two open tabs never undo each other. False when nothing was saved. */
+function change(fn) {
+  const next = read();
+  if (next.state === 'damaged' || next.state === 'newer') { db = next; renderPrompts(); toast('Your stored prompts could not be read, so nothing was changed.'); return false; }
+  fn(next);
+  try { localStorage.setItem(KEY.prompts, writePrompts(next)); }
+  catch { toast('This phone is out of storage for the launcher: your last change was not saved.'); return false; }
+  db = next; return true;
 }
+(function purge() {
+  const cut = Date.now() - PURGE_DAYS * 86400e3, old = (p) => p.deletedUtc && Date.parse(p.deletedUtc) < cut;
+  if (db.prompts.some(old)) change((d) => { d.prompts = d.prompts.filter((p) => !old(p)); });
+})();
+const live = () => db.prompts.filter((p) => !p.deletedUtc);
+const byId = (id, d = db) => d.prompts.find((p) => p.id === id);
 function preview(body) { return body.replace(/\s+/g, ' ').trim().slice(0, 160); }
 
 function renderPrompts() {
+  const bad = db.state === 'damaged' || db.state === 'newer', box = $('promptBlocked');
+  box.hidden = !bad; $('newPrompt').hidden = bad;
+  if (bad) box.replaceChildren(el('b', {}, db.state === 'newer' ? 'These prompts were saved by a newer version of this page.' : 'The prompts stored in this browser could not be read.'),
+    el('p', {}, 'Nothing was changed or deleted. Save the stored data as a file first; it can be repaired.'),
+    el('button', { class: 'btn', onclick: () => saveFile(localStorage.getItem(KEY.prompts) || '', '4audio-prompts-recovery.txt', 'text/plain') }, 'Save the stored data'), ' ',
+    db.state === 'damaged' ? el('button', { class: 'btn', onclick: () => {
+      try { localStorage.setItem(`${KEY.prompts}.damaged-${Date.now()}`, localStorage.getItem(KEY.prompts)); localStorage.removeItem(KEY.prompts); } catch { toast('There is no room to keep a copy, so nothing was changed.'); return; }
+      db = read(); renderPrompts();
+    } }, 'Keep a copy and start new') : null);
   const q = $('search').value.trim().toLowerCase();
   const all = live();
-  const rows = ordered(q ? all.filter((p) => p.title.toLowerCase().includes(q) || p.body.toLowerCase().includes(q)) : all);
+  const rows = orderPrompts(q ? all.filter((p) => p.title.toLowerCase().includes(q) || p.body.toLowerCase().includes(q)) : all);
   const ul = $('promptList');
   ul.replaceChildren(...rows.map((p) => el('li', {},
-    el('button', { class: 'row', onclick: () => go(`#/prompt/${p.id}`) },
-      el('div', { class: 'row-title' }, p.pinned ? el('span', { class: 'pin', 'aria-label': 'Pinned' }, '●') : null,
+    el('button', { class: 'row', onclick: () => go(`#/prompt/${encodeURIComponent(p.id)}`) },
+      el('div', { class: 'row-title' }, p.pinned ? el('span', { class: 'pin', role: 'img', 'aria-label': 'Pinned' }, '●') : null,
         el('span', { class: 't' }, p.title.trim() || 'Untitled')),
       p.body.trim() ? el('div', { class: 'row-prev' }, preview(p.body)) : null,
       el('div', { class: 'row-time' }, `Edited ${ago(p.editedUtc)}`)))));
-  $('promptEmpty').hidden = all.length > 0;
+  $('promptEmpty').hidden = all.length > 0 || bad;
   if (all.length && !rows.length) ul.append(el('li', { class: 'empty' }, `Nothing matches “${$('search').value.trim()}”.`));
 }
 
-let editing = null;      // id of the prompt open in the editor
-let draft = false;       // a new prompt that is not saved until something is written
+let ed = null;           // the open prompt: { id, draft, was } where was is what the fields were filled from
 let saveTimer;
+const titleField = (t) => t.replace(/[\r\n]+/g, '');
 
 function openEditor(id) {
-  if (id === 'new') {
-    const t = nowIso();
-    editing = uuid(); draft = true;
-    db.prompts.push({ id: editing, title: '', body: '', pinned: false, createdUtc: t, editedUtc: t, deletedUtc: null });
-  } else {
+  if (id === 'new') { ed = { id: uuid(), draft: true, was: { title: '', body: '', editedUtc: nowIso() } }; }
+  else if (!(ed && ed.id === id)) {
     const p = byId(id);
-    if (!p || p.deletedUtc) { go('#/prompts', true); return false; }
-    editing = id; draft = false;
+    if (!p || p.deletedUtc) return false;
+    ed = { id, draft: false, was: { ...p } };
   }
-  const p = byId(editing);
-  $('edTitle').value = p.title;
-  $('edBody').value = p.body;
-  refreshEditorBar();
-  return true;
+  fillEditor(); return true;
 }
+function fillEditor() { $('edTitle').value = ed.was.title; $('edBody').value = ed.was.body; refreshEditorBar(); }
 function refreshEditorBar() {
-  const p = byId(editing); if (!p) return;
+  const p = ed && (byId(ed.id) || ed.was); if (!p) return;
   $('edPin').textContent = p.pinned ? 'Unpin' : 'Pin';
-  $('edMeta').textContent = draft ? 'New prompt · saved as you type' : `Saved · edited ${ago(p.editedUtc)} · ${p.body.length.toLocaleString()} characters`;
+  $('edMeta').textContent = ed.draft ? 'New prompt · saved as you type' : `Saved · edited ${ago(p.editedUtc)} · ${p.body.length.toLocaleString()} characters`;
 }
+/** The fields' content; untouched text keeps its own line endings exactly. */
+function written() {
+  const t = $('edTitle').value;
+  return { title: t === titleField(ed.was.title) ? ed.was.title : t.slice(0, MAX_TITLE), body: keepEndings(ed.was.body, $('edBody').value) };
+}
+const dirty = () => { if (!ed) return false; const w = written(); return w.title !== ed.was.title || w.body !== ed.was.body; };
+/** Saves what is written. False only when it is not saved. */
 function flushEditor() {
   clearTimeout(saveTimer);
-  const p = editing && byId(editing); if (!p) return;
-  const title = $('edTitle').value.slice(0, MAX_TITLE), body = $('edBody').value;
-  if (body.length > MAX_BODY) { toast('This prompt is too long to save (1,000,000 characters at most).'); return; }
-  if (title === p.title && body === p.body) return;   // the edit time moves only if something changed
-  p.title = title; p.body = body; p.editedUtc = nowIso();
-  draft = false;
-  saveDb(); refreshEditorBar();
-}
-function closeEditor() {
-  if (!editing) return;
-  flushEditor();
-  const p = byId(editing);
-  if (p && draft && !p.title && !p.body) db.prompts = db.prompts.filter((x) => x !== p);   // never written: not kept
-  editing = null; draft = false;
+  if (!ed || !dirty()) return true;                   // the edit time moves only if something changed
+  const { title, body } = written(), { id, was } = ed;
+  if (body.length > MAX_BODY) { toast('This prompt is too long to save (1,000,000 characters at most).'); return false; }
+  let saved;
+  if (!change((d) => {
+    const p = byId(id, d), t = nowIso();
+    if (p && (p.title !== was.title || p.body !== was.body) && (p.title !== title || p.body !== body)) d.prompts.push({ ...p, id: uuid(), pinned: false });   // changed in another tab too: keep both
+    saved = { createdUtc: t, pinned: false, ...p, id, title, body, editedUtc: t, deletedUtc: null };
+    if (p) d.prompts[d.prompts.indexOf(p)] = saved; else d.prompts.push(saved);
+  })) return false;
+  ed = { id, draft: false, was: { ...saved } };
+  refreshEditorBar(); return true;
 }
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(flushEditor, 350); }
 
@@ -176,34 +165,36 @@ $('edTitle').addEventListener('input', scheduleSave);
 $('edBody').addEventListener('input', scheduleSave);
 $('edCopy').addEventListener('click', async () => {
   flushEditor();
-  const body = $('edBody').value;   // exactly what is on screen
+  const { body } = written();                         // exactly what is on screen
   if (!body) { toast('Nothing to copy yet.'); return; }
   toast((await copyText(body)) ? 'Copied' : 'Copy is not allowed here: select the text and copy it.');
 });
 $('edPin').addEventListener('click', () => {
-  flushEditor(); const p = byId(editing); if (!p) return;
-  if (draft) { toast('Write something first.'); return; }
-  p.pinned = !p.pinned; saveDb(); refreshEditorBar();
-  toast(p.pinned ? 'Pinned to the top' : 'Unpinned');
+  if (!flushEditor()) return;
+  if (ed.draft) { toast('Write something first.'); return; }
+  let on;
+  if (!change((d) => { const p = byId(ed.id, d); if (p) on = p.pinned = !p.pinned; })) return;
+  refreshEditorBar();
+  toast(on ? 'Pinned to the top' : 'Unpinned');
 });
 $('edDup').addEventListener('click', () => {
-  flushEditor(); const p = byId(editing); if (!p || draft) { toast('Write something first.'); return; }
-  const t = nowIso();
+  if (!flushEditor()) return;
+  if (ed.draft) { toast('Write something first.'); return; }
+  const p = byId(ed.id) || ed.was, t = nowIso();
   const copy = { id: uuid(), title: p.title.length + 7 <= MAX_TITLE ? p.title + ' (copy)' : p.title, body: p.body, pinned: false, createdUtc: t, editedUtc: t, deletedUtc: null };
-  db.prompts.push(copy); saveDb();
+  if (!change((d) => { d.prompts.push(copy); })) return;
   go(`#/prompt/${copy.id}`, true);
   toast('Duplicated');
 });
 $('edDelete').addEventListener('click', () => {
-  flushEditor(); const p = byId(editing); if (!p) return;
-  if (draft) { closeEditor(); go('#/prompts', true); return; }
-  p.deletedUtc = nowIso(); saveDb();
-  const id = p.id;
-  editing = null;
+  if (!flushEditor()) return;
+  const { id, draft } = ed;
+  if (draft) { ed = null; go('#/prompts', true); return; }
+  const name = (byId(id) || ed.was).title.trim() || 'Untitled';
+  if (!change((d) => { const p = byId(id, d); if (p) p.deletedUtc = nowIso(); })) return;
+  ed = null;
   go('#/prompts', true);
-  toast(`Deleted “${p.title.trim() || 'Untitled'}”`, 'Undo', () => {
-    const q = byId(id); if (q) { q.deletedUtc = null; saveDb(); renderPrompts(); }
-  });
+  toast(`Deleted “${name}”`, 'Undo', () => { if (change((d) => { const q = byId(id, d); if (q) q.deletedUtc = null; })) renderPrompts(); });
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushEditor(); });
 window.addEventListener('pagehide', flushEditor);
@@ -214,24 +205,25 @@ $('newPrompt').addEventListener('click', () => go('#/prompt/new'));
 // ---- import / export (the desktop launcher's format: r4n-prompts, version 1)
 
 function exportFile() {
-  const prompts = ordered(live()).map((p) => ({ id: p.id, title: p.title, body: p.body, pinned: p.pinned, createdUtc: p.createdUtc, editedUtc: p.editedUtc }));
+  const prompts = orderPrompts(live()).map((p) => ({ id: p.id, title: p.title, body: p.body, pinned: p.pinned, createdUtc: p.createdUtc, editedUtc: p.editedUtc }));
   return { format: 'r4n-prompts', version: 1, exportedUtc: nowIso(), prompts };
+}
+async function saveFile(text, name, type) {
+  const blob = new Blob([text], { type }), file = new File([blob], name, { type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: '4 Audio prompts' }); return true; }
+    catch (e) { if (e && e.name === 'AbortError') return false; }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = el('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return true;
 }
 async function doExport() {
   flushEditor();
   const n = live().length;
   if (!n) { toast('There are no prompts to export.'); return; }
-  const name = `4audio-prompts-${new Date().toISOString().slice(0, 10)}.json`;
-  const blob = new Blob([JSON.stringify(exportFile(), null, 2)], { type: 'application/json' });
-  const file = new File([blob], name, { type: 'application/json' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: '4 Audio prompts' }); toast(`Exported ${plural(n, 'prompt')}`); return; }
-    catch (e) { if (e && e.name === 'AbortError') return; }
-  }
-  const url = URL.createObjectURL(blob);
-  const a = el('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  toast(`Exported ${plural(n, 'prompt')}`);
+  if (await saveFile(JSON.stringify(exportFile(), null, 2), `4audio-prompts-${new Date().toISOString().slice(0, 10)}.json`, 'application/json')) toast(`Exported ${plural(n, 'prompt')}`);
 }
 
 /** Validates the whole file first, then applies it at once. Identical prompts are skipped; a prompt with a known id
@@ -244,7 +236,8 @@ function importText(text) {
   if (file.version > 1) throw new Error(`Prompt export version ${file.version} is newer than this page understands.`);
   if (file.prompts.length > 100_000) throw new Error('The file holds too many prompts.');
   let added = 0, skipped = 0, copies = 0, rejected = 0;
-  const next = db.prompts.map((p) => ({ ...p }));
+  const saved = change((d) => {
+  const next = d.prompts;
   const find = (id) => next.find((p) => p.id === id);
   const t = nowIso();
   const time = (v) => (typeof v === 'string' && !isNaN(Date.parse(v)) ? new Date(v).toISOString() : t);
@@ -260,15 +253,14 @@ function importText(text) {
     } else if (next.some((p) => !p.deletedUtc && p.title === it.title && p.body === it.body)) skipped++;
     else { next.push({ ...item, id: uuid() }); copies++; }
   }
-  db.prompts = next;
-  if (!saveDb()) throw new Error('This phone is out of storage for the launcher: nothing was imported.');
+  });
+  if (!saved) throw new Error('Nothing was imported: the prompts could not be saved in this browser.');
   return { added, skipped, copies, rejected };
 }
 $('importFile').addEventListener('change', async (e) => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!f) return;
-  const backup = JSON.stringify(db);
   try {
     const r = importText(await f.text());
     const parts = [`${plural(r.added, 'prompt')} added`];
@@ -278,7 +270,6 @@ $('importFile').addEventListener('change', async (e) => {
     toast(parts.join(' · '));
     renderPrompts();
   } catch (err) {
-    db = JSON.parse(backup);
     toast(err.message || 'The file could not be read.');
   }
 });
@@ -295,8 +286,10 @@ $('sheet').addEventListener('click', (e) => {
 
 // ---------------------------------------------------------------------------------------------- updates
 
-let cat = load(KEY.catalog, null);      // { feed, meta, checkedUtc }
-let mine = load(KEY.mine, {});          // productId -> version the producer says they have, or 'none'
+let cat = load(KEY.catalog, null);      // { feed, meta, orbs, checkedUtc }
+if (!cat || !validFeed(cat.feed)) cat = null;
+const plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+let mine = plain(load(KEY.mine, {}));          // productId -> version the producer says they have, or 'none'
 let checking = null;
 
 const products = () => (cat && cat.feed && Array.isArray(cat.feed.products) ? cat.feed.products : []);
@@ -305,7 +298,7 @@ function releasesOf(p) { return (Array.isArray(p.releases) ? p.releases : []).fi
 function latestOf(p) { return releasesOf(p)[0] || null; }
 function hasUpdate(p) {
   const have = mine[p.productId], l = latestOf(p);
-  return !!(l && have && have !== 'none' && cmpVer(l.version, have) > 0);
+  return !!(l && have && parseVer(have) && cmpVer(l.version, have) > 0);
 }
 function updateCount() { return products().filter(hasUpdate).length; }
 function coverOf(p) {
@@ -317,7 +310,7 @@ function coverOf(p) {
 function chan(r) { return r && r.channel && r.channel !== 'stable' ? el('span', { class: 'chip beta' }, r.channel) : null; }
 
 function validFeed(f) {
-  return f && f.schema === 1 && Array.isArray(f.products) && typeof f.sequence === 'number'
+  return f && f.schema === 1 && Array.isArray(f.products) && Number.isSafeInteger(f.sequence)
     && f.products.every((p) => p && typeof p.productId === 'string' && typeof p.displayName === 'string' && Array.isArray(p.releases));
 }
 
@@ -325,21 +318,24 @@ async function check() {
   if (checking) return checking;           // joins a check already running
   const btn = $('checkBtn');
   btn.disabled = true; btn.textContent = 'Checking…';
-  setStatus('Asking the catalog…');
+  setStatus('Checking the catalog…');
+  library.scene.setChecking(true);
   checking = (async () => {
     if (!navigator.onLine) throw Object.assign(new Error('offline'), { why: 'You are offline.' });
     const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 20_000);
     try {
-      const [fr, mr] = await Promise.all([
+      const [fr, mr, or] = await Promise.all([
         fetch('feed.json', { cache: 'no-store', signal: ctl.signal }),
         fetch('catalog-meta.json', { cache: 'no-store', signal: ctl.signal }).catch(() => null),
+        fetch('orbs.json', { cache: 'no-store', signal: ctl.signal }).catch(() => null),
       ]);
       if (fr.status === 404) throw Object.assign(new Error('404'), { why: 'The catalog has not been published for the phone yet.' });
       if (!fr.ok) throw Object.assign(new Error(String(fr.status)), { why: `The catalog could not be read (HTTP ${fr.status}).` });
       const feed = await fr.json().catch(() => null);
       if (!validFeed(feed)) throw Object.assign(new Error('bad'), { why: 'The catalog copy is not readable.' });
       const meta = mr && mr.ok ? await mr.json().catch(() => null) : null;
-      return { feed, meta };
+      const orbs = or && or.ok ? await or.json().catch(() => null) : null;
+      return { feed, meta, orbs: orbs && orbs.schema === 1 ? plain(orbs.orbs) : plain(cat && cat.orbs) };
     } catch (e) {
       if (e.name === 'AbortError') e.why = 'The catalog did not answer in time.';
       else if (!e.why) e.why = 'The catalog could not be reached.';
@@ -347,14 +343,14 @@ async function check() {
     } finally { clearTimeout(timer); }
   })();
   try {
-    const { feed, meta } = await checking;
+    const { feed, meta, orbs } = await checking;
     const t = nowIso();
     if (cat && cat.feed && feed.sequence < cat.feed.sequence) {
       cat.checkedUtc = t; store(KEY.catalog, cat);
       setStatus(`Checked ${ago(t)} · the server copy is older than the one on this phone; keeping yours.`, 'err');
     } else {
       const before = cat ? Object.fromEntries(products().map((p) => [p.productId, latestOf(p) && latestOf(p).version])) : null;
-      cat = { feed, meta, checkedUtc: t };
+      cat = { feed, meta, orbs, checkedUtc: t };
       store(KEY.catalog, cat);
       const changes = [];
       if (before) for (const p of products()) {
@@ -372,17 +368,18 @@ async function check() {
     setStatus(`${e.why} ${cat ? `Showing the catalog checked ${ago(cat.checkedUtc)}.` : ''}`.trim(), 'err');
   } finally {
     checking = null; btn.disabled = false; btn.textContent = 'Check for updates';
+    library.scene.setChecking(false);
     renderUpdates(true);
+    if (tabView === 'library') { library.render(); library.showBalls(); }
   }
 }
 let statusKeep = false;
-function setStatus(text, kind = '') { const s = $('checkStatus'); s.textContent = text; s.className = 'status ' + kind; statusKeep = true; }
+function setStatus(text, kind = '') { for (const s of [$('checkStatus'), $('libStatus')]) { s.textContent = text; s.className = 'status ' + kind; } statusKeep = true; }
 $('checkBtn').addEventListener('click', check);
 
 function renderUpdates(fromCheck) {
   if (!fromCheck && !statusKeep) {
-    $('checkStatus').className = 'status';
-    $('checkStatus').textContent = cat ? `Last checked ${ago(cat.checkedUtc)}` + (updateCount() ? ` · ${plural(updateCount(), 'update')} for you` : '') : 'Not checked on this phone yet.';
+    for (const s of [$('checkStatus'), $('libStatus')]) s.className = 'status', s.textContent = cat ? `Last checked ${ago(cat.checkedUtc)}` + (updateCount() ? ` · ${plural(updateCount(), 'update')} for you` : '') : 'Not checked on this phone yet.';
   }
   const changes = load(KEY.changes, null);
   const box = $('changes');
@@ -395,7 +392,7 @@ function renderUpdates(fromCheck) {
   const list = products().slice().sort((a, b) => (hasUpdate(b) - hasUpdate(a)) || a.displayName.localeCompare(b.displayName));
   $('productList').replaceChildren(...list.map((p) => {
     const l = latestOf(p), have = mine[p.productId], upd = hasUpdate(p), cover = coverOf(p);
-    return el('li', {}, el('button', { class: 'card' + (upd ? ' has-update' : ''), onclick: () => go(`#/product/${encodeURIComponent(p.productId)}`) },
+    return el('li', {}, el('button', { class: 'card' + (upd ? ' has-update' : ''), onclick: () => go(`#/product/${encodeURIComponent(p.productId)}`, false, 'updates') },
       cover ? el('img', { class: 'cover', src: cover, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' }) : el('div', { class: 'cover' }),
       el('div', { class: 'card-body' },
         el('div', { class: 'card-name' }, p.displayName, ' ', upd ? el('span', { class: 'chip upd' }, 'Update') : null),
@@ -410,6 +407,7 @@ function renderUpdates(fromCheck) {
     if (f.expiresUtc && Date.parse(f.expiresUtc) < Date.now()) foot.push('This copy has expired: check again when you are online.');
     foot.push('Install and update on the PC with the 4 Audio Launcher.');
   } else if (!checking) foot.push('Tap Check for updates to read the catalog.');
+  foot.push(`4 Audio Launcher ${data.version}.`);
   $('catalogFoot').textContent = foot.join(' ');
   const n = updateCount();
   $('updBadge').hidden = !n; $('updBadge').textContent = n;
@@ -418,23 +416,25 @@ function renderUpdates(fromCheck) {
 function renderProduct(id) {
   const p = products().find((x) => x.productId === id);
   const v = $('view-product');
-  if (!p) { go('#/updates', true); return false; }
+  if (!p) return false;
   const rels = releasesOf(p), l = rels[0], pr = p.presentation || {};
-  const cover = coverOf(p), have = mine[p.productId] || '';
+  const have = mine[p.productId] || '';
   const sel = el('select', { 'aria-label': `The version of ${p.displayName} you have`, onchange: (e) => {
     if (e.target.value) mine[p.productId] = e.target.value; else delete mine[p.productId];
-    store(KEY.mine, mine); renderProduct(id); renderUpdates();
+    store(KEY.mine, mine); renderProduct(id); library.showBalls(); renderUpdates();
   } },
   el('option', { value: '' }, 'Not set'),
   el('option', { value: 'none', selected: have === 'none' }, 'Not installed'),
   rels.map((r) => el('option', { value: r.version, selected: have === r.version }, r.version + (r.channel && r.channel !== 'stable' ? ` (${r.channel})` : ''))),
   have && have !== 'none' && !rels.some((r) => r.version === have) ? el('option', { value: have, selected: true }, have) : null);
+  const shots = (Array.isArray(pr.gallery) ? pr.gallery : []).map((g) => ({ ...g, a: pr.assets && pr.assets[g.assetId] }))
+    .filter((g) => g.a && /^https:\/\/raw\.githubusercontent\.com\//.test(g.a.path || '')).map((g) => ({ src: g.a.path, width: g.a.width, height: g.a.height, title: g.title || p.displayName, caption: g.caption, alt: g.alt }));
   const status = !l ? null : !have ? 'Set the version you have to see if it needs an update.'
     : have === 'none' ? 'Not installed. Install it on the PC with the 4 Audio Launcher.'
     : hasUpdate(p) ? `Update to ${l.version} on the PC with the 4 Audio Launcher.`
     : cmpVer(have, l.version) > 0 ? 'Newer than the latest published version (a local build).' : 'Up to date.';
   v.replaceChildren(...[
-    cover ? el('img', { class: 'hero', src: cover, alt: `${p.displayName} cover`, referrerpolicy: 'no-referrer' }) : null,
+    library.ball(id, 'hero'),
     el('h2', {}, p.displayName),
     el('p', { class: 'cat' }, p.category || ''),
     el('p', { class: 'purpose' }, pr.purpose || p.description || ''),
@@ -448,61 +448,157 @@ function renderProduct(id) {
     l && /^https:\/\/github\.com\//.test(l.releaseUrl || '') ? el('p', {}, el('a', { class: 'link', href: l.releaseUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Release page on GitHub')) : null,
     Array.isArray(pr.features) && pr.features.length ? [el('h3', {}, 'Features'),
       pr.features.map((f) => el('div', { class: 'feat' }, f.control ? el('span', { class: 'ctl' }, f.control) : null, el('b', {}, f.title || ''), f.body || ''))] : null,
+    shots.length ? [el('h3', {}, 'Pictures'), library.gallery(shots)] : null,
     rels.length > 1 ? [el('h3', {}, 'Versions'), el('ul', { class: 'hist' }, rels.map((r) => el('li', {}, el('b', {}, r.version, ' ', chan(r)), dateText(r.publishedUtc))))] : null,
   ].flat(Infinity).filter(Boolean));
-  $('title').textContent = p.displayName;
   return true;
 }
 
+// ---------------------------------------------------------------------------------------------- the Library
+
+const prefs = plain(load(KEY.view, {}));               // { tab, names, seen: { productId: version } }
+const savePrefs = () => { try { localStorage.setItem(KEY.view, JSON.stringify(prefs)); } catch { /* only looks */ } };
+const library = makeLibrary({
+  el, go: (...a) => go(...a), toast, copyText, data, map: readMap(data.map), prefs, savePrefs, products,
+  base: new URL('./', location.href.split('#')[0]).href,
+  derived: () => plain(cat && cat.orbs),
+  status(id) {
+    const p = products().find((x) => x.productId === id), l = p && latestOf(p);
+    return !l ? 'Plug-in' : hasUpdate(p) ? `Plug-in, update to ${l.version} available` : `Plug-in, latest ${l.version}`;
+  },
+  /** The version a checked refresh brought for this plug-in, until its glint was shown once. */
+  changed(id) {
+    const p = products().find((x) => x.productId === id), c = (plain(load(KEY.changes, null)).list || []).find((x) => p && x.name === p.displayName);
+    return c && plain(prefs.seen)[id] !== c.to ? c.to : null;
+  },
+  sawChange(id, to) { prefs.seen = { ...plain(prefs.seen), [id]: to }; savePrefs(); },
+  links: () => plain(load(KEY.links, {})),
+  saveLink(id, url) { const l = plain(load(KEY.links, {})); if (url) l[id] = url; else delete l[id]; return store(KEY.links, l); },
+});
+
 // ---------------------------------------------------------------------------------------------- navigation
 
-function go(hash, replace) {
-  if (replace) { history.replaceState(null, '', hash); route(); } else location.hash = hash;
+const HOME = { library: '#/library', prompts: '#/prompts', updates: '#/updates' };
+let tabView = null, at = null;                         // the visible view, and the address it was drawn for
+history.scrollRestoration = 'manual';
+
+/** History entries carry the tab they came from, how deep they are, and where the page was scrolled. */
+const state = () => plain(history.state);
+let scrollTimer;
+const remember = () => { clearTimeout(scrollTimer); if (location.hash === at) history.replaceState({ ...state(), y: Math.round(scrollY) }, ''); };
+window.addEventListener('scroll', () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(remember, 250); }, { passive: true });
+
+function go(hash, replace, tab) {
+  if (!leaveEditor(hash)) return;
+  const s = state();
+  if (replace) history.replaceState({ ...s, y: 0, tab: tab || s.tab }, '', hash);
+  else { remember(); history.pushState({ depth: (s.depth || 0) + 1, tab: tab || s.tab }, '', hash); }
+  route();
 }
-function topButtons(list) { $('topActions').replaceChildren(...list); }
-const backBtn = (to) => el('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => (history.length > 1 && from ? history.back() : go(to, true)) }, '‹');
-let from = null;
+/** A prompt that cannot be saved stays open, so nothing is lost by moving on. */
+function leaveEditor(hash) {
+  if (!ed || hash === `#/prompt/${ed.id}`) return true;
+  if (!flushEditor()) { toast('Not saved: this phone is out of storage. Copy the text before you leave.', 'Leave anyway', () => { ed = null; go(hash); }); return false; }
+  ed = null; return true;
+}
+const back = (tab) => (state().depth ? history.back() : go(HOME[tab], true));
+const topButtons = (...list) => $('topActions').replaceChildren(...list);
+const backBtn = (tab) => el('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back(tab) }, '‹');
 
 function route() {
-  const h = location.hash || '#/prompts';
-  const [, view, arg] = /^#\/([a-z]+)\/?(.*)$/.exec(h) || [, 'prompts', ''];
-  if (view !== 'prompt') closeEditor();
-  for (const s of document.querySelectorAll('.view')) s.hidden = true;
-  const tab = view === 'updates' || view === 'product' ? 'updates' : 'prompts';
-  for (const t of document.querySelectorAll('.tab')) {
-    if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
-  }
-  $('sheet').hidden = true;
+  if (!location.hash) history.replaceState({ ...state(), depth: 0 }, '', HOME[prefs.tab] || HOME.library);
+  let h = location.hash;
+  if (!leaveEditor(h)) { history.pushState({ ...state(), depth: (state().depth || 0) + 1 }, '', `#/prompt/${encodeURIComponent(ed.id)}`); at = location.hash; return; }
+  let [, view, arg] = /^#\/([a-z]+)(?:\/(.*))?$/s.exec(h) || [, 'prompts', ''];
+  arg = decode(arg || '');
+  const other = (hash) => { history.replaceState({ ...state(), y: 0 }, '', hash); route(); };
+  let title = '', tab = view, actions = [];
+  library.closeViewer(); $('sheet').hidden = true;
+
   if (view === 'prompt') {
-    if (!openEditor(decodeURIComponent(arg))) return;
-    if (arg === 'new') history.replaceState(null, '', `#/prompt/${editing}`);
-    $('view-editor').hidden = false; $('title').textContent = 'Prompt';
-    topButtons([el('button', { class: 'icon-btn text', onclick: () => go('#/prompts') }, 'Done')]);
-    if (draft) setTimeout(() => $('edTitle').focus(), 50);
-  } else if (view === 'updates') {
-    $('view-updates').hidden = false; $('title').textContent = 'Updates'; topButtons([]);
-    statusKeep = false; renderUpdates();
+    if (arg === null || !openEditor(arg)) return other(HOME.prompts);
+    if (arg === 'new') history.replaceState(state(), '', `#/prompt/${ed.id}`);
+    title = 'Prompt'; tab = 'prompts';
+    actions = [el('button', { class: 'icon-btn text', onclick: () => back('prompts') }, 'Done')];
   } else if (view === 'product') {
-    if (!renderProduct(decodeURIComponent(arg))) return;
-    $('view-product').hidden = false; window.scrollTo(0, 0);
-    topButtons([backBtn('#/updates')]);
+    if (arg === null || !renderProduct(arg)) return other(HOME.updates);
+    title = products().find((x) => x.productId === arg).displayName; tab = state().tab === 'library' ? 'library' : 'updates'; actions = [backBtn(tab)];
+  } else if (view === 'tool') {
+    const t = arg !== null && library.renderTool(arg);
+    if (!t) return other(HOME.library);
+    title = t.name; tab = 'library'; actions = [backBtn(tab)];
+  } else if (view === 'updates') { title = 'Updates'; if (!checking) statusKeep = false; }
+  else if (view === 'library') {
+    title = 'Library'; if (!checking) statusKeep = false; renderUpdates(); library.render();
+    actions = [el('button', { class: 'icon-btn', 'aria-label': 'Check for updates', onclick: check }, el('span', { class: 'check-icon', 'aria-hidden': 'true' }, '↻'))];
   } else {
-    $('view-prompts').hidden = false; $('title').textContent = 'Prompts';
-    topButtons([el('button', { class: 'icon-btn', 'aria-label': 'Import and export', onclick: openSheet }, '⋯')]);
-    renderPrompts();
+    view = tab = 'prompts'; title = 'Prompts'; db = read(); renderPrompts();
+    actions = [el('button', { class: 'icon-btn', 'aria-label': 'Import and export', onclick: openSheet }, '⋯')];
   }
-  from = view;
+  const moved = tabView !== null && at !== location.hash;
+  tabView = view; at = location.hash;
+  for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== `view-${view === 'prompt' ? 'editor' : view}`;
+  $('main').classList.toggle('wide', view === 'library');
+  for (const t of document.querySelectorAll('.tab')) if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+  $('title').textContent = title; document.title = view === 'library' ? '4 Audio Launcher' : `${title} - 4 Audio Launcher`;
+  topButtons(...actions);
+  if (view === 'updates') renderUpdates();
+  if (HOME[view] && prefs.tab !== view) { prefs.tab = view; savePrefs(); }
+  if (view === 'library') library.render();              // now that its width is known
+  window.scrollTo(0, state().y || 0);
+  library.showBalls();
+  if (view === 'prompt') { if (ed.draft) setTimeout(() => $('edTitle').focus(), 50); }
+  else if (moved) {                                      // the ball that was opened, else the heading of the new page
+    const from = view === 'library' && lastOpened && $('orbs').querySelector(`[data-id="${CSS.escape(lastOpened)}"]`);
+    (from || $('title')).focus({ preventScroll: true });
+  }
+  if (view === 'product' || view === 'tool') lastOpened = arg;
 }
-for (const t of document.querySelectorAll('.tab')) t.addEventListener('click', () => go(t.dataset.tab === 'updates' ? '#/updates' : '#/prompts'));
-window.addEventListener('hashchange', route);
-window.addEventListener('storage', (e) => {   // another tab changed the library
-  if (e.key === KEY.prompts && !editing) { db = load(KEY.prompts, db); renderPrompts(); }
+let lastOpened = null;
+for (const t of document.querySelectorAll('.tab')) t.addEventListener('click', () => { lastOpened = null; if (location.hash === HOME[t.dataset.tab]) window.scrollTo(0, 0); else go(HOME[t.dataset.tab], false, t.dataset.tab); });
+window.addEventListener('popstate', route);
+window.addEventListener('hashchange', () => { if (location.hash !== at) route(); });
+window.addEventListener('storage', (e) => {              // another tab changed something
+  if (e.key === KEY.prompts || e.key === null) {
+    const was = dirty(); db = read();
+    if (ed && !ed.draft && !was) { const p = byId(ed.id); if (p && !p.deletedUtc) { ed.was = { ...p }; fillEditor(); } else if (db.state === 'ok') { ed = null; go('#/prompts', true); toast('This prompt was deleted in another tab.'); } }
+    if (tabView === 'prompts') renderPrompts();
+  }
+  if (e.key === KEY.mine || e.key === KEY.catalog) {
+    mine = plain(load(KEY.mine, {})); const c = load(KEY.catalog, null); if (c && validFeed(c.feed)) cat = c;
+    renderUpdates();
+    if (tabView === 'library') { library.render(); library.showBalls(); }
+  }
 });
 
 route();
 renderUpdates();
 // a check on open when the last one is older than 30 minutes, as on the desktop
-if (!cat || Date.now() - Date.parse(cat.checkedUtc) > 30 * 60e3) check();
+if (!cat || !(Date.now() - Date.parse(cat.checkedUtc) <= 30 * 60e3)) check();
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// ---------------------------------------------------------------------------------------------- a new version of this page
+
+// The open page keeps running the version it started with. Reloading is the producer's decision, after the open
+// prompt is saved; other open tabs save theirs and follow.
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  const sw = navigator.serviceWorker, had = !!sw.controller;
+  const offer = (w) => { $('fresh').hidden = false; $('freshGo').onclick = () => { if (flushEditor()) handOver(w); }; };
+  /** The browser may keep the old version while it still answers a request, so it is asked again until it hands over. */
+  let asks = 0, asking;
+  const handOver = (w) => {
+    clearTimeout(asking); w.postMessage('use-new-version'); window.asks = ++asks;
+    $('freshGo').textContent = 'Reloading…';
+    if (asks < 8) { asking = setTimeout(handOver, 1500, w); return; }
+    asks = 0; $('freshGo').textContent = 'Reload'; toast('The new version could not start yet. Close this page everywhere and open it again.');
+  };
+  sw.register('sw.js', { updateViaCache: 'none' }).then((r) => {
+    const watch = (w) => w && w.addEventListener('statechange', () => { if (w.state === 'installed' && sw.controller) offer(w); });
+    if (r.waiting && sw.controller) offer(r.waiting);
+    watch(r.installing);                              // another tab may have started it
+    r.addEventListener('updatefound', () => watch(r.installing));
+  }).catch(() => {});
+  sw.ready.then((r) => { if (!(navigator.connection && navigator.connection.saveData)) setTimeout(() => r.active.postMessage('keep-pictures'), 4000); }).catch(() => {});
+  let going = false;
+  sw.addEventListener('controllerchange', () => { if (had && !going && flushEditor()) { going = true; location.reload(); } });
+}
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

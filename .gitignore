@@ -9,3 +9,4 @@ TestResults/
 __pycache__/
 web/feed.json
 web/catalog-meta.json
+site/

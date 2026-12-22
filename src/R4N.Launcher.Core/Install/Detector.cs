@@ -66,6 +66,7 @@ public sealed class Detector(IUninstallRegistry registry, IVst3Locations locatio
             ct.ThrowIfCancellationRequested();
             var isDir = Directory.Exists(c);
             if (!isDir && !File.Exists(c)) continue;
+            if (record is null && isDir && HoldsOnlyUserFiles(product, c)) continue;
             var fp = FingerprintVersion(product, bundleName, c, isDir);
             copies.Add(new BundleCopy(c, isDir, fp, fromRecord.Contains(c, StringComparer.OrdinalIgnoreCase)));
         }
@@ -119,6 +120,21 @@ public sealed class Detector(IUninstallRegistry registry, IVst3Locations locatio
     }
 
     /// <summary>Version of the published build whose plug-in binary has the same SHA-256, if exactly one does.</summary>
+    /// <summary>What an uninstaller leaves when the user had put files into the plug-in folder: files, but no plug-in
+    /// module and nothing any release of the product ships. No DAW can load it, so it is not an installed copy.</summary>
+    public static bool HoldsOnlyUserFiles(CatalogProduct product, string bundlePath)
+    {
+        try
+        {
+            var root = Path.GetDirectoryName(bundlePath)!;
+            var files = Directory.EnumerateFiles(bundlePath, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(root, f).Replace('\\', '/')).ToList();
+            if (files.Count == 0 || files.Any(f => f.EndsWith(".vst3", StringComparison.OrdinalIgnoreCase))) return false;
+            var published = product.Releases.SelectMany(r => r.Files).Select(f => f.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return !files.Any(published.Contains);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }   // changing or unreadable: count it
+    }
+
     private string? FingerprintVersion(CatalogProduct product, string bundleName, string path, bool isDir)
     {
         var stem = Path.GetFileNameWithoutExtension(bundleName);

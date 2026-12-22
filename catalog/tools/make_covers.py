@@ -30,7 +30,7 @@ INK_TARGET = 0.105          # share of the square the mark's ink should cover (b
 # per-mark optical corrections after review of the contact sheet (narrow wordmarks read smaller than
 # compact symbols of the same ink area)
 OPTICAL = {"r4n.anbu": 1.0, "r4n.atelier": 1.18, "r4n.cry": 1.0, "r4n.ih1": 0.9, "r4n.isai": 0.92,
-           "r4n.kural": 1.0, "r4n.mq5": 1.0, "r4n.neethi": 1.0, "r4n.thudi": 0.92, "r4n.x": 1.0}
+           "r4n.kural": 1.0, "r4n.mq5": 1.0, "r4n.neethi": 1.0, "r4n.ninaivu": 1.0, "r4n.thudi": 0.92, "r4n.x": 1.0}
 
 FONT = SRC / "fonts"
 
@@ -302,6 +302,22 @@ def kural():
     return base, "Lockup as Kural's editor draws it (R4N-WAV/Kural@e7e20c2 Source/PluginEditor.cpp: குரல் in Catamaran 800, 'by R4N' in Barlow) with KURAL as on the approved art (catalog/art/r4n.kural.jpg); fonts from the plug-in (Resources/fonts)."
 
 
+def ninaivu():
+    # Ninaivu's wordmark as printed on its rendered face: நினைவு in Catamaran 800, cream ink on the warm graphite
+    # plate (R4N-WAV/Ninaivu ui/layout.py: plate (57, 56, 54), ink (244, 231, 200); ui/face_scene.py prints it)
+    word = text_mask("நினைவு", font("catamaran800.ttf", 300))
+    s = fit(word, "r4n.ninaivu")
+    m = scaled(word, s)
+    base = radial((74, 72, 69), (36, 35, 34), center=(0.36, 0.30), radius=1.05)   # key light from the upper left
+    base = grain(base, 4, 21)
+    d = ImageDraw.Draw(base)
+    for sx, sy in ((70, 70), (SIZE - 70, 70), (70, SIZE - 70), (SIZE - 70, SIZE - 70)):   # the face's screws
+        d.ellipse((sx - 13, sy - 13, sx + 13, sy + 13), fill=(30, 29, 28), outline=(88, 85, 80), width=2)
+        d.line((sx - 8, sy - 3, sx + 8, sy + 3), fill=(96, 93, 88), width=3)
+    place(base, solid(m, (244, 231, 200)), m, 0.5, shadow=((10, 9, 8), (3, 5), 4, 0.55))
+    return base, "Ninaivu's wordmark as printed on its rendered face (R4N-WAV/Ninaivu ui/layout.py, ui/face_scene.py: நினைவு in Catamaran 800, cream ink (244, 231, 200) on the graphite plate (57, 56, 54)); the screws echo the face's corner screws."
+
+
 def mq5():
     # INTERIM: MQ-5 has no approved mark yet. Its panel prints "R4N  MQ-5" (the brand label in ui/blender/mq5_scene.py);
     # set here as a lockup in Inter on the black edition of 0.2.0-beta.2: matte black panel and print, the white-phosphor
@@ -428,7 +444,7 @@ def x():
 
 
 PRODUCTS = {"r4n.anbu": anbu, "r4n.atelier": atelier, "r4n.cry": cry, "r4n.ih1": ih1, "r4n.isai": isai,
-            "r4n.kural": kural, "r4n.mq5": mq5, "r4n.neethi": neethi, "r4n.thudi": thudi, "r4n.x": x}
+            "r4n.kural": kural, "r4n.mq5": mq5, "r4n.neethi": neethi, "r4n.ninaivu": ninaivu, "r4n.thudi": thudi, "r4n.x": x}
 
 
 def main():

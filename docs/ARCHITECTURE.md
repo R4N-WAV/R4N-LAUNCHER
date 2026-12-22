@@ -9,6 +9,28 @@ its Apps & Features entry, so installs made before the launcher existed and inst
 the same thing. There is no tray agent, no service, no startup task and no background process after exit.
 While the window is open, the only timers are a catalog check every 6 hours and, while a listening example plays, its position display. Plug-in binaries are never loaded.
 
+## The Library (2.0)
+
+- **One list for both devices.** `library/library.json` assigns every product ID to a section and describes the
+  applications (`tool.*`). The desktop embeds it, the phone gets it from `library/build_site.py`. An ID that is not in
+  it appears under *Other plugins*; a duplicate ID is shown once and logged. Applications never reach the operation
+  engine.
+- **The pictures.** `library/orbs.py` crops the reviewed screenshot of each product to a square texture, named after
+  its content. A newer product page brings its own; the launcher crops that one itself (`OrbOptics`, held equal to the
+  Python version by a golden image).
+- **The glass.** `library/glass/orb.frag` traces a view ray through a clear ball lens in front of that picture and lights it
+  with neutral studio lights. The phone runs the shader on an indexed sphere in one WebGL2 canvas. WPF has no pixel
+  shaders for 3D, so `library/glass/bake.js` renders the same shader's reflections, rim and shadow into a shared
+  layer; each desktop ball is that layer on a sphere mesh around a second sphere that carries the refracted picture and
+  turns with the pointer. All balls live in one `Viewport3D` (`OrbScene`), placed from the real buttons after layout.
+- **Nothing runs while nothing moves.** Both scenes stop their frame clock when the last glide has ended. Without
+  hardware 3D, or after the graphics context was lost three times, the same buttons show still pictures.
+- **One ticket per operation.** `OperationLedger` gives every install, repair, removal or check its own ticket and
+  cancellation. A late callback of an older attempt changes nothing, and the ring around a ball only shows what the
+  engine reported. Success is shown after a fresh look at the PC agrees with it.
+- **Preferences** (`library-view.json`): view, names, window size, and addresses entered for applications without a
+  confirmed one. It is never exported or logged; `settings.json` stays as 1.x wrote it.
+
 ## Catalog: where versions come from
 
 ```

@@ -54,7 +54,7 @@ public partial class App : Application
         ThreadPool.RegisterWaitForSingleObject(_activate, (_, _) => Dispatcher.BeginInvoke(() =>
         {
             if (MainWindow is null) return;
-            if (MainWindow.WindowState == WindowState.Minimized) MainWindow.WindowState = WindowState.Normal;
+            if (MainWindow is MainWindow w && w.WindowState == WindowState.Minimized) w.WindowState = w.LastShownState;
             MainWindow.Activate();
         }), null, Timeout.Infinite, false);
 
@@ -76,7 +76,7 @@ public partial class App : Application
         var receipts = new ReceiptStore(paths.Receipts, machineReceipts);
         var engine = new OperationEngine(packages, detector, new WindowsInstallerRunner(), new RestartManagerLockInspector(), system,
                                          receipts, new Journal(paths.JournalFile), paths, _log);
-        var version = SemVersion.Parse(typeof(App).Assembly.GetName().Version?.ToString(3) ?? "1.0.0");
+        var version = LauncherVersion.Read(typeof(App).Assembly);
         PromptsViewModel? prompts = null;
         string? promptsError = null;
         try { prompts = new PromptsViewModel(new PromptStore(paths.PromptsDatabase)); }

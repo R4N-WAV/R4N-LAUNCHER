@@ -86,7 +86,7 @@ public sealed class AudioItem(ProductViewModel owner, PresentationAudio audio, P
     public ICommand Command => new AsyncCommand(() => owner.Parent.ToggleAudioAsync(owner, this));
 }
 
-public sealed class ProductViewModel : ObservableObject
+public sealed class ProductViewModel : ObservableObject, ILibraryItem
 {
     private Detection _detection;
     private Resolution _res;
@@ -119,6 +119,29 @@ public sealed class ProductViewModel : ObservableObject
     public string Description => Product.Description;
     public string Category => Product.Category;
     public string? Delivery => Product.Delivery;
+    // ---- the ball ---------------------------------------------------------------------------------------------------
+
+    private ImageSource? _orb;
+    private bool _orbMissing;
+    private OpSnapshot? _operation;
+    public ProductPresentation? Page => _view.Page;
+    /// <summary>Counts every look at this product's files and every operation on it; only the newest look is used.</summary>
+    public int DetectEpoch { get; set; }
+    public ImageSource? Orb => _orb;
+    public bool OrbMissing => _orbMissing;
+    public string OrbLabel => _orbMissing ? $"{Name} · no screenshot yet" : Name;
+    public string OrbHelp => _orbMissing ? $"{StatusText}. No screenshot yet." : StatusText;
+    public void ShowOrb(ImageSource? img, bool missing)
+    {
+        _orb = img;
+        _orbMissing = missing;
+        Raise(nameof(Orb)); Raise(nameof(OrbMissing)); Raise(nameof(OrbLabel)); Raise(nameof(OrbHelp));
+    }
+    /// <summary>The snapshot every surface shows; null when nothing runs.</summary>
+    public OpSnapshot? Operation => _operation;
+    public void ShowOperation(OpSnapshot? s) { _operation = s; Raise(nameof(Operation)); }
+    public event Action? Succeeded;
+
     public ImageSource? Cover { get => _cover; set { if (Set(ref _cover, value)) Raise(nameof(HasCover)); } }
     public bool HasCover => _cover is not null;
     public Detection Detection => _detection;
@@ -329,13 +352,23 @@ public sealed class ProductViewModel : ObservableObject
         {
             _coverKey = coverKey;
             Cover = null;                                // placeholder, never the old brand's cover
-            _ = LoadCoverAsync(coverKey, p);
+            _coverLoaded = false;
+            if (Parent.ShowManage) EnsureCover();
         }
+    }
+
+    private bool _coverLoaded;
+    /// <summary>Covers belong to the Manage rows; the balls show the plug-in itself.</summary>
+    public void EnsureCover()
+    {
+        if (_coverLoaded || _coverKey is null) return;
+        _coverLoaded = true;
+        _ = LoadCoverAsync(_coverKey, _view.Page);
     }
 
     private async Task LoadCoverAsync(string key, ProductPresentation? p)
     {
-        var img = p is not null ? await Parent.Pages.ImageAsync(p.Assets[p.Brand.CoverId], 480) : await Parent.LoadCatalogArtAsync(Product);
+        var img = p is not null ? await Parent.Pages.ImageAsync(p.Assets[p.Brand.CoverId], 128) : await Parent.LoadCatalogArtAsync(Product);
         if (key == _coverKey) Cover = img;
     }
 
@@ -377,11 +410,19 @@ public sealed class ProductViewModel : ObservableObject
         Busy = true;
     }
 
-    public void EndOperation(OpResult r, OpKind kind, CatalogRelease? release)
+    /// <summary>The spinner of a check whose result is reported elsewhere (Check all installations).</summary>
+    public void EndCheck()
     {
-        Busy = false;
         Stage = null;
         Progress = null;
+        Busy = false;
+    }
+
+    /// <summary>Shows how an attempt ended. The light runs around the ball once, for a verified result only.</summary>
+    public void EndOperation(OpResult r, OpKind kind, CatalogRelease? release, bool check = false)
+    {
+        EndCheck();
+        if (r.Success && !check) Succeeded?.Invoke();
         if (r.Stage == OpStage.WaitingForApp) { _retryKind = kind; _retryRelease = release; }
         Result = r.Message;
         ResultTone = r.Success ? Tone.Good : r.Stage is OpStage.Cancelled or OpStage.WaitingForApp ? Tone.Attention : Tone.Bad;
@@ -398,7 +439,7 @@ public sealed class ProductViewModel : ObservableObject
     {
         foreach (var n in new[]
                  {
-                     nameof(InstalledText), nameof(LatestText), nameof(InstalledValue), nameof(LatestValue), nameof(StatusText), nameof(StatusTone), nameof(PrimaryText),
+                     nameof(InstalledText), nameof(LatestText), nameof(InstalledValue), nameof(LatestValue), nameof(StatusText), nameof(StatusTone), nameof(PrimaryText), nameof(OrbLabel), nameof(OrbHelp),
                      nameof(PrimaryEnabled), nameof(PrimaryAutomationName), nameof(PrimaryIsAccent), nameof(CanRepair), nameof(CanCheck), nameof(CanUninstall), nameof(CanReinstall),
                      nameof(CanOpenFolder), nameof(IsInstalled), nameof(HasUpdate), nameof(Locations), nameof(Notes), nameof(Evidence), nameof(LastVerified), nameof(Name),
                      nameof(Reason), nameof(IsUnverified), nameof(UnverifiedText), nameof(Description), nameof(Category), nameof(Delivery), nameof(Purpose),

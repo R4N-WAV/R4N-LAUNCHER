@@ -16,6 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="data\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\library\**" Link="library\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

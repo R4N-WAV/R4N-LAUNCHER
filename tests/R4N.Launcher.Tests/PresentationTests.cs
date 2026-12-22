@@ -161,12 +161,11 @@ public class PackagedPagesTests
         return d!.FullName;
     }
 
-    /// <summary>data/catalog-real-5.json: the signed catalog live on 2026-12-16 (sequence 18), the first to list Ringo
-    /// 1.0.0-beta.3 (the release its packaged page describes). Sequence 17 (catalog-real-4) was the first with Anbu
-    /// 2.0.0-beta.1.</summary>
+    /// <summary>data/catalog-real-6.json: the signed catalog live on 2026-12-22 (sequence 23), the first to list Ringo
+    /// 1.0.0-beta.4 (the release its packaged page describes) and with Ninaivu 0.1.0.</summary>
     private static CatalogFeed Live()
     {
-        var env = JsonSerializer.Deserialize<CatalogEnvelope>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-5.json")), CatalogFeed.Json)!;
+        var env = JsonSerializer.Deserialize<CatalogEnvelope>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-6.json")), CatalogFeed.Json)!;
         var feed = JsonSerializer.Deserialize<CatalogFeed>(Convert.FromBase64String(env.Payload), CatalogFeed.Json)!;
         Assert.Empty(CatalogValidator.Sanitize(feed));
         ReviewedFacts.Embedded.Apply(feed);
@@ -227,7 +226,7 @@ public class PackagedPagesTests
     {
         var dir = Path.Combine(Repo(), "catalog", "presentation");
         var pages = Directory.GetFiles(dir, "r4n.*.json").Select(f => { using var s = File.OpenRead(f); return PresentationValidator.Parse(s)!; }).ToList();
-        Assert.Equal(11, pages.Count);
+        Assert.Equal(12, pages.Count);
         Assert.Equal(pages.Count, pages.Select(p => p.Purpose).Distinct().Count());
         Assert.Equal(pages.Sum(p => p.Features.Count), pages.SelectMany(p => p.Features.Select(f => f.Body)).Distinct().Count());
         foreach (var p in pages)

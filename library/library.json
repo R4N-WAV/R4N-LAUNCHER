@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "sections": [
+    { "id": "mixing", "title": "Mixing" },
+    { "id": "instrument", "title": "Instrument" },
+    { "id": "effect", "title": "Effect" },
+    { "id": "tools", "title": "Tools & Applications" }
+  ],
+  "groups": {
+    "r4n.anbu": "mixing",
+    "r4n.kural": "mixing",
+    "r4n.mq5": "mixing",
+    "r4n.neethi": "mixing",
+    "r4n.isai": "instrument",
+    "r4n.thudi": "instrument",
+    "r4n.x": "instrument",
+    "r4n.cry": "effect",
+    "r4n.ih1": "effect",
+    "r4n.ninaivu": "effect",
+    "r4n.ringo": "effect",
+    "r4n.atelier": "tools"
+  },
+  "heroes": {
+    "r4n.anbu": { "asset": "panel", "focal": [0.5, 0.3] },
+    "r4n.cry": { "asset": "follow", "focal": [0.5, 0.5], "inset": true },
+    "r4n.ih1": { "asset": "editor", "focal": [0.62, 0.5], "gain": 1.8 },
+    "r4n.isai": { "file": "isai/editor.jpg", "focal": [0.72, 0.5], "gain": 1.25 },
+    "r4n.mq5": { "asset": "live", "focal": [0.5, 0.5], "gain": 2.2 },
+    "r4n.neethi": { "file": "neethi/editor.jpg", "focal": [0.32, 0.5], "gain": 2.4 },
+    "r4n.ninaivu": { "asset": "panel", "focal": [0.36, 0.5] }
+  },
+  "tools": [
+    {
+      "id": "tool.audio-gallery",
+      "section": "tools",
+      "name": "Audio Gallery",
+      "purpose": "Keep your bounces in one place and listen on your phone.",
+      "callouts": [
+        { "title": "Archive your bounces", "body": "Revisit them on another device and play a listening copy." },
+        { "title": "Get the original back", "body": "Download the untouched WAV whenever you need it." }
+      ],
+      "gallery": [
+        { "file": "audio-gallery/player.jpg", "title": "The list and the player", "caption": "Demo recordings, newest first, with one playing.", "alt": "Audio Gallery listing demo recordings with the player open at the bottom" },
+        { "file": "audio-gallery/phone.jpg", "title": "On the phone", "caption": "The same list and player in a phone browser.", "alt": "Audio Gallery on a phone with the player open" },
+        { "file": "audio-gallery/notes.jpg", "title": "Comments", "caption": "Leave yourself a comment on a recording.", "alt": "Audio Gallery showing two comments on a demo recording" }
+      ],
+      "hero": { "file": "audio-gallery/phone.jpg", "focal": [0.5, 0.72] },
+      "destination": "https://r4n-wav.github.io/audio-gallery/"
+    },
+    {
+      "id": "tool.arai",
+      "section": "tools",
+      "name": "Arai",
+      "purpose": "Share a track with collaborators and compare revisions.",
+      "callouts": [
+        { "title": "Organize versions", "body": "Upload a new version of a track and keep the earlier ones beside it." },
+        { "title": "Leave time-coded feedback", "body": "Comment at the exact moment you mean; a marker appears on the waveform." }
+      ],
+      "gallery": [
+        { "file": "arai/comments.jpg", "title": "Comments on the timeline", "caption": "A demo project with made-up comments at their times in the track.", "alt": "Arai project page with a waveform, comment markers and comments" },
+        { "file": "arai/people.jpg", "title": "People", "caption": "Invite a collaborator by username and choose what they can do.", "alt": "Arai people panel with a demo collaborator invited as an editor" }
+      ],
+      "hero": { "file": "arai/comments.jpg", "focal": [0.62, 0.5] },
+      "destination": null
+    },
+    {
+      "id": "tool.sample",
+      "section": "tools",
+      "name": "SAMPLE",
+      "purpose": "Turn a recording into a playable instrument.",
+      "callouts": [
+        { "title": "Slice onto pads", "body": "Chop a phrase onto 16 pads and play it." },
+        { "title": "Record and export a WAV", "body": "Record a take, edit it in the piano roll and export it for your DAW." }
+      ],
+      "gallery": [
+        { "file": "sample/pads.jpg", "title": "Pads", "caption": "The bundled example groove on 16 pads.", "alt": "SAMPLE on a phone with a waveform and 16 pads" },
+        { "file": "sample/workspace.jpg", "title": "Desktop workspace", "caption": "Chop, pads and piano roll side by side.", "alt": "SAMPLE on a desktop with waveform, tempo, piano roll and pads" },
+        { "file": "sample/export.jpg", "title": "Export", "caption": "Choose bit depth and length, then render the WAV.", "alt": "SAMPLE export sheet with WAV options" }
+      ],
+      "hero": { "file": "sample/pads.jpg", "focal": [0.5, 0.42] },
+      "destination": "https://r4n-wav.github.io/SAMPLE/"
+    }
+  ]
+}
