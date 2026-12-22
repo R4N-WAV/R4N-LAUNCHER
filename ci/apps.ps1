@@ -27,11 +27,16 @@ function Js($page, $code) { $t = (Invoke-RestMethod http://127.0.0.1:9333/json) 
   $w.SendAsync([ArraySegment[byte]]$m, 'Text', $true, $n).Wait(); $b = New-Object byte[] 65536; $r = $w.ReceiveAsync([ArraySegment[byte]]$b, $n).Result; $w.Dispose()
   ([Text.Encoding]::UTF8.GetString($b, 0, $r.Count) | ConvertFrom-Json).result.result.value }
 
+function Tell($p) { Write-Host '---- what the window says'; try { $A::FromHandle($p.MainWindowHandle).FindAll($D, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Select-Object -Unique -First 60 | Write-Host } catch { Write-Host $_ }
+  Write-Host "---- web processes: $(Web)"; foreach ($f in 'launcher.log', 'crash.log') { $f = "$env:LOCALAPPDATA\4 Audio\Launcher\logs\$f"; if (Test-Path $f) { Get-Content $f -Tail 30 | Write-Host } } }
+trap { Write-Host "$_"; Tell $p; break }
+Write-Host "WebView2 runtime: $((Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue).pv)"
+
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'        # so that this script can look inside the pages
 $p = Start-It
 Check 'nothing of the web is loaded at the start' (-not (Web))
 Go $p 'NavGallery'
-Check 'Audio Gallery opens inside the launcher' ([bool](Named $p 'Set up storage' 40)); Start-Sleep 2; Shot $p 'gallery'
+Check 'Audio Gallery opens inside the launcher' ([bool]($e = Named $p 'Set up storage' 40)); if (-not $e) { Shot $p 'gallery'; throw 'nothing more can be checked' }; Start-Sleep 2; Shot $p 'gallery'
 Js 'audio-gallery' 'window.mark = 7' | Out-Null
 Go $p 'NavSample'; $e = Named $p 'Try the example' 40
 Check 'SAMPLE opens inside the launcher' ([bool]$e)
@@ -69,4 +74,4 @@ $p = Start-It; Go $p 'NavSample'
 Check 'without WebView2 it says how to get it' ([bool](Named $p 'Get WebView2' 20)); Shot $p 'no-webview2'; Close-It $p 'closes without WebView2'
 $env:WEBVIEW2_BROWSER_EXECUTABLE_FOLDER = ''
 Get-Content "$env:LOCALAPPDATA\4 Audio\Launcher\logs\launcher.log" -Tail 40 | Set-Content "$Out\launcher-log.txt"
-if ($bad) { throw "$bad checks failed" }
+if ($bad) { Tell $p; throw "$bad checks failed" }
