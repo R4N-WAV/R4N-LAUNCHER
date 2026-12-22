@@ -198,6 +198,19 @@ test('fifty visits to a page and back leave nothing behind', async (t) => {
   await p.click('[data-tab=prompts]'); assert.equal(await p.evaluate(() => window.live), 0);
 });
 
+test('150 entries: one canvas within its limits, only what is near is drawn, still at the end', async (t) => {
+  const s = await site(t), c = await phone(t, s); const one = s.feed.products[0];
+  for (let i = 0; s.feed.products.length < 147; i++) s.feed.products.push({ ...one, productId: `r4n.stress${i}`, displayName: `Stress ${i}` });
+  await c.addInitScript(() => { window.live = 0; for (const [n, d] of [['createTexture', 1], ['deleteTexture', -1]]) { const f = WebGL2RenderingContext.prototype[n]; WebGL2RenderingContext.prototype[n] = function (...a) { window.live += d; return f.apply(this, a); }; } });
+  const p = await open(c, s.url); await p.waitForFunction(() => document.querySelectorAll('.orb').length === 150); await settled(p);
+  const most = [];
+  for (let k = 0; k < 12; k++) { await p.evaluate((k) => scrollTo(0, k / 11 * document.documentElement.scrollHeight), k); await settled(p, 300); most.push(await p.evaluate(() => { const c = document.querySelector('canvas'); const d = window.draws; return { px: c.width * c.height, live: window.live, d }; })); }
+  assert.equal(await p.locator('canvas').count(), 1); assert.ok(most.every((m) => m.px <= 3e6 && m.live <= 36), JSON.stringify(most));   // 36 pictures of 256 px are 12 MiB
+  const n = await p.evaluate(() => [window.frames3d, window.draws]), last = await p.evaluate(() => { const b = [...document.querySelectorAll('.orb')].pop().getBoundingClientRect(); return b.top < innerHeight; }); assert.ok(last);
+  await p.waitForTimeout(1500); assert.deepEqual(await p.evaluate(() => [window.frames3d, window.draws]), n);
+  t.diagnostic(`frames ${n[0]}, sphere and shadow draws ${n[1]}, pixels at most ${Math.max(...most.map((m) => m.px))}, pictures at most ${Math.max(...most.map((m) => m.live))}`);
+});
+
 test('prompts: exact text, two tabs, a full store, damaged data', async (t) => {
   const s = await site(t), c = await phone(t, s), body = 'ஒன்று\r\n\r\n  two 🎹  \r\nthree\n';
   await seed(c, [prompt(1, 'தமிழ்', body, true), prompt(2, 'B', 'b')]);
