@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:R4N.Launcher.Views"
         x:Name="Shell"
-        Title="4 Audio Launcher" Width="1280" Height="800" MinWidth="720" MinHeight="540"
-        WindowStartupLocation="CenterScreen" Icon="/Assets/4audio.ico"
+        Title="4 Audio Launcher" Width="1000" Height="680" MinWidth="720" MinHeight="540"
+        WindowStartupLocation="Manual" Icon="/Assets/4audio.ico"
         Style="{StaticResource {x:Type Window}}">
     <!-- One integrated frame (Data Pack §6): the native window keeps its resize border, snap, system menu (Alt+Space),
          Alt+F4, Win+arrows and double-click maximize; the client area extends into a 40 DIP title bar. Only blank title

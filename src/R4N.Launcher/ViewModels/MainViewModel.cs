@@ -13,7 +13,8 @@ public sealed class MainViewModel : ObservableObject
         _tab = settings.LastTab == "prompts" ? 1 : 0;
         Version = $"4 Audio Launcher {version}";
         VersionShort = $"Launcher {version}";
-        Plugins.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(PluginsViewModel.Selected)) Raise(nameof(PageTitle)); };
+        SemVersionText = version.ToString();
+        Plugins.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(PluginsViewModel.PageName)) Raise(nameof(PageTitle)); };
     }
 
     public PluginsViewModel Plugins { get; }
@@ -24,8 +25,9 @@ public sealed class MainViewModel : ObservableObject
     public AppPaths Paths { get; }
     public string Version { get; }
     public string VersionShort { get; }
+    public string SemVersionText { get; }
     public string DataFolder => Paths.Root;
-    public string PageTitle => _tab == 1 ? "Prompts" : Plugins.Selected is { } p ? p.Name : "Library";
+    public string PageTitle => _tab == 1 ? "Prompts" : Plugins.PageName ?? "Library";
 
     // ---- navigation ---------------------------------------------------------------------------------------------
 
@@ -85,10 +87,17 @@ public sealed class MainViewModel : ObservableObject
     });
     public System.Windows.Input.ICommand OpenDataFolderCommand => new RelayCommand(() => Services.ShellFolder.Reveal(Paths.SettingsFile));
 
+    /// <summary>A size the producer gave the window by hand. It goes to the Library's own file; the size 1.x kept in
+    /// settings.json stays there untouched.</summary>
     public void SaveWindow(double width, double height)
     {
-        Settings.WindowWidth = width;
-        Settings.WindowHeight = height;
+        Plugins.Prefs.NormalWidth = width;
+        Plugins.Prefs.NormalHeight = height;
+        Plugins.SavePrefs();
+    }
+
+    public void SaveSettings()
+    {
         try { Settings.Save(Paths.SettingsFile); } catch (System.IO.IOException) { }
     }
 }

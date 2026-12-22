@@ -1,6 +1,10 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:vm="clr-namespace:R4N.Launcher.ViewModels">
+                    xmlns:vm="clr-namespace:R4N.Launcher.ViewModels"
+                    xmlns:views="clr-namespace:R4N.Launcher.Views">
+
+    <vm:OrbInset x:Key="OrbInset" Outside="0" />
+    <vm:OrbInset x:Key="OrbFocusInset" Outside="5" />
 
     <!-- 4 Audio launcher tokens (from R4N 1.2.0 (Data Pack §6): neutral charcoal surfaces; colour belongs to the product artwork).
          Amber and soft green appear only for genuine status, always with words. Measured contrast of the composite
@@ -511,6 +515,47 @@
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Text}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- the button over a glass ball (the ball itself is in the 3D scene behind it): a round target, the light of a
+         running operation, the focus ring outside the glass, and the name in its own reserved band -->
+    <Style TargetType="views:OrbButton">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="{StaticResource Text}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="views:OrbButton">
+                    <StackPanel>
+                        <views:SquarePanel>
+                            <Ellipse Fill="Transparent" Margin="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=views:SquarePanel}, Converter={StaticResource OrbInset}}" />
+                            <views:OrbRing />
+                            <Ellipse x:Name="Ring" Stroke="{StaticResource FocusRing}" StrokeThickness="2" Visibility="Collapsed" IsHitTestVisible="False"
+                                     Margin="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=views:SquarePanel}, Converter={StaticResource OrbFocusInset}}" />
+                        </views:SquarePanel>
+                        <Grid MinHeight="36">
+                            <Border x:Name="NameBand" Background="#171920" CornerRadius="8" Padding="8,4" HorizontalAlignment="Center" VerticalAlignment="Top" Opacity="0" IsHitTestVisible="False">
+                                <TextBlock Text="{Binding OrbLabel}" FontSize="15" LineHeight="20" FontWeight="Medium" TextWrapping="Wrap" TextAlignment="Center" />
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="NameShown" Value="True">
+                            <Setter TargetName="NameBand" Property="IsHitTestVisible" Value="True" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="NameBand" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.09" /></Storyboard></BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="NameBand" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.09" /></Storyboard></BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="KeyboardFocusShown" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

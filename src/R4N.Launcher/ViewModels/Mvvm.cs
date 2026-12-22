@@ -93,6 +93,14 @@ public sealed class ToneToBrush : IValueConverter
     public object ConvertBack(object? value, Type t, object? p, CultureInfo c) => throw new NotSupportedException();
 }
 
+/// <summary>From the width of a ball's cell: how far inside it a circle starts that is <see cref="Outside"/> DIP outside the glass.</summary>
+public sealed class OrbInset : IValueConverter
+{
+    public double Outside { get; set; }
+    public object Convert(object? value, Type t, object? p, CultureInfo c) => new Thickness(value is double d ? d * 0.05 - Outside : 0);
+    public object ConvertBack(object? value, Type t, object? p, CultureInfo c) => throw new NotSupportedException();
+}
+
 /// <summary>A length minus a margin (the Settings panel never grows past the window).</summary>
 public sealed class Shrink : IValueConverter
 {

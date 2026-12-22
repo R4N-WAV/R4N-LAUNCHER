@@ -31,5 +31,10 @@
          packaged as the offline baseline; every asset is checked against its digest before it is shown -->
     <Resource Include="..\..\catalog\presentation\*.json" Link="Presentation\%(Filename)%(Extension)" />
     <Resource Include="..\..\catalog\presentation\assets\**\*.jpg;..\..\catalog\presentation\assets\**\*.png" Link="Presentation\assets\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- the glass balls: the screens inside them, the shared glass and light (library/orbs.py, library/glass/bake.js),
+         and the screenshots of the applications -->
+    <Resource Include="..\..\library\art\*.jpg;..\..\library\art\index.json" Link="Library\art\%(Filename)%(Extension)" />
+    <Resource Include="..\..\library\glass\glass.png;..\..\library\glass\cast.png" Link="Library\glass\%(Filename)%(Extension)" />
+    <Resource Include="..\..\library\media\**\*.jpg" Link="Library\media\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

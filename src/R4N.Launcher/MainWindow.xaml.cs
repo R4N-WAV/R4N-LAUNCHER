@@ -4,6 +4,8 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Automation;
 using System.Windows.Interop;
+using R4N.Launcher.Core.Library;
+using R4N.Launcher.Core.Util;
 using R4N.Launcher.Services;
 using R4N.Launcher.ViewModels;
 
@@ -29,28 +31,86 @@ public partial class MainWindow : Window
         vm.SettingsToggled += OnSettingsToggled;
         vm.HomeArrived += OnHomeArrived;
         vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.IsPrompts) && vm.IsPrompts) PromptsPage.FocusEntry(); };
-        if (vm.Settings.WindowWidth is { } w && vm.Settings.WindowHeight is { } h && w >= MinWidth && h >= MinHeight)
-        {
-            Width = Math.Min(w, SystemParameters.WorkArea.Width);
-            Height = Math.Min(h, SystemParameters.WorkArea.Height);
-        }
+        SeedPlacement();
         SizeChanged += (_, _) => UpdateRail();
         StateChanged += (_, _) => OnStateChanged();
         ContentRendered += async (_, _) =>
         {
             var started = System.Diagnostics.Process.GetCurrentProcess().StartTime.ToUniversalTime();
             var firstFrame = (DateTime.UtcNow - started).TotalMilliseconds;
+            double firstOrb = 0;
+            void OnOrb() { if (firstOrb == 0) firstOrb = (DateTime.UtcNow - started).TotalMilliseconds; }
+            vm.Plugins.OrbLoaded += OnOrb;
             await vm.Plugins.StartAsync();
             var ready = (DateTime.UtcNow - started).TotalMilliseconds;
             // measurement hook for the acceptance runs: process start -> first frame -> catalog painted and detected
             if (Environment.GetEnvironmentVariable("R4N_LAUNCHER_METRICS") is { Length: > 0 } metrics)
+            {
+                for (var i = 0; i < 200 && vm.Plugins.OrbsPending > 0; i++) await Task.Delay(50);     // measured, never waited for otherwise
+                var allOrbs = (DateTime.UtcNow - started).TotalMilliseconds;
                 System.IO.File.WriteAllText(metrics, System.Text.Json.JsonSerializer.Serialize(new
                 {
                     firstFrameMs = Math.Round(firstFrame), catalogReadyMs = Math.Round(ready),
                     products = vm.Plugins.Products.Count, catalog = vm.Plugins.CatalogText,
+                    version = vm.SemVersionText, windowState = WindowState.ToString(), normal = $"{_normal.Width}x{_normal.Height}",
+                    scene = Views.OrbScene.Mode, renderTier = System.Windows.Media.RenderCapability.Tier >> 16,
+                    firstOrbMs = Math.Round(firstOrb), allOrbsMs = Math.Round(allOrbs), entries = vm.Plugins.Sections.Sum(s => s.Items.Count),
                 }));
+            }
+            vm.Plugins.OrbLoaded -= OnOrb;
         };
         Activated += (_, _) => vm.Plugins.RefreshStatusText();   // "checked 5 min ago" is recomputed on focus, not by a timer
+    }
+
+    // ---- placement (data pack 8): always opens maximized, restores to a clearly smaller window ----------------------
+
+    /// <summary>The state to come back to when a second start activates a minimized window.</summary>
+    public WindowState LastShownState { get; private set; } = WindowState.Maximized;
+    private WindowSeed.Area? _area;
+    private WindowPlacement.Rect _normal;
+
+    private void SeedPlacement()
+    {
+        var prefs = _vm.Plugins.Prefs;
+        if (prefs.Placement < LibraryPreferences.PlacementPolicy)
+        {
+            // the size 1.x saved may be nearly the whole screen: kept as a record, not used
+            if (_vm.Settings.WindowWidth is { } ow && _vm.Settings.WindowHeight is { } oh) prefs.PreviousWindow = [ow, oh];
+            prefs.Placement = LibraryPreferences.PlacementPolicy;
+            prefs.NormalWidth = prefs.NormalHeight = null;
+            _vm.Plugins.SavePrefs();
+        }
+        _area = WindowSeed.Startup();
+        var wa = SystemParameters.WorkArea;
+        var work = _area?.Work ?? new WindowPlacement.Rect(wa.Left, wa.Top, wa.Width, wa.Height);
+        var (w, h) = WindowPlacement.Restore(prefs.NormalWidth, prefs.NormalHeight, work.Width, work.Height);
+        (MinWidth, MinHeight) = WindowPlacement.Minimum(work.Width, work.Height);
+        _normal = WindowPlacement.Centre(work, w, h);
+        (Left, Top, Width, Height) = (_normal.Left, _normal.Top, _normal.Width, _normal.Height);
+        WindowState = WindowState.Maximized;             // before the first frame, so no smaller window is seen
+    }
+
+    private const int WM_EXITSIZEMOVE = 0x0232, WM_DISPLAYCHANGE = 0x007E;
+
+    /// <summary>The producer let go of the window's edge: that size is remembered (a snapped or maximized one is not).</summary>
+    private void RememberSize()
+    {
+        if (WindowSeed.ChosenSize(new WindowInteropHelper(this).Handle) is not { } s || WindowSeed.Of(new WindowInteropHelper(this).Handle) is not { } a) return;
+        var (w, h) = WindowPlacement.Restore(s.Width, s.Height, a.Work.Width, a.Work.Height);
+        var p = _vm.Plugins.Prefs;
+        if (Math.Abs((p.NormalWidth ?? _normal.Width) - w) < 1 && Math.Abs((p.NormalHeight ?? _normal.Height) - h) < 1) return;   // only moved
+        _vm.SaveWindow(Math.Round(w), Math.Round(h));
+    }
+
+    /// <summary>A screen went away or changed: a normal window that no longer fits is made to fit, once.</summary>
+    private void FitToWorkArea()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (WindowState != WindowState.Normal || WindowSeed.Of(hwnd) is not { } a) return;
+        (MinWidth, MinHeight) = WindowPlacement.Minimum(a.Work.Width, a.Work.Height);
+        if (ActualWidth <= a.Work.Width && ActualHeight <= a.Work.Height) return;
+        var (w, h) = WindowPlacement.Restore(ActualWidth, ActualHeight, a.Work.Width, a.Work.Height);
+        (Left, Top, Width, Height) = (a.Work.Left + (a.Work.Width - w) / 2, a.Work.Top + (a.Work.Height - h) / 2, w, h);
     }
 
     private void UpdateRail()
@@ -72,6 +132,7 @@ public partial class MainWindow : Window
     /// by that amount so nothing is cut off and the taskbar stays clear (the native frame keeps the work area).</summary>
     private void OnStateChanged()
     {
+        if (WindowState != WindowState.Minimized) LastShownState = WindowState;
         var max = WindowState == WindowState.Maximized;
         Frame.Margin = max ? MaximizedInset() : new Thickness(0);
         MaxButton.Content = max ? "" : "";
@@ -95,7 +156,11 @@ public partial class MainWindow : Window
     {
         base.OnSourceInitialized(e);
         DarkTitleBar(this);
-        if (PresentationSource.FromVisual(this) is HwndSource src) src.AddHook(WndProc);
+        if (PresentationSource.FromVisual(this) is HwndSource src)
+        {
+            src.AddHook(WndProc);
+            if (_area is { } a) WindowSeed.SetNormal(src.Handle, a, _normal);
+        }
         UpdateRail();
         OnStateChanged();
     }
@@ -108,6 +173,12 @@ public partial class MainWindow : Window
     {
         switch (msg)
         {
+            case WM_EXITSIZEMOVE:
+                RememberSize();
+                break;
+            case WM_DISPLAYCHANGE:
+                Dispatcher.BeginInvoke(FitToWorkArea, System.Windows.Threading.DispatcherPriority.Background);
+                break;
             case WM_NCHITTEST when OverMaxButton(lParam):
                 MaxButton.Tag = "hot";
                 handled = true;
@@ -210,8 +281,7 @@ public partial class MainWindow : Window
             e.Cancel = true;
             return;
         }
-        if (WindowState == WindowState.Normal) _vm.SaveWindow(ActualWidth, ActualHeight);
-        else _vm.SaveWindow(RestoreBounds.Width, RestoreBounds.Height);
+        _vm.SaveSettings();
         _vm.Plugins.Stop();
         base.OnClosing(e);
     }
