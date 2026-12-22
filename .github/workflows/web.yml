@@ -72,7 +72,7 @@ jobs:
           path: site
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04      # a system Playwright has a Chromium for
     timeout-minutes: 15
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     steps:
@@ -86,7 +86,7 @@ jobs:
       - name: Tools
         run: |
           python -m pip install --quiet "pillow==13.0.0" numpy
-          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
           npx playwright install --with-deps chromium
       - name: Rules, site build, and the site in Chromium (offline upgrade from 1.2.1 included)
         run: |
