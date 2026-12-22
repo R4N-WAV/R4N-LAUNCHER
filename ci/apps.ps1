@@ -22,6 +22,7 @@ function Shot($p, $n) { [N]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
 function Web { @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*4 Audio*Launcher*applications*' }).Count }
 function Close-It($p, $n) { $p.CloseMainWindow() | Out-Null; $ok = $p.WaitForExit(15000); for ($i = 0; $i -lt 40 -and (Web); $i++) { Start-Sleep -Milliseconds 250 }; Check $n ($ok -and -not (Web)) "web processes left: $(Web)"; if (-not $ok) { $p.Kill() } }
 function Js($page, $code) { try { Js1 $page $code } catch { Write-Host "      (no look inside $page`: $($_.Exception.Message))" } }
+function Groove { "$(Js 'SAMPLE' 'document.body.innerText + [...document.querySelectorAll("input")].map(i => i.value).join()')" -match 'Example groove' }
 function Js1($page, $code) { $t = (Invoke-RestMethod http://127.0.0.1:9333/json) | Where-Object { $_.url -like "*$page*" -and $_.type -eq 'page' } | Select-Object -First 1
   $w = New-Object System.Net.WebSockets.ClientWebSocket; $n = [Threading.CancellationToken]::None; $w.ConnectAsync([Uri]$t.webSocketDebuggerUrl, $n).Wait()
   $m = [Text.Encoding]::UTF8.GetBytes((@{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $code; returnByValue = $true } } | ConvertTo-Json -Depth 5 -Compress))
@@ -33,7 +34,10 @@ function Tell($p) { Write-Host '---- what the window says'; try { $A::FromHandle
 trap { Write-Host "$_"; Tell $p; break }
 Write-Host "WebView2 runtime: $((Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue).pv)"
 
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'        # so that this script can look inside the pages
+# the runner is an administrator, for whom WebView2 ignores its environment variables: the same settings as machine policy
+function Policy($name, $value) { $k = "HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\$name"; if ($value) { New-Item $k -Force | Out-Null; New-ItemProperty $k -Name '4 Audio Launcher.exe' -Value $value -Force | Out-Null } elseif (Test-Path $k) { Remove-Item $k -Recurse } }
+function Until([scriptblock] $what, $sec = 20) { for ($i = 0; $i -lt $sec * 2; $i++) { if (& $what) { return $true }; Start-Sleep -Milliseconds 500 }; $false }
+Policy 'AdditionalBrowserArguments' '--remote-debugging-port=9333 --remote-allow-origins=*'        # so that this script can look inside the pages
 $p = Start-It
 Check 'nothing of the web is loaded at the start' (-not (Web))
 Go $p 'NavGallery'
@@ -43,7 +47,7 @@ Js 'audio-gallery' 'window.mark = 7' | Out-Null
 Go $p 'NavSample'; $e = Named $p 'Try the example' 40
 Check 'SAMPLE opens inside the launcher' ([bool]$e)
 if ($e) { Press $e }
-Check 'the example loads' ([bool](Named $p 'Example groove' 30)); Start-Sleep 2; Shot $p 'sample'
+Check 'the example loads' (Until { Groove }); Start-Sleep 2; Shot $p 'sample'
 Check 'only one application is in view' ((Js 'audio-gallery' 'document.visibilityState') -eq 'hidden' -and (Js 'SAMPLE' 'document.visibilityState') -eq 'visible')
 Go $p 'NavLibrary'; Check 'back in the Library' ([bool](Named $p 'Check for updates' 5)); Shot $p 'library'
 $s = Find $p $A::AutomationIdProperty 'SettingsButton'; Go $p 'NavSample'; Press $s; Check 'Settings is not covered' ([bool](Named $p 'Close settings' 5) -and (Js 'SAMPLE' 'document.visibilityState') -eq 'hidden'); Shot $p 'settings'
@@ -64,16 +68,16 @@ Js 'audio-gallery' 'removeEventListener("beforeunload", window.stop1); 1' | Out-
 Close-It $p 'the window closes, and nothing stays behind'
 
 $p = Start-It; Go $p 'NavSample'
-Check 'SAMPLE still has its project after a restart' ([bool](Named $p 'Example groove' 40)); Close-It $p 'closes again'
+Check 'SAMPLE still has its project after a restart' (Until { Groove } 40); Close-It $p 'closes again'
 
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--host-resolver-rules="MAP * ~NOTFOUND" --disable-features=ServiceWorkerAutoPreload'
+Policy 'AdditionalBrowserArguments' '--host-resolver-rules="MAP * ~NOTFOUND"'
 $p = Start-It; Go $p 'NavGallery'
 $n = Named $p 'Audio Gallery could not be opened. Check the connection and try again.' 30
 Check 'without a connection it says so' ([bool]$n -and [bool](Named $p 'Try again' 3) -and [bool](Named $p 'Open in the browser' 3)); Shot $p 'offline'; Close-It $p 'closes without a connection'
 
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = ''; $env:WEBVIEW2_BROWSER_EXECUTABLE_FOLDER = "$env:TEMP\no-webview2"
+Policy 'AdditionalBrowserArguments' $null; Policy 'BrowserExecutableFolder' "$env:TEMP\no-webview2"
 $p = Start-It; Go $p 'NavSample'
 Check 'without WebView2 it says how to get it' ([bool](Named $p 'Get WebView2' 20)); Shot $p 'no-webview2'; Close-It $p 'closes without WebView2'
-$env:WEBVIEW2_BROWSER_EXECUTABLE_FOLDER = ''
+Policy 'BrowserExecutableFolder' $null
 Get-Content "$env:LOCALAPPDATA\4 Audio\Launcher\logs\launcher.log" -Tail 40 | Set-Content "$Out\launcher-log.txt"
 if ($bad) { Tell $p; throw "$bad checks failed" }
