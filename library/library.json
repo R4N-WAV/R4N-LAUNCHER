@@ -24,7 +24,9 @@
     "r4n.anbu": { "asset": "panel", "focal": [0.5, 0.3] },
     "r4n.cry": { "asset": "follow", "focal": [0.5, 0.5], "inset": true },
     "r4n.ih1": { "asset": "editor", "focal": [0.62, 0.5], "gain": 1.8 },
+    "r4n.isai": { "file": "isai/editor.jpg", "focal": [0.72, 0.5], "gain": 1.25 },
     "r4n.mq5": { "asset": "live", "focal": [0.5, 0.5], "gain": 2.2 },
+    "r4n.neethi": { "file": "neethi/editor.jpg", "focal": [0.32, 0.5], "gain": 2.4 },
     "r4n.ninaivu": { "asset": "panel", "focal": [0.36, 0.5] }
   },
   "tools": [

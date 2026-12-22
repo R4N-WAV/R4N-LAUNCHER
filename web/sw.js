@@ -18,7 +18,7 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 self.addEventListener('message', (e) => {
-  if (e.data === 'use-new-version') self.skipWaiting();
+  if (e.data === 'use-new-version') e.waitUntil(self.skipWaiting());
   if (e.data === 'keep-pictures') e.waitUntil(LATER.reduce((p, f) => p.then(() => picture(at(f))).catch(() => {}), Promise.resolve()));
 });
 
@@ -37,19 +37,27 @@ const shell = async (url, req) => (await (await caches.open(SHELL)).match(url)) 
 
 let turn = Promise.resolve();
 const alone = (work) => (turn = turn.then(work, work));       // one change to the book at a time
+const coming = new Map();                                  // downloads under way, shared by everyone who asks
 async function picture(url) {
   const c = await caches.open(ART), hit = await c.match(url);
   if (hit) { alone(() => used(c, url)).catch(() => {}); return hit; }
-  const res = await fetch(url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
-  if (res.ok) {
-    const copy = res.clone();
-    alone(async () => { const b = await copy.blob(); if (b.size <= LIMIT / 4) { await c.put(url, new Response(b, { headers: { 'content-type': b.type } })); await used(c, url, b.size); } }).catch(() => {});
-  }
-  return res;
+  if (coming.has(url)) return (await coming.get(url)).clone();
+  const load = fetch(url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
+  coming.set(url, load);
+  try {
+    const res = await load, copy = res.clone();
+    if (res.ok) alone(async () => {
+      // a stored picture is never written again: replacing it would lose it if the worker is stopped half way
+      const b = await copy.blob(); if (b.size > LIMIT / 4 || await c.match(url)) return;
+      await c.put(url, new Response(b, { headers: { 'content-type': b.type } })); await used(c, url, b.size);
+    }).catch(() => {}).finally(() => coming.delete(url)); else coming.delete(url);
+    return res.clone();
+  } catch (e) { coming.delete(url); throw e; }
 }
 /** The book of sizes and last uses; makes room when a picture was added. */
 async function used(c, url, size) {
-  const r = await c.match(BOOK), book = r ? await r.json() : {}, now = Date.now();
+  const r = await c.match(BOOK), now = Date.now(), book = r ? await r.json().catch(() => ({})) : {};
+  for (const { url: u } of r ? [] : await c.keys()) if (u !== BOOK) book[u] = [(await (await c.match(u)).blob()).size, now];   // a lost book is written again
   if (!size && book[url] && now - book[url][1] < 3600e3) return;   // seen within the hour: nothing to write
   book[url] = [size || (book[url] ? book[url][0] : 0), now];
   let sum = Object.values(book).reduce((a, [s]) => a + s, 0);

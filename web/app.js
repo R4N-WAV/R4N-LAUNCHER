@@ -582,10 +582,20 @@ if (!cat || !(Date.now() - Date.parse(cat.checkedUtc) <= 30 * 60e3)) check();
 // prompt is saved; other open tabs save theirs and follow.
 if ('serviceWorker' in navigator && window.isSecureContext) {
   const sw = navigator.serviceWorker, had = !!sw.controller;
-  const offer = (w) => { $('fresh').hidden = false; $('freshGo').onclick = () => { if (flushEditor()) w.postMessage('use-new-version'); }; };
+  const offer = (w) => { $('fresh').hidden = false; $('freshGo').onclick = () => { if (flushEditor()) handOver(w); }; };
+  /** The browser may keep the old version while it still answers a request, so it is asked again until it hands over. */
+  let asks = 0, asking;
+  const handOver = (w) => {
+    clearTimeout(asking); w.postMessage('use-new-version'); window.asks = ++asks;
+    $('freshGo').textContent = 'Reloading…';
+    if (asks < 8) { asking = setTimeout(handOver, 1500, w); return; }
+    asks = 0; $('freshGo').textContent = 'Reload'; toast('The new version could not start yet. Close this page everywhere and open it again.');
+  };
   sw.register('sw.js', { updateViaCache: 'none' }).then((r) => {
+    const watch = (w) => w && w.addEventListener('statechange', () => { if (w.state === 'installed' && sw.controller) offer(w); });
     if (r.waiting && sw.controller) offer(r.waiting);
-    r.addEventListener('updatefound', () => { const w = r.installing; w.addEventListener('statechange', () => { if (w.state === 'installed' && sw.controller) offer(w); }); });
+    watch(r.installing);                              // another tab may have started it
+    r.addEventListener('updatefound', () => watch(r.installing));
   }).catch(() => {});
   sw.ready.then((r) => { if (!(navigator.connection && navigator.connection.saveData)) setTimeout(() => r.active.postMessage('keep-pictures'), 4000); }).catch(() => {});
   let going = false;

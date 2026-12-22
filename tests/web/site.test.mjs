@@ -71,6 +71,19 @@ const guid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const prompt = (n, title, body, pinned = false) => ({ id: guid(n), title, body, pinned, createdUtc: '2026-12-01T00:00:00.000Z', editedUtc: `2026-12-0${n}T00:00:00.000Z`, deletedUtc: null });
 const seed = (c, prompts) => c.addInitScript((v) => { if (location.protocol !== 'http:') return; if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', 1); localStorage.setItem('r4n.prompts.v1', v); } }, typeof prompts === 'string' ? prompts : JSON.stringify({ schema: 1, prompts }));
 
+/** Presses Reload: every open page follows. When the browser keeps the old worker (seen under load), the page says to close
+ *  and open it again; then that has to work, with nothing lost. */
+async function handOver(t, c, from, pages, urls) {
+  const moved = Promise.all(pages.map((p) => p.waitForNavigation({ timeout: 25000 }))).then(() => true, () => false);
+  await from.click('#freshGo');
+  if (await Promise.race([moved, from.waitForFunction(() => /Close this page everywhere/.test(document.getElementById('toastText')?.textContent || ''), null, { timeout: 25000 }).then(() => false, () => moved)])) return pages;
+  t.diagnostic('the old worker stayed: closed and opened again');
+  for (const p of pages) await p.close();
+  await new Promise((k) => setTimeout(k, 1500));
+  const again = []; for (const u of urls) again.push(await open(c, u));
+  return again;
+}
+
 describe('the phone site', { concurrency: 3 }, () => {
 test('Library: four sections, real sphere draws, no idle frames', async (t) => {
   const s = await site(t), c = await phone(t, s), p = await open(c, s.url);
@@ -249,7 +262,7 @@ test('prompts: export and import twice, pin, delete, undo', async (t) => {
 });
 
 test('upgrade of the installed 1.2.1 page: scoped, offline, draft, prompts, neighbours', async (t) => {
-  const s = await site(t, OLD), c = await phone(t, s, { sw: 'allow' }), p = await open(c, s.url + '#/prompts');
+  const s = await site(t, OLD), c = await phone(t, s, { sw: 'allow' }), first = await open(c, s.url + '#/prompts'); let p = first, q;
   await p.evaluate(() => navigator.serviceWorker.ready); await p.reload();
   await p.evaluate(async () => { const n = await caches.open('audio-gallery-v3'); await n.put('/audio-gallery/x', new Response('theirs')); await caches.open('r4n-something-else'); });
   await p.click('#newPrompt'); await p.fill('#edTitle', 'Kept'); await p.fill('#edBody', 'draft 🎹\n\n'); await p.waitForTimeout(450);
@@ -258,21 +271,22 @@ test('upgrade of the installed 1.2.1 page: scoped, offline, draft, prompts, neig
   s.dir = NEW;                                                             // published
   const fresh = p.waitForSelector('#fresh:not([hidden])', { timeout: 15000 }); await p.reload(); await fresh;
   assert.equal(await p.inputValue('#edBody'), 'draft 🎹\n\n');
-  const q = await open(c, s.url + '#/library'); await q.waitForSelector('.orb');
-  await p.fill('#edBody', 'draft 🎹\n\nmore'); await Promise.all([p.waitForNavigation(), p.click('#freshGo')]); await p.waitForFunction(() => document.getElementById('edBody').value);
+  q = await open(c, s.url + '#/library'); await q.waitForSelector('.orb');
+  await p.fill('#edBody', 'draft 🎹\n\nmore'); [p, q] = await handOver(t, c, p, [p, q], [s.url + hash, s.url + '#/library']); await p.waitForFunction(() => document.getElementById('edBody').value);
   assert.equal(await p.evaluate(() => location.hash), hash); assert.equal(await p.inputValue('#edBody'), 'draft 🎹\n\nmore');
   const names = await p.evaluate(() => caches.keys()); assert.deepEqual(names.filter((n) => !/^r4n-(shell-[0-9a-f]{12}|art-v2)$/.test(n)).sort(), ['audio-gallery-v3', 'r4n-something-else']); assert.equal(names.filter((n) => n.startsWith('r4n-shell-')).length, 1);
   assert.equal(await p.evaluate(async () => (await (await caches.open('audio-gallery-v3')).match('/audio-gallery/x')).text()), 'theirs');
   await p.evaluate(async () => { (await navigator.serviceWorker.ready).active.postMessage('keep-pictures'); }); const later = JSON.parse(fs.readFileSync(path.join(NEW, 'sw.js'), 'utf8').match(/LATER = (\[.*?\]);/)[1]); assert.ok(later.length > 15);
-  await p.waitForFunction(async (l) => { const k = (await (await caches.open('r4n-art-v2')).keys()).map((r) => r.url); return l.every((f) => k.some((u) => u.endsWith('/' + f))); }, later, { timeout: 20000, polling: 250 });
+  const kept = (l) => p.evaluate(async (l) => { const k = (await (await caches.open('r4n-art-v2')).keys()).map((r) => r.url); return l.filter((f) => !k.some((u) => u.endsWith('/' + f))).length; }, l);
+  for (let k = 0; await kept(later); k++) { assert.ok(k < 80, `${await kept(later)} pictures are not kept`); await p.waitForTimeout(250); }
   await c.setOffline(true); await p.close(); await q.close();              // the phone is restarted without a connection
-  const o = await open(c, s.url); await o.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(o);
+  let o = await open(c, s.url); await o.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(o);
   await o.click('[data-id="tool.sample"]'); await o.locator('#view-tool .shot img').first().scrollIntoViewIfNeeded(); await o.waitForFunction(() => { const i = document.querySelector('#view-tool .shot img'); return i.complete && i.naturalWidth > 0; }, null, { timeout: 10000 });
   await o.evaluate(() => { location.hash = '#/product/r4n.cry'; }); await o.waitForSelector('#view-product:not([hidden])'); assert.match(await o.textContent('#view-product'), /Update to 1\.6\.0/);
   await o.evaluate((h) => { location.hash = h; }, `#/prompt/${id}`); assert.equal(await o.inputValue('#edBody'), 'draft 🎹\n\nmore');
   // the next version, with two tabs: one asks, both save and follow, the store is replaced
-  await c.setOffline(false); s.dir = NEWER; const w = await open(c, s.url + '#/library'); await w.waitForSelector('#fresh:not([hidden])', { timeout: 15000 });
-  await o.fill('#edBody', 'typed in the other tab'); await Promise.all([o.waitForNavigation(), w.waitForNavigation(), w.click('#freshGo')]);
+  await c.setOffline(false); s.dir = NEWER; let w = await open(c, s.url + '#/library'); await w.waitForSelector('#fresh:not([hidden])', { timeout: 15000 });
+  await o.fill('#edBody', 'typed in the other tab'); [w, o] = await handOver(t, c, w, [w, o], [s.url + '#/library', s.url + `#/prompt/${id}`]);
   await o.waitForFunction(() => document.getElementById('edBody').value === 'typed in the other tab');
   assert.deepEqual((await o.evaluate(() => caches.keys())).filter((n) => n.startsWith('r4n-shell-')), ['r4n-shell-' + 'f'.repeat(12)]);
   await w.goto(s.origin + '/audio-gallery/'); assert.match(await w.textContent('body'), /another app/);
