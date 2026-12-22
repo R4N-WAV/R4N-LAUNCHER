@@ -36,7 +36,7 @@ $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'     
 $p = Start-It
 Check 'nothing of the web is loaded at the start' (-not (Web))
 Go $p 'NavGallery'
-Check 'Audio Gallery opens inside the launcher' ([bool]($e = Named $p 'Set up storage' 40)); if (-not $e) { Shot $p 'gallery'; throw 'nothing more can be checked' }; Start-Sleep 2; Shot $p 'gallery'
+Check 'Audio Gallery opens inside the launcher' ([bool]($e = Named $p 'Audio Gallery - Web content' 40)); if (-not $e) { Shot $p 'gallery'; throw 'nothing more can be checked' }; Start-Sleep 2; Shot $p 'gallery'
 Js 'audio-gallery' 'window.mark = 7' | Out-Null
 Go $p 'NavSample'; $e = Named $p 'Try the example' 40
 Check 'SAMPLE opens inside the launcher' ([bool]$e)
