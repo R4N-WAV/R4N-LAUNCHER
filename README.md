@@ -3,10 +3,16 @@
 *Formerly the R4N Launcher.* A Windows x64 desktop app where a producer can discover, install, update, repair and
 remove 4 Audio plug-ins in one window. It also keeps a private, local prompt library.
 
-- **Library:** every plug-in on a square, logo-led cover, two to a row on a desktop window, with
-  **Installed** and **Latest** and one action under each. Latest is the highest published version, whatever its
-  publication channel. *Check for updates* always asks the catalog again and says what it found. A version label
-  alone never makes an update: Update is offered only when the release changes the installed plug-in.
+- **Library:** every plug-in and application as a glass ball with its own interface inside, in four sections: Mixing,
+  Instrument, Effect, and Tools & Applications. The name appears on hover and on keyboard focus (*Show names* keeps
+  it); a click opens the page. **Manage** shows the same list as rows with **Installed** and **Latest** and one action
+  under each. Latest is the highest published version, whatever its publication channel. *Check for updates* always
+  asks the catalog again and says what it found. A version label alone never makes an update: Update is offered only
+  when the release changes the installed plug-in. Without a graphics card the balls are still pictures; everything
+  else is the same.
+- **Applications:** Audio Gallery, Arai and SAMPLE have a page with pictures and a button that opens them in your
+  browser. They are not installed from here. An application whose address is not confirmed says so; you can enter
+  your own address, which stays on this PC.
 - **Product pages:** what each plug-in is for, its features named after its real controls, captioned screenshots
   checked against the release, listening examples when published, release history, other versions, Check files,
   Repair, Open folder and Uninstall. Pages come with releases, so copy and art follow the product.
@@ -15,13 +21,14 @@ remove 4 Audio plug-ins in one window. It also keeps a private, local prompt lib
 - **Settings** (a panel over the window, Ctrl+,): extra VST3 folders, motion, About, and **Repair**, which first
   checks every installation without changing anything and then repairs only what is damaged, to the exact version
   that is installed.
+- The window always opens maximized; Restore gives a smaller one that fits the screen.
 - One integrated window: the 4 in the title bar goes Home from anywhere; Windows' own caption buttons,
   snap, system menu and keyboard shortcuts keep working.
 
-On the phone: https://r4n-wav.github.io/R4N-LAUNCHER/ has your prompts and *Check for updates* on the go
+On the phone: https://r4n-wav.github.io/R4N-LAUNCHER/ has the Library, your prompts and *Check for updates* on the go
 ([web/README.md](web/README.md)).
 
-Download: the newest `launcher-v…` release of this repository (`4-Audio-Launcher-<version>-Windows-x64-Setup.exe`).
+Download: the latest `launcher-v…` release of this repository, or a beta marked *Pre-release* (`4-Audio-Launcher-<version>-Windows-x64-Setup.exe`).
 The setup installs for your Windows user, with no administrator rights. Installed over an R4N Launcher, it replaces it
 (program in `Programs\4 Audio\Launcher`) and moves its prompts and settings to `%LocalAppData%\4 Audio\Launcher`.
 Installed plug-ins stay.
@@ -35,7 +42,8 @@ Installed plug-ins stay.
 | `publisher/kit/` | release tooling used by every plug-in repository |
 | `installer/`, `ci/`, `.github/workflows/` | launcher setup, measurement script, CI |
 | `brand/` | the 4 from 4 UI KIT, as supplied, and `make_brand.py`, which places it on the app icon, web icons and setup art ([brand/README.md](brand/README.md)) |
-| `web/` | the phone version: prompts and Check for updates in the browser ([web/README.md](web/README.md)) |
+| `library/` | sections, applications, the pictures inside the balls and the glass, shared by the PC and the phone |
+| `web/` | the phone version: Library, prompts and Check for updates in the browser ([web/README.md](web/README.md)) |
 
 - How to build: [docs/BUILD.md](docs/BUILD.md)
 - How to ship a plug-in release or add a plug-in: [docs/PUBLISHING.md](docs/PUBLISHING.md)

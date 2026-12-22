@@ -2,7 +2,9 @@
 """A producer's launcher profile for upgrade tests: made-up data only.
 
   profile.py seed   DATA SNAPSHOT [--rows N]   fills prompts.db and settings.json the way 1.x wrote them
-  profile.py verify DATA SNAPSHOT              every prompt byte, id, order and time, and every setting, must be as seeded"""
+  profile.py verify DATA SNAPSHOT              every prompt byte, id, order and time, and every setting, must be as seeded
+  profile.py settle DATA SNAPSHOT              the same after the shipped version ran, which fits its window size to the
+                                               screen when it closes: that size is taken over into the snapshot"""
 import datetime, json, pathlib, sqlite3, sys
 
 DAY = datetime.timedelta(days=1)
@@ -58,6 +60,10 @@ def main():
         a, b = {r[0]: r for r in want["prompts"]}, {r[0]: r for r in got}
         sys.exit(f"prompts differ: missing {sorted(a.keys() - b.keys())[:5]}, new {sorted(b.keys() - a.keys())[:5]}, changed {[k for k in a if k in b and a[k] != b[k]][:5]}, order {[r[0] for r in got] == [r[0] for r in want['prompts']]}")
     s = settings(data)
+    if what == "settle":
+        for k in "windowWidth", "windowHeight": want["settings"][k] = s[k]
+        pathlib.Path(snap).write_text(json.dumps(want, ensure_ascii=False), encoding="utf-8")
+        print(f"the shipped version's window: {s['windowWidth']:.0f}x{s['windowHeight']:.0f}")
     lost = {k: (v, s.get(k)) for k, v in want["settings"].items() if s.get(k) != v}
     if lost: sys.exit(f"settings differ: {lost}")
     print(f"{len(got)} prompts exact (ids, order, bodies, times, pins, bin); settings kept")

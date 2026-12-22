@@ -487,7 +487,24 @@ $result.checks = $checks
 # closed as a normal window, opens maximized again
 $again = Start-Launcher (Join-Path $Out 'm-again.json')
 $checks.opensMaximizedAfterClosingNormal = ($again.Metrics.windowState -eq 'Maximized')
+$manage = Find-Element $again.Process 'Manage as a list' 10
+if ($manage) { Select-Element $manage; Start-Sleep -Seconds 1 }
 Stop-Launcher $again.Process
+# started in Manage, where no balls are drawn: a page still shows its own, and Back returns to the row
+$m = Start-Launcher (Join-Path $Out 'm-manage.json')
+$d = Find-Element $m.Process 'Cry details' 20
+$checks.startsInManage = [bool]$d
+if ($d) {
+  Invoke-Element $d | Out-Null; Start-Sleep -Seconds 2
+  $file = Join-Path $Out 'page-from-manage.png'; Save-Window $m.Process $file
+  $bmp = [System.Drawing.Bitmap]::FromFile($file); $blue = 0       # Cry's panel is blue; nothing else on this page's left half is
+  for ($x = 0; $x -lt $bmp.Width / 2; $x += 4) { for ($y = 40; $y -lt [math]::Min(460, $bmp.Height); $y += 4) { $c = $bmp.GetPixel($x, $y); if ($c.B -gt 110 -and $c.B -gt $c.R + 50) { $blue++ } } }
+  $bmp.Dispose(); $checks.pageFromManageShowsBall = ($blue -gt 200); $checks.pageFromManageBluePoints = $blue
+  $b = Find-Element $m.Process 'Back to all plug-ins' 10; if ($b) { Invoke-Element $b | Out-Null; Start-Sleep -Seconds 1 }
+  $checks.manageReturnFocus = Focused-Name
+}
+$orbs = Find-Element $m.Process 'Show as orbs' 5; if ($orbs) { Select-Element $orbs; Start-Sleep -Seconds 1 }
+Stop-Launcher $m.Process
 
 # the same transitions with each motion setting (settings.json, as the Settings modal writes it)
 $sf = "$(Data-Dir)\settings.json"

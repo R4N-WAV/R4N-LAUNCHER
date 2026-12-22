@@ -393,6 +393,7 @@ public sealed class PluginsViewModel : ObservableObject
         if (_batch.Active) return;
         ReturnTo = vm.Id;
         Selected = vm;
+        LoadOrbs();                                       // Manage shows no balls, the page does
         vm.EnsurePageMedia();
         Navigated?.Invoke(true);
     }
@@ -402,6 +403,7 @@ public sealed class PluginsViewModel : ObservableObject
         if (_batch.Active) return;
         ReturnTo = t.Id;
         SelectedTool = t;
+        LoadOrbs();
         t.EnsureMedia(Art);
         Navigated?.Invoke(true);
     }
