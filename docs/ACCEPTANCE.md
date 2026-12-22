@@ -1,5 +1,7 @@
 # Acceptance results
 
+2.0.0-beta.1: see [its own evidence](evidence/2.0.0-beta.1/README.md). What follows describes 1.0 to 1.0.1.
+
 Two kinds of evidence, never mixed:
 - **REAL**: the published, signed catalog and the products' actual v1.0.0/v1.1.0 installers, run on Windows
   by `tests/R4N.Launcher.Acceptance` (the launcher's engine with the real registry, Restart Manager and file
