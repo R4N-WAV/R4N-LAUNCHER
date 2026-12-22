@@ -267,7 +267,7 @@ test('upgrade of the installed 1.2.1 page: scoped, offline, draft, prompts, neig
   await p.waitForFunction(async (l) => { const k = (await (await caches.open('r4n-art-v2')).keys()).map((r) => r.url); return l.every((f) => k.some((u) => u.endsWith('/' + f))); }, later, { timeout: 20000, polling: 250 });
   await c.setOffline(true); await p.close(); await q.close();              // the phone is restarted without a connection
   const o = await open(c, s.url); await o.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(o);
-  await o.click('[data-id="tool.sample"]'); assert.ok(await o.$eval('#view-tool .shot img', (i) => { i.loading = 'eager'; return i.decode().then(() => i.naturalWidth > 0); }));
+  await o.click('[data-id="tool.sample"]'); await o.locator('#view-tool .shot img').first().scrollIntoViewIfNeeded(); await o.waitForFunction(() => { const i = document.querySelector('#view-tool .shot img'); return i.complete && i.naturalWidth > 0; }, null, { timeout: 10000 });
   await o.evaluate(() => { location.hash = '#/product/r4n.cry'; }); await o.waitForSelector('#view-product:not([hidden])'); assert.match(await o.textContent('#view-product'), /Update to 1\.6\.0/);
   await o.evaluate((h) => { location.hash = h; }, `#/prompt/${id}`); assert.equal(await o.inputValue('#edBody'), 'draft 🎹\n\nmore');
   // the next version, with two tabs: one asks, both save and follow, the store is replaced
