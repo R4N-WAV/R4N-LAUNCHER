@@ -1,6 +1,7 @@
 # 4 Audio Launcher 2.0.0-beta.1: evidence
 
-Tested commit `7a239cf`, base `f06abf0`. Nothing was published or deployed. "Runner" is a GitHub-hosted Windows Server
+Tested commit `7a239cf`, base `f06abf0`. This describes the state before publication; the beta was
+then published on 22 December 2026 from `50e81a8`, after the same checks passed again (run `51059949586`). "Runner" is a GitHub-hosted Windows Server
 2025 machine (4 logical CPUs, 16 GB) **without a graphics card**: Windows draws 3D there in software (WARP), although
 WPF reports tier 2. Chromium results use SwiftShader, also software. A check that was not made is **pending**, not passed.
 
@@ -67,6 +68,9 @@ These have to be measured on a PC with a graphics card before a stable release.
 - Screen readers saw an old list after switching between Manage and Orbs.
 - Phone: Reload could do nothing when the browser kept the old version; it now asks again and then says what to do.
 - Phone: a stored picture was written again after each download, and could be lost if the browser stopped half way.
+
+- Tests of the phone site: the helper that waits for stillness returned at once, so several "comes to rest" checks proved
+  nothing until `db5dfb2`. With a helper that really waits, all 16 pass, and a deliberately broken build fails.
 
 ## Decisions that differ from the data pack
 
