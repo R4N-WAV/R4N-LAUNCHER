@@ -1,0 +1,7 @@
+Ringo 1.0.0-beta.4 fixes the display that could show pieces of the panel in the wrong place, brings back audible metronomes and gives Character more effect. Thickness is now a four-band compressor that brings up the body of a drum behind its attack, Punch and Clarity reach further, and Colour adds second and third harmonics. The top bar and preset menu follow the 4 UI KIT. The audio demo starts dry, switches to 7/8 at 4 seconds and adds swing, shorter gates and Character at 11 seconds.
+
+Projects and user presets saved with an earlier build keep the beta.3 sound, sample for sample; the display says BETA.3 SOUND. To use the new sound, open Settings (the gear) and choose Sound: beta.4. beta.3 cannot read user presets saved by beta.4. Latency stays at 24 ms.
+
+Windows x64 VST3 beta by 4 Audio. Close your DAW before installing. The unsigned installer requires administrator access, supports silent installation with /S and upgrades earlier Ringo betas in place. Rescan VST3 plugins after setup.
+
+Built and tested by R4N-WAV/TIME-SIGNATURE-VST3 at c7442b4 (CI run 51015962568): silent install over beta.3, installed-DLL hash, file properties, 1000 random repaints at each of five scales, 50 editor reopens, menus, state, beta.3 project comparison and performance tests on Windows runners, Steinberg validator 47 passed / 0 failed, uninstall. Listening approval, FL Studio, Cubase and PluginDoctor testing are pending.
