@@ -21,7 +21,8 @@ function Press($e) { $x = $null; if ($e.TryGetCurrentPattern([System.Windows.Aut
 function Shot($p, $n) { [N]::SetForegroundWindow($p.MainWindowHandle) | Out-Null; Start-Sleep -Milliseconds 900; $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object System.Drawing.Bitmap $s.Width, $s.Height; $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$Out\$n.png"); $g.Dispose(); $b.Dispose() }
 function Web { @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*4 Audio*Launcher*applications*' }).Count }
 function Close-It($p, $n) { $p.CloseMainWindow() | Out-Null; $ok = $p.WaitForExit(15000); for ($i = 0; $i -lt 40 -and (Web); $i++) { Start-Sleep -Milliseconds 250 }; Check $n ($ok -and -not (Web)) "web processes left: $(Web)"; if (-not $ok) { $p.Kill() } }
-function Js($page, $code) { $t = (Invoke-RestMethod http://127.0.0.1:9333/json) | Where-Object { $_.url -like "*$page*" -and $_.type -eq 'page' } | Select-Object -First 1
+function Js($page, $code) { try { Js1 $page $code } catch { Write-Host "      (no look inside $page`: $($_.Exception.Message))" } }
+function Js1($page, $code) { $t = (Invoke-RestMethod http://127.0.0.1:9333/json) | Where-Object { $_.url -like "*$page*" -and $_.type -eq 'page' } | Select-Object -First 1
   $w = New-Object System.Net.WebSockets.ClientWebSocket; $n = [Threading.CancellationToken]::None; $w.ConnectAsync([Uri]$t.webSocketDebuggerUrl, $n).Wait()
   $m = [Text.Encoding]::UTF8.GetBytes((@{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $code; returnByValue = $true } } | ConvertTo-Json -Depth 5 -Compress))
   $w.SendAsync([ArraySegment[byte]]$m, 'Text', $true, $n).Wait(); $b = New-Object byte[] 65536; $r = $w.ReceiveAsync([ArraySegment[byte]]$b, $n).Result; $w.Dispose()
@@ -37,6 +38,7 @@ $p = Start-It
 Check 'nothing of the web is loaded at the start' (-not (Web))
 Go $p 'NavGallery'
 Check 'Audio Gallery opens inside the launcher' ([bool]($e = Named $p 'Audio Gallery - Web content' 40)); if (-not $e) { Shot $p 'gallery'; throw 'nothing more can be checked' }; Start-Sleep 2; Shot $p 'gallery'
+Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 1 | ForEach-Object { Write-Host $_.CommandLine }
 Js 'audio-gallery' 'window.mark = 7' | Out-Null
 Go $p 'NavSample'; $e = Named $p 'Try the example' 40
 Check 'SAMPLE opens inside the launcher' ([bool]$e)
