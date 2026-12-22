@@ -131,5 +131,15 @@ public static class ToolLinks
         return local is not null && local.TryGetValue(toolId, out var l) && Check(l) is null ? l : null;
     }
 
+    /// <summary>The applications that open inside the launcher, in the order of its side menu.</summary>
+    public static readonly IReadOnlyList<string> InSideMenu = ["tool.audio-gallery", "tool.sample"];
+
+    /// <summary>Whether <paramref name="to"/> is a page of the application at <paramref name="destination"/>. Everything
+    /// else belongs in the browser: the launcher is not one.</summary>
+    public static bool Inside(string destination, string? to) =>
+        Uri.TryCreate(to, UriKind.Absolute, out var u) && Uri.TryCreate(destination, UriKind.Absolute, out var d) &&
+        u.Scheme == Uri.UriSchemeHttps && u.IsDefaultPort && u.UserInfo.Length == 0 && u.Host == d.Host &&
+        u.AbsolutePath.StartsWith(d.AbsolutePath, StringComparison.Ordinal);
+
     public static string Host(string url) => new Uri(url).Host;
 }

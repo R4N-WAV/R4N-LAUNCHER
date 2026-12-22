@@ -5,9 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- the full version, as shown and compared (release.json says the same); Windows' own version fields take only
          numbers: FileVersion counts the builds of one release train, so 2.0.0 stable gets a higher last number -->
-    <Version>2.0.0-beta.1</Version>
+    <Version>2.0.0-beta.2</Version>
     <AssemblyVersion>2.0.0.0</AssemblyVersion>
-    <FileVersion>2.0.0.1</FileVersion>
+    <FileVersion>2.0.0.2</FileVersion>
     <Company>4 Audio</Company>
     <Product>4 Audio Launcher</Product>
     <Copyright>© 4 Audio</Copyright>

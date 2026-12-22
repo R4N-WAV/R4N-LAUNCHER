@@ -1,3 +1,4 @@
+using R4N.Launcher.Core.Library;
 using R4N.Launcher.Core.Util;
 using R4N.Launcher.Core.Versioning;
 
@@ -14,6 +15,8 @@ public sealed class MainViewModel : ObservableObject
         Version = $"4 Audio Launcher {version}";
         VersionShort = $"Launcher {version}";
         SemVersionText = version.ToString();
+        Applications = ToolLinks.InSideMenu.Select(id => plugins.Tools.FirstOrDefault(t => t.Id == id)?.Tool).ToList();
+        plugins.ApplicationRequested += id => Navigate(2 + ToolLinks.InSideMenu.ToList().IndexOf(id));
         Plugins.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(PluginsViewModel.PageName)) Raise(nameof(PageTitle)); };
     }
 
@@ -27,30 +30,41 @@ public sealed class MainViewModel : ObservableObject
     public string VersionShort { get; }
     public string SemVersionText { get; }
     public string DataFolder => Paths.Root;
-    public string PageTitle => _tab == 1 ? "Prompts" : Plugins.PageName ?? "Library";
+    /// <summary>Audio Gallery and SAMPLE, in the order of the side menu (routes 2 and 3); null when
+    /// the packaged map is damaged, so that everything else still works.</summary>
+    public IReadOnlyList<LibraryTool?> Applications { get; }
+    /// <summary>Which of them is open, or null.</summary>
+    public int? Application => _tab >= 2 ? _tab - 2 : null;
+    public string PageTitle => Application is { } a ? Applications[a]!.Name : _tab == 1 ? "Prompts" : Plugins.PageName ?? "Library";
 
     // ---- navigation ---------------------------------------------------------------------------------------------
 
     public bool IsLibrary { get => _tab == 0; set { if (value) Navigate(0); } }
     public bool IsPrompts { get => _tab == 1; set { if (value) Navigate(1); } }
 
-    /// <summary>The route as it was (0 Library, 1 Prompts). Leaving Prompts with unsaved text asks first
+    public bool IsGallery { get => _tab == 2; set { if (value) Navigate(2); } }
+    public bool IsSample { get => _tab == 3; set { if (value) Navigate(3); } }
+
+    /// <summary>The route (0 Library, 1 Prompts, 2 Audio Gallery, 3 SAMPLE). Leaving Prompts with unsaved text asks first
     /// (Save / Discard / Keep editing); staying puts the rail back on Prompts.</summary>
     public int Tab { get => _tab; set => Navigate(value); }
 
     public bool Navigate(int tab)
     {
         if (_tab == tab) return true;
+        if (tab >= 2 && Applications[tab - 2] is not { Destination: not null }) return false;
         if (_tab == 1 && Prompts is not null && !Prompts.ConfirmLeave())
         {
-            System.Windows.Application.Current.Dispatcher.BeginInvoke(() => { Raise(nameof(IsLibrary)); Raise(nameof(IsPrompts)); });
+            System.Windows.Application.Current.Dispatcher.BeginInvoke(RaiseRoute);
             return false;
         }
         _tab = tab;
-        Settings.LastTab = tab == 1 ? "prompts" : "plugins";
-        Raise(nameof(Tab)); Raise(nameof(IsLibrary)); Raise(nameof(IsPrompts)); Raise(nameof(PageTitle));
+        if (tab < 2) Settings.LastTab = tab == 1 ? "prompts" : "plugins";       // the launcher never starts by loading a web page
+        Raise(nameof(Tab)); RaiseRoute(); Raise(nameof(PageTitle));
         return true;
     }
+
+    private void RaiseRoute() { Raise(nameof(IsLibrary)); Raise(nameof(IsPrompts)); Raise(nameof(IsGallery)); Raise(nameof(IsSample)); }
 
     /// <summary>The 4 Audio mark: one activation returns to the Library home from a plug-in page, the viewer or Prompts.
     /// Idempotent on Home; filters, selection and scroll are kept; running installs and repairs carry on; no

@@ -135,6 +135,29 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # Audio Gallery and SAMPLE inside the installed launcher
+  apps:
+    needs: package
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: launcher-setup
+          path: dist
+      - shell: powershell
+        run: |
+          $p = Start-Process (Get-ChildItem dist\*.exe | Select-Object -First 1).FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "setup failed" }
+          & .\ci\apps.ps1 -Exe "$env:LOCALAPPDATA\Programs\4 Audio\Launcher\4 Audio Launcher.exe" -Out apps
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apps
+          path: apps/
+          retention-days: 30
+
   windows:
     needs: package
     runs-on: windows-2025
@@ -363,7 +386,7 @@ jobs:
           find evidence -type f -print0 | xargs -0 gh release upload ci-evidence --clobber
 
   release:
-    needs: [unit-linux, package, upgrade, windows]
+    needs: [unit-linux, package, upgrade, apps, windows]
     if: github.event_name == 'workflow_dispatch' && inputs.publish
     runs-on: ubuntu-latest
     permissions:

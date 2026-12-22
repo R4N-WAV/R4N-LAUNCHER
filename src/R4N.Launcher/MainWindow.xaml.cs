@@ -14,23 +14,31 @@ namespace R4N.Launcher;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm;
+    private readonly Log _log;
 
     public static readonly DependencyProperty CompactRailProperty = DependencyProperty.Register(nameof(CompactRail), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
     /// <summary>Below 1040 DIP the rail shows icons only (named for screen readers), so the workspace keeps two columns longer.</summary>
     public bool CompactRail { get => (bool)GetValue(CompactRailProperty); set => SetValue(CompactRailProperty, value); }
 
-    public MainWindow(MainViewModel vm)
+    private readonly Views.WebAppView?[] _apps;
+
+    public MainWindow(MainViewModel vm, Log log)
     {
         _vm = vm;
+        _log = log;
         InitializeComponent();
         DataContext = vm;
+        _apps = vm.Applications.Select(t => t is { Destination: not null } ? new Views.WebAppView(t, vm.Paths, log) { Visibility = Visibility.Hidden } : null).ToArray();
+        foreach (var a in _apps.OfType<Views.WebAppView>()) Workspace.Children.Add(a);
         InputBindings.Add(new KeyBinding(new RelayCommand(() => _vm.Navigate(0)), Key.D1, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(new RelayCommand(() => _vm.Navigate(1)), Key.D2, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(new RelayCommand(() => _vm.Navigate(2)), Key.D3, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(new RelayCommand(() => _vm.Navigate(3)), Key.D4, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(vm.OpenSettingsCommand, Key.OemComma, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(vm.HomeCommand, Key.Home, ModifierKeys.Alt));
         vm.SettingsToggled += OnSettingsToggled;
         vm.HomeArrived += OnHomeArrived;
-        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.IsPrompts) && vm.IsPrompts) PromptsPage.FocusEntry(); };
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.IsPrompts) && vm.IsPrompts) PromptsPage.FocusEntry(); if (e.PropertyName == nameof(MainViewModel.Tab)) { ShowApp(); if (vm.Application is { } n) _apps[n]?.Open(); } };
         SeedPlacement();
         SizeChanged += (_, _) => UpdateRail();
         StateChanged += (_, _) => OnStateChanged();
@@ -220,6 +228,12 @@ public partial class MainWindow : Window
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern int GetSystemMetricsForDpi(int index, uint dpi);
 
+    /// <summary>The web view is a window of its own and covers whatever WPF draws at its place, so it makes way for Settings.</summary>
+    private void ShowApp()
+    {
+        for (var i = 0; i < _apps.Length; i++) if (_apps[i] is { } a) a.Visibility = _vm.Application == i && !_vm.SettingsOpen ? Visibility.Visible : Visibility.Hidden;
+    }
+
     // ---- Home, Settings, focus ------------------------------------------------------------------------------------
 
     /// <summary>After Home: focus the previously focused card if there was one, else the page heading.</summary>
@@ -231,6 +245,7 @@ public partial class MainWindow : Window
     /// was when the panel closes (Esc, Close, or a click on the backdrop). The Home mark is unavailable meanwhile.</summary>
     private void OnSettingsToggled(bool open)
     {
+        ShowApp();
         if (open)
         {
             FrameProbe.Measure("open-settings");
@@ -264,8 +279,11 @@ public partial class MainWindow : Window
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
+    private bool _leaving;
+
     protected override void OnClosing(CancelEventArgs e)
     {
+        if (_leaving) { _vm.Plugins.Stop(); base.OnClosing(e); return; }
         if (_vm.Prompts is not null && !_vm.Prompts.ConfirmLeave()) { e.Cancel = true; return; }
         if (_vm.Plugins.BatchRunning && !Dialogs.Confirm("Plug-ins are being installed",
                 "Closing now stops the batch before the next plug-in. A running installer finishes on its own, and the launcher checks the result the next time it starts.",
@@ -282,7 +300,26 @@ public partial class MainWindow : Window
             return;
         }
         _vm.SaveSettings();
+        if (_apps.Any(a => a?.IsOpen == true)) { e.Cancel = true; _ = LeaveAsync(); return; }
         _vm.Plugins.Stop();
         base.OnClosing(e);
+    }
+
+    /// <summary>The applications save first; one that is in the middle of an upload is asked about.</summary>
+    private async Task LeaveAsync()
+    {
+        if (!IsEnabled) return;                          // already on its way
+        IsEnabled = false;
+        try
+        {
+            var open = _apps.OfType<Views.WebAppView>().Where(a => a.IsOpen).ToList();
+            foreach (var a in open)
+                if (await a.IsBusyAsync() && !Dialogs.Confirm($"{a.AppName} is still working", "Closing now stops what it is doing, for example an upload.", "Close anyway")) return;
+            foreach (var a in open) await a.CloseAsync();
+            _leaving = true;
+        }
+        catch (Exception ex) { _log.Error("closing an application", ex); _leaving = true; }     // it must never keep the window open
+        finally { IsEnabled = true; }
+        Close();
     }
 }

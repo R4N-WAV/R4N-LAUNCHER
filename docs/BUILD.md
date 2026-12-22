@@ -20,11 +20,11 @@ dotnet run --project src/R4N.Launcher -c Release
 ## Package exactly as CI does
 
 ```powershell
-dotnet publish src/R4N.Launcher/R4N.Launcher.csproj -c Release -o publish -p:Version=2.0.0-beta.1
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=2.0.0-beta.1 /DFileVersion=2.0.0.1 "/DPublishDir=$PWD\publish" installer\4Audio-Launcher.iss
+dotnet publish src/R4N.Launcher/R4N.Launcher.csproj -c Release -o publish -p:Version=2.0.0-beta.2
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=2.0.0-beta.2 /DFileVersion=2.0.0.2 "/DPublishDir=$PWD\publish" installer\4Audio-Launcher.iss
 ```
 
-The setup is written to `dist\4-Audio-Launcher-2.0.0-beta.1-Windows-x64-Setup.exe`. The publish is self-contained (the
+The setup is written to `dist\4-Audio-Launcher-2.0.0-beta.2-Windows-x64-Setup.exe`. The publish is self-contained (the
 .NET runtime is inside), so a clean PC needs nothing else. **Runtime patching:** the bundled .NET runtime only
 gets security fixes when a new launcher is built. Rebuild and release when .NET 10 servicing updates come out
 (monthly, usually on Patch Tuesday). A push to any branch rebuilds with the latest SDK and runtime.

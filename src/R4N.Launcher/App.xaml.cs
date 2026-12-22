@@ -91,7 +91,7 @@ public partial class App : Application
         var pages = new PresentationLibrary(images, http, Path.Combine(paths.Root, "media"));
         var plugins = new PluginsViewModel(catalog, detector, engine, packages, receipts, history, images, pages, settings, paths, _log,
                                            version, system.WindowsBuild);
-        var window = new MainWindow(new MainViewModel(plugins, prompts, promptsError, settings, paths, version));
+        var window = new MainWindow(new MainViewModel(plugins, prompts, promptsError, settings, paths, version), _log);
         MainWindow = window;
         window.Show();
         _log.Info($"4 Audio Launcher {version} started on Windows build {system.WindowsBuild}");

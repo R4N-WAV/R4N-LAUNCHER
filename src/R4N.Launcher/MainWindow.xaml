@@ -71,6 +71,10 @@
                                      IsChecked="{Binding IsLibrary, Mode=TwoWay}" AutomationProperties.Name="Library" ToolTip="Library (Ctrl+1)" />
                         <RadioButton x:Name="NavPrompts" Style="{StaticResource RailItem}" Content="Prompts" Tag="&#xE70F;" GroupName="nav"
                                      IsChecked="{Binding IsPrompts, Mode=TwoWay}" AutomationProperties.Name="Prompts" ToolTip="Prompts (Ctrl+2)" />
+                        <RadioButton x:Name="NavGallery" Style="{StaticResource RailItem}" Content="Audio Gallery" Tag="&#xE8D6;" GroupName="nav"
+                                     IsChecked="{Binding IsGallery, Mode=TwoWay}" AutomationProperties.Name="Audio Gallery" ToolTip="Audio Gallery (Ctrl+3)" />
+                        <RadioButton x:Name="NavSample" Style="{StaticResource RailItem}" Content="SAMPLE" Tag="&#xE8A9;" GroupName="nav"
+                                     IsChecked="{Binding IsSample, Mode=TwoWay}" AutomationProperties.Name="SAMPLE" ToolTip="SAMPLE (Ctrl+4)" />
                     </StackPanel>
                 </DockPanel>
             </Border>

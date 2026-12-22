@@ -517,6 +517,8 @@
                         <TextBlock Text="{Binding Purpose}" Style="{StaticResource Prose}" FontSize="16" LineHeight="24" Margin="0,8,0,0" />
                         <WrapPanel Margin="0,20,0,0">
                             <Button Content="{Binding LaunchText}" Command="{Binding LaunchCommand}" Style="{StaticResource Primary}" Margin="0,0,8,8" MinWidth="160" AutomationProperties.Name="{Binding LaunchName}" />
+                            <Button Content="Open in the browser ↗" Command="{Binding BrowserCommand}" Margin="0,0,8,8" AutomationProperties.Name="{Binding BrowserName}"
+                                    Visibility="{Binding InMenu, Converter={StaticResource BoolToCollapsed}}" />
                             <Button Content="Copy link" Command="{Binding CopyLinkCommand}" Margin="0,0,8,8" AutomationProperties.Name="{Binding Name, StringFormat='Copy the link to {0}'}"
                                     Visibility="{Binding HasLink, Converter={StaticResource BoolToCollapsed}}" />
                             <Button Content="Enter its address…" Command="{Binding EditAddressCommand}" Margin="0,0,8,8" AutomationProperties.Name="{Binding Name, StringFormat='Enter the address of {0}'}"

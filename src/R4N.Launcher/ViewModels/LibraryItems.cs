@@ -92,9 +92,12 @@ public sealed class ToolViewModel : ObservableObject, ILibraryItem
     private string? Destination => ToolLinks.Resolve(_map, _prefs.ToolLinks, Id);
     public bool HasLink => Destination is not null;
     public bool NoLink => !HasLink;
-    public string LaunchText => HasLink ? $"Open {Name} ↗" : "Link unavailable";
-    public string LaunchName => HasLink ? $"Open {Name} in your browser" : $"{Name}: link unavailable";
-    public string LinkNote => Destination is { } d ? $"Opens {ToolLinks.Host(d)} in your browser."
+    /// <summary>It opens inside the launcher.</summary>
+    public bool InMenu => ToolLinks.InSideMenu.Contains(Id);
+    public string BrowserName => $"Open {Name} in your browser";
+    public string LaunchText => InMenu ? $"Open {Name}" : HasLink ? $"Open {Name} ↗" : "Link unavailable";
+    public string LaunchName => InMenu ? $"Open {Name} in the launcher" : HasLink ? $"Open {Name} in your browser" : $"{Name}: link unavailable";
+    public string LinkNote => InMenu ? "Opens here, and stays in the menu on the left." : Destination is { } d ? $"Opens {ToolLinks.Host(d)} in your browser."
         : $"The address of {Name} has not been confirmed. If you run it yourself, enter its address; it is kept on this PC only.";
     public bool IsLocalLink => Tool.Destination is null && HasLink;
     public bool CanConfigure => Tool.Destination is null;
@@ -102,7 +105,8 @@ public sealed class ToolViewModel : ObservableObject, ILibraryItem
     public string Address { get => _address; set => Set(ref _address, value); }
     public string? Notice { get => _notice; private set => Set(ref _notice, value); }
 
-    public ICommand LaunchCommand => new RelayCommand(() =>
+    public ICommand LaunchCommand => InMenu ? new RelayCommand(() => Parent.RequestApplication(Id)) : BrowserCommand;
+    public ICommand BrowserCommand => new RelayCommand(() =>
     {
         if (Destination is not { } url) return;
         try

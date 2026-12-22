@@ -51,6 +51,9 @@ public sealed class PluginsViewModel : ObservableObject
     public ObservableCollection<ProductViewModel> Products { get; } = [];
     /// <summary>The applications of Tools and Applications: links with a page, never products.</summary>
     public IReadOnlyList<ToolViewModel> Tools { get; }
+    /// <summary>An application's page asks for the application itself, which has a place in the side menu.</summary>
+    public event Action<string>? ApplicationRequested;
+    public void RequestApplication(string id) => ApplicationRequested?.Invoke(id);
     public LibraryPreferences Prefs { get; }
     public OrbArt Art { get; }
 

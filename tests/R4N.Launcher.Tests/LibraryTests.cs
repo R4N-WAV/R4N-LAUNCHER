@@ -97,6 +97,31 @@ public class LibraryMapTests
         Assert.Equal(2, p.Problems.Count);
     }
 
+    [Theory]
+    [InlineData("https://r4n-wav.github.io/SAMPLE/", true)]
+    [InlineData("https://r4n-wav.github.io/SAMPLE/?glass=off#x", true)]
+    [InlineData("https://r4n-wav.github.io/SAMPLE", false)]
+    [InlineData("https://r4n-wav.github.io/SAMPLER/", false)]
+    [InlineData("https://r4n-wav.github.io/SAMPLE/../audio-gallery/", false)]
+    [InlineData("https://r4n-wav.github.io/audio-gallery/", false)]
+    [InlineData("http://r4n-wav.github.io/SAMPLE/", false)]
+    [InlineData("https://r4n-wav.github.io:8443/SAMPLE/", false)]
+    [InlineData("https://r4n-wav.github.io.example.com/SAMPLE/", false)]
+    [InlineData("https://x@r4n-wav.github.io/SAMPLE/", false)]
+    [InlineData("file:///C:/SAMPLE/", false)]
+    [InlineData("about:blank", false)]
+    [InlineData("", false)]
+    public void An_application_in_the_side_menu_stays_on_its_own_pages(string to, bool inside) =>
+        Assert.Equal(inside, ToolLinks.Inside("https://r4n-wav.github.io/SAMPLE/", to));
+
+    [Fact]
+    public void Both_applications_of_the_side_menu_have_a_reviewed_address()
+    {
+        var map = LibraryMap.Embedded();
+        Assert.All(ToolLinks.InSideMenu, id => Assert.NotNull(map.Tool(id)!.Destination));
+        Assert.Equal(["tool.audio-gallery", "tool.sample"], ToolLinks.InSideMenu);
+    }
+
     [Fact]
     public void A_broken_map_keeps_every_plugin()
     {

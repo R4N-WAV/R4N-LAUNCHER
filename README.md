@@ -10,9 +10,9 @@ remove 4 Audio plug-ins in one window. It also keeps a private, local prompt lib
   asks the catalog again and says what it found. A version label alone never makes an update: Update is offered only
   when the release changes the installed plug-in. Without a graphics card the balls are still pictures; everything
   else is the same.
-- **Applications:** Audio Gallery, Arai and SAMPLE have a page with pictures and a button that opens them in your
-  browser. They are not installed from here. An application whose address is not confirmed says so; you can enter
-  your own address, which stays on this PC.
+- **Applications:** Audio Gallery and SAMPLE are in the side menu (`Ctrl+3`, `Ctrl+4`) and open inside the launcher. They keep
+  running while you use another page. They need Microsoft Edge WebView2, which Windows 11 and current Windows 10 have. Arai has
+  a page with pictures; its address is not confirmed yet, so you can enter your own.
 - **Product pages:** what each plug-in is for, its features named after its real controls, captioned screenshots
   checked against the release, listening examples when published, release history, other versions, Check files,
   Repair, Open folder and Uninstall. Pages come with releases, so copy and art follow the product.

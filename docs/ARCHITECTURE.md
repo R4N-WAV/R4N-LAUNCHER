@@ -28,6 +28,12 @@ While the window is open, the only timers are a catalog check every 6 hours and,
 - **One ticket per operation.** `OperationLedger` gives every install, repair, removal or check its own ticket and
   cancellation. A late callback of an older attempt changes nothing, and the ring around a ball only shows what the
   engine reported. Success is shown after a fresh look at the PC agrees with it.
+- **Applications in the side menu** (`Views/WebAppView.cs`): a WebView2 per application, created at its first visit, kept
+  until the window closes. It shows only pages below the application's reviewed address (`ToolLinks.Inside`); any other link
+  goes to the browser. No host objects or messages, no password saving, no crash reports. Its storage is
+  `<data folder>\applications`, apart from the browser's. The view is a native window over WPF, so it is hidden while
+  Settings is open. Closing the window first asks an application that would prevent a page from closing (an upload), then
+  lets it save. `ci/apps.ps1` checks this on Windows with the live applications.
 - **Preferences** (`library-view.json`): view, names, window size, and addresses entered for applications without a
   confirmed one. It is never exported or logged; `settings.json` stays as 1.x wrote it.
 
