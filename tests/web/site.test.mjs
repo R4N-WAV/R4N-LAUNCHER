@@ -65,7 +65,7 @@ async function phone(t, s, { gl = 'soft', sw = 'block', ...o } = {}) {
   return c;
 }
 async function open(c, url) { const p = await c.newPage(); await p.goto(url); return p; }
-const settled = (p) => p.waitForFunction(() => new Promise((k) => { const n = window.frames3d; setTimeout(() => k(n > 0 && n === window.frames3d), 1000); }), null, { timeout: 20000 });
+const settled = (p, quiet = 1000) => p.waitForFunction((quiet) => new Promise((k) => { const n = window.frames3d; setTimeout(() => k(n > 0 && n === window.frames3d), quiet); }), quiet, { timeout: 30000 });
 const stored = (p, k = 'r4n.prompts.v1') => p.evaluate((k) => localStorage.getItem(k), k);
 const guid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const prompt = (n, title, body, pinned = false) => ({ id: guid(n), title, body, pinned, createdUtc: '2026-12-01T00:00:00.000Z', editedUtc: `2026-12-0${n}T00:00:00.000Z`, deletedUtc: null });
@@ -74,12 +74,12 @@ const seed = (c, prompts) => c.addInitScript((v) => { if (location.protocol !== 
 describe('the phone site', { concurrency: 3 }, () => {
 test('Library: four sections, real sphere draws, no idle frames', async (t) => {
   const s = await site(t), c = await phone(t, s), p = await open(c, s.url);
-  await p.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(p);
+  await p.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(p, 3000);
   assert.deepEqual(await p.$$eval('#orbs section', (l) => l.map((x) => [x.querySelector('h2').textContent, x.querySelectorAll('.orb').length])), [['Mixing', 4], ['Instrument', 3], ['Effect', 4], ['Tools & Applications', 4]]);
   assert.equal(await p.evaluate(() => location.hash), '#/library');
   const g = await p.evaluate(() => ({ mode: document.documentElement.dataset.balls, canvases: document.querySelectorAll('canvas').length, hit: getComputedStyle(document.querySelector('canvas')).pointerEvents, hidden: document.querySelector('canvas').getAttribute('aria-hidden'), px: document.querySelector('canvas').width * document.querySelector('canvas').height, draws: window.draws }));
   assert.deepEqual([g.mode, g.canvases, g.hit, g.hidden], ['3d', 1, 'none', 'true']); assert.ok(g.px <= 3e6 && g.draws > 0);
-  const n = await p.evaluate(() => window.frames3d); await p.waitForTimeout(3000); assert.ok(await p.evaluate(() => window.frames3d) <= n + 2);
+  const n = await p.evaluate(() => window.frames3d); await p.waitForTimeout(3000); assert.equal(await p.evaluate(() => window.frames3d), n);
 });
 
 for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]]) test(`layout at ${width}`, async (t) => {
@@ -250,7 +250,8 @@ test('upgrade of the installed 1.2.1 page: scoped, offline, draft, prompts, neig
   assert.equal(await p.evaluate(() => location.hash), hash); assert.equal(await p.inputValue('#edBody'), 'draft 🎹\n\nmore');
   const names = await p.evaluate(() => caches.keys()); assert.deepEqual(names.filter((n) => !/^r4n-(shell-[0-9a-f]{12}|art-v2)$/.test(n)).sort(), ['audio-gallery-v3', 'r4n-something-else']); assert.equal(names.filter((n) => n.startsWith('r4n-shell-')).length, 1);
   assert.equal(await p.evaluate(async () => (await (await caches.open('audio-gallery-v3')).match('/audio-gallery/x')).text()), 'theirs');
-  await p.evaluate(async () => { (await navigator.serviceWorker.ready).active.postMessage('keep-pictures'); }); await p.waitForFunction(async () => (await (await caches.open('r4n-art-v2')).keys()).length >= 22, null, { timeout: 15000 });
+  await p.evaluate(async () => { (await navigator.serviceWorker.ready).active.postMessage('keep-pictures'); }); const later = JSON.parse(fs.readFileSync(path.join(NEW, 'sw.js'), 'utf8').match(/LATER = (\[.*?\]);/)[1]); assert.ok(later.length > 15);
+  await p.waitForFunction(async (l) => { const k = (await (await caches.open('r4n-art-v2')).keys()).map((r) => r.url); return l.every((f) => k.some((u) => u.endsWith('/' + f))); }, later, { timeout: 20000, polling: 250 });
   await c.setOffline(true); await p.close(); await q.close();              // the phone is restarted without a connection
   const o = await open(c, s.url); await o.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(o);
   await o.click('[data-id="tool.sample"]'); assert.ok(await o.$eval('#view-tool .shot img', (i) => { i.loading = 'eager'; return i.decode().then(() => i.naturalWidth > 0); }));
