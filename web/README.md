@@ -1,17 +1,20 @@
 # 4 Audio Launcher for the phone
 
-A browser version of the launcher for mobile, with three parts:
+A browser version of the launcher for mobile, with these parts:
 
 - **Library**: every plug-in and application as a glass ball, in the same sections as on the desktop. Press shows the
   name, a tap opens the page; *Show names* keeps the names visible. One WebGL2 canvas (`scene.js`, shaders in
   `library/glass/`) draws behind real buttons; without accelerated 3D the buttons show still pictures. Applications
-  have a page with pictures and a link that opens them in the browser.
+  have a page with pictures; Audio Gallery and SAMPLE open in their tab, others in the browser.
 
 - **Prompts**: write, search, pin, duplicate, delete with Undo, and Copy exactly what is on screen. Prompts are
   kept in this browser on this phone (localStorage) and never sent anywhere. **Import / Export** (menu ⋯) use the
   desktop launcher's file format (`r4n-prompts`, version 1) with the same rules: identical prompts are skipped,
   a changed prompt with a known id is kept as a copy. Export on the PC and import here to carry your library
   over, and the other way round.
+- **Gallery** and **Sample**: Audio Gallery and SAMPLE, opened inside the launcher above the menu. Each loads at its first
+  visit and keeps running while another tab is open. They are pages of the same origin, so they use what they have
+  stored in this browser. The launcher reads and writes none of it.
 - **Updates**: *Check for updates* reads the catalog again and says what it found or why it failed. Latest is the
   highest published version by semantic-version precedence, as on the desktop. Set *You have* on a plug-in's
   page and the phone tells you when there is an update for it; "New at the check" lists what changed since

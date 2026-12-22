@@ -132,7 +132,9 @@ export function makeLibrary(app) {
       ball(id, 'hero'),
       el('h2', {}, t.name),
       el('p', { class: 'purpose' }, t.purpose),
-      url ? el('div', { class: 'open' }, el('a', { class: 'btn primary wide', href: url, target: '_blank', rel: 'noopener noreferrer' }, `Open ${t.name} ↗`),
+      url && app.tabOf(id) ? el('div', { class: 'open' }, el('button', { class: 'btn primary wide', onclick: () => app.go(app.tabOf(id)) }, `Open ${t.name}`),
+        el('p', { class: 'hint' }, 'Opens here, and stays in the menu below. ', el('a', { class: 'link', href: url, target: '_blank', rel: 'noopener noreferrer' }, 'Open in the browser ↗')))
+        : url ? el('div', { class: 'open' }, el('a', { class: 'btn primary wide', href: url, target: '_blank', rel: 'noopener noreferrer' }, `Open ${t.name} ↗`),
         el('p', { class: 'hint' }, `Opens ${new URL(url).host} in your browser. `, el('button', { class: 'link', onclick: async () => app.toast((await app.copyText(url)) ? 'Link copied' : 'Copy is not allowed here.') }, 'Copy link')))
         : el('div', { class: 'open' }, el('button', { class: 'btn wide', disabled: true }, 'Link unavailable'), el('p', { class: 'hint' }, `The address of ${t.name} is not confirmed yet.`)),
       ...(own2 ? [own2] : []),

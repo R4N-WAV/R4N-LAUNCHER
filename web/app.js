@@ -458,8 +458,9 @@ function renderProduct(id) {
 
 const prefs = plain(load(KEY.view, {}));               // { tab, names, seen: { productId: version } }
 const savePrefs = () => { try { localStorage.setItem(KEY.view, JSON.stringify(prefs)); } catch { /* only looks */ } };
+const map = readMap(data.map);
 const library = makeLibrary({
-  el, go: (...a) => go(...a), toast, copyText, data, map: readMap(data.map), prefs, savePrefs, products,
+  el, go: (...a) => go(...a), toast, copyText, data, map, prefs, savePrefs, products,
   base: new URL('./', location.href.split('#')[0]).href,
   derived: () => plain(cat && cat.orbs),
   status(id) {
@@ -472,13 +473,38 @@ const library = makeLibrary({
     return c && plain(prefs.seen)[id] !== c.to ? c.to : null;
   },
   sawChange(id, to) { prefs.seen = { ...plain(prefs.seen), [id]: to }; savePrefs(); },
+  /** The address of the bottom tab an application has. */
+  tabOf: (id) => { const a = Object.keys(APPS).find((k) => APPS[k] === id); return a ? HOME[a] : null; },
   links: () => plain(load(KEY.links, {})),
   saveLink(id, url) { const l = plain(load(KEY.links, {})); if (url) l[id] = url; else delete l[id]; return store(KEY.links, l); },
 });
 
 // ---------------------------------------------------------------------------------------------- navigation
 
-const HOME = { library: '#/library', prompts: '#/prompts', updates: '#/updates' };
+const HOME = { library: '#/library', prompts: '#/prompts', gallery: '#/gallery', sample: '#/sample', updates: '#/updates' };
+const APPS = { gallery: 'tool.audio-gallery', sample: 'tool.sample' };       // applications of ours with a tab of their own
+
+/** Shows an application in its own frame, below nothing and above the menu. It is on this origin too (the page's rules
+ *  allow no other), so it finds what it has stored. Its frame stays: work goes on while another tab is open. */
+const frames = {};
+function showApp(tab) {
+  const box = $('apps'); box.hidden = !tab; document.body.classList.toggle('in-app', !!tab);
+  for (const [k, f] of Object.entries(frames)) f.hidden = k !== tab;
+  if (!tab || frames[tab]) return;
+  const t = map.tools.find((x) => x.id === APPS[tab]), path = new URL(t.destination).pathname;
+  const note = el('div', { class: 'no-app', role: 'status' }), page = frames[tab] = el('div', { class: 'app-page' }, note);
+  const open = () => {
+    const f = el('iframe', { title: t.name, src: path });
+    note.hidden = false; note.replaceChildren(el('p', {}, `Opening ${t.name}…`));
+    f.addEventListener('load', () => {
+      let there = false; try { there = f.contentWindow.location.pathname.startsWith(path); } catch { /* the browser's own error page */ }
+      if (there) { f.classList.add('ready'); note.hidden = true; return; }
+      f.remove(); note.replaceChildren(el('p', {}, `${t.name} could not be opened. Check the connection and try again.`), el('button', { class: 'btn', onclick: open }, 'Try again'));
+    });
+    page.append(f);
+  };
+  box.append(page); open();
+}
 let tabView = null, at = null;                         // the visible view, and the address it was drawn for
 history.scrollRestoration = 'manual';
 
@@ -527,6 +553,7 @@ function route() {
     const t = arg !== null && library.renderTool(arg);
     if (!t) return other(HOME.library);
     title = t.name; tab = 'library'; actions = [backBtn(tab)];
+  } else if (APPS[view]) { title = map.tools.find((x) => x.id === APPS[view]).name;
   } else if (view === 'updates') { title = 'Updates'; if (!checking) statusKeep = false; }
   else if (view === 'library') {
     title = 'Library'; if (!checking) statusKeep = false; renderUpdates(); library.render();
@@ -538,6 +565,7 @@ function route() {
   const moved = tabView !== null && at !== location.hash;
   tabView = view; at = location.hash;
   for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== `view-${view === 'prompt' ? 'editor' : view}`;
+  showApp(APPS[view] ? view : null);
   $('main').classList.toggle('wide', view === 'library');
   for (const t of document.querySelectorAll('.tab')) if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   $('title').textContent = title; document.title = view === 'library' ? '4 Audio Launcher' : `${title} - 4 Audio Launcher`;
@@ -599,6 +627,11 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
   }).catch(() => {});
   sw.ready.then((r) => { if (!(navigator.connection && navigator.connection.saveData)) setTimeout(() => r.active.postMessage('keep-pictures'), 4000); }).catch(() => {});
   let going = false;
-  sw.addEventListener('controllerchange', () => { if (had && !going && flushEditor()) { going = true; location.reload(); } });
+  const reload = () => { if (!going && flushEditor()) { going = true; location.reload(); } };
+  sw.addEventListener('controllerchange', () => {
+    if (!had) return;
+    // another tab chose the new version: an application that is open here may be playing or in use, so it asks first
+    if (!asks && Object.keys(frames).length) { $('fresh').hidden = false; $('freshGo').onclick = reload; } else reload();
+  });
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

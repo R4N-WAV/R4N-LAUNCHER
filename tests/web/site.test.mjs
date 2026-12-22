@@ -105,6 +105,7 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]]
   for (const big of [false, true]) {
     if (big) await p.addStyleTag({ content: 'html{font-size:32px}' }).catch(() => {}), await p.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
     const r = await p.evaluate(() => { const o = [...document.querySelectorAll('.orb')].map((b) => { const r = b.getBoundingClientRect(), n = b.querySelector('.orb-name span').getBoundingClientRect(); return [r.width, r.height, n.left >= r.left - 1 && n.right <= r.right + 1 && n.bottom <= r.bottom + 1]; }); return { wide: document.documentElement.scrollWidth, o }; });
+    assert.deepEqual(await p.$$eval('.tab', (l) => l.filter((b) => { const r = b.getBoundingClientRect(), n = b.querySelector('span').getBoundingClientRect(); return r.width < 44 || r.height < 44 || n.left < r.left || n.right > r.right; }).map((b) => b.dataset.tab)), []);
     assert.ok(r.wide <= width, `sideways scrolling: ${r.wide}`); assert.ok(r.o.every(([w, h, inside]) => w >= 44 && h >= 44 && inside), JSON.stringify(r.o));
   }
 });
@@ -136,12 +137,36 @@ test('routes: old links, broken escapes, origin tab, scroll and focus on Back', 
   assert.deepEqual(await p.evaluate(() => [location.hash, scrollY, document.activeElement.dataset.id]), ['#/library', y, 'r4n.ringo']);
 });
 
+test('applications in the bottom menu: they open here, keep running, and say when they cannot', async (t) => {
+  const s = await site(t), c = await phone(t, s), p = await open(c, s.url + '#/library'); await p.waitForSelector('.orb');
+  assert.deepEqual(await p.$$eval('.tab span', (l) => l.map((e) => e.textContent)), ['Library', 'Prompts', 'Gallery', 'Sample', 'Updates']);
+  assert.ok(!s.asked.some((u) => /^\/(audio-gallery|SAMPLE)/.test(u)), 'nothing is loaded before its tab is pressed');
+  const here = () => p.evaluate(() => { const f = [...document.querySelectorAll('#apps iframe')].filter((f) => f.getClientRects().length); return { hash: location.hash, tab: document.querySelector('.tab[aria-current]').dataset.tab, frames: f.map((f) => [f.title, new URL(f.src).pathname]), header: document.querySelector('.top').getClientRects().length }; });
+  await p.click('[data-tab=gallery]'); await p.waitForSelector('#apps iframe.ready');
+  assert.deepEqual(await here(), { hash: '#/gallery', tab: 'gallery', frames: [['Audio Gallery', '/audio-gallery/']], header: 0 });
+  const box = await p.evaluate(() => { const f = document.querySelector('#apps iframe').getBoundingClientRect(), n = document.querySelector('.tabs').getBoundingClientRect(); return [f.top, f.left, f.width, Math.round(f.bottom - n.top)]; });
+  assert.deepEqual(box, [0, 0, 390, 0], 'the whole screen above the menu');
+  await p.evaluate(() => { document.querySelector('#apps iframe').contentWindow.mark = 'still running'; });
+  await p.click('[data-tab=sample]'); await p.waitForSelector('#apps iframe.ready[title=SAMPLE]');
+  assert.deepEqual((await here()).frames, [['SAMPLE', '/SAMPLE/']]);
+  await p.click('[data-tab=library]'); assert.deepEqual((await here()).frames, []); assert.equal((await here()).header, 1);
+  await p.goBack(); assert.equal((await here()).tab, 'sample'); await p.goBack(); assert.equal((await here()).tab, 'gallery');
+  assert.equal(await p.evaluate(() => document.querySelector('#apps iframe[title="Audio Gallery"]').contentWindow.mark), 'still running');
+  assert.equal(s.asked.filter((u) => u === '/audio-gallery/').length, 1);
+  // its page in the Library leads to the tab
+  await p.click('[data-tab=library]'); await p.click('[data-id="tool.sample"]'); await p.click('#view-tool .open .btn'); assert.equal((await here()).hash, '#/sample');
+  // a fresh start on the tab without a connection
+  const q = await open(c, s.url + '#/library'); await q.waitForSelector('.orb'); await c.setOffline(true); await q.click('[data-tab=gallery]');
+  await q.waitForSelector('#apps .no-app:not([hidden])'); assert.match(await q.textContent('#apps .no-app'), /Audio Gallery could not be opened/);
+  await c.setOffline(false); await q.click('#apps .no-app button'); await q.waitForSelector('#apps iframe.ready'); assert.ok(await q.locator('#apps .no-app').isHidden());
+});
+
 test('applications: pages, links, nothing about installing', async (t) => {
   const s = await site(t), c = await phone(t, s), p = await open(c, s.url + '#/library');
   await p.waitForSelector('.orb');
   for (const [id, url] of [['tool.audio-gallery', 'https://r4n-wav.github.io/audio-gallery/'], ['tool.sample', 'https://r4n-wav.github.io/SAMPLE/'], ['tool.arai', null]]) {
     await p.click(`[data-id="${id}"]`); await p.waitForSelector('#view-tool .shot img');
-    const v = p.locator('#view-tool'), a = v.locator('a.btn');
+    const v = p.locator('#view-tool'), a = v.locator('.open a');
     assert.equal(await a.count(), url ? 1 : 0);
     if (url) assert.deepEqual([await a.getAttribute('href'), await a.getAttribute('rel'), await a.getAttribute('target')], [url, 'noopener noreferrer', '_blank']);
     else assert.ok(await v.getByRole('button', { name: 'Link unavailable' }).isDisabled());
