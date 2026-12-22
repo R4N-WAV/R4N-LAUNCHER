@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -88,6 +89,7 @@ public partial class PluginsView : UserControl
 
     private void OnVmChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(PluginsViewModel.ShowManage)) TellScreenReaders();
         if (e.PropertyName == nameof(PluginsViewModel.ViewerOpen) && _vm is not null)
             Dispatcher.BeginInvoke(() =>
             {
@@ -135,6 +137,7 @@ public partial class PluginsView : UserControl
     /// the next one that is still there, or to the search box. Typing in the search box keeps its focus.</summary>
     private void OnSections(IReadOnlyList<string> before, IReadOnlyList<string> after)
     {
+        TellScreenReaders();
         if (!Cards.IsKeyboardFocusWithin || _focusedCard is not { } id) return;
         _pendingFocus = LibraryProjection.Neighbour(before, after.ToHashSet(), id) ?? "";
         Dispatcher.BeginInvoke(() =>
@@ -144,6 +147,21 @@ public partial class PluginsView : UserControl
             if (to.Length > 0 && FindOpen(to) is { } b) b.Focus(); else SearchBox.Focus();
         }, DispatcherPriority.Loaded);
     }
+
+    /// <summary>WPF keeps what it last told a screen reader about a list, also after the list changed its template or its
+    /// entries. Once the new ones are laid out, that is forgotten; without a screen reader there is nothing to do.</summary>
+    private void TellScreenReaders() => Dispatcher.BeginInvoke(() =>
+    {
+        if (UIElementAutomationPeer.FromElement(Cards) is not { } peer) return;
+        Forget(peer);
+        peer.RaiseAutomationEvent(AutomationEvents.StructureChanged);
+
+        static void Forget(AutomationPeer p)
+        {
+            p.ResetChildrenCache();
+            foreach (var c in p.GetChildren() ?? []) Forget(c);
+        }
+    }, DispatcherPriority.Loaded);
 
     private static string? CardIdOf(DependencyObject d)
     {

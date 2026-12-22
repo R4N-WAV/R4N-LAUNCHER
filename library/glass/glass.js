@@ -23,6 +23,12 @@ const CAST_VS = `#version 300 es
 in vec3 p; uniform vec2 V; uniform vec2 C; uniform float R; out vec2 q;
 void main(){ q = p.xy * 2.; vec2 s = (C + q * R) / V * 2. - 1.; gl_Position = vec4(s.x, -s.y, .9, 1.); }`;
 
+// Light on the rim: clockwise from 12 o'clock, bright at H and fading over the angle S behind it.
+const RIM = `#version 300 es
+precision highp float; in vec2 q; uniform float H, S; uniform vec4 K; out vec4 O;
+void main(){ float r = length(q), d = mod(H - atan(q.x, -q.y), 6.2831853);
+  O = vec4(K.rgb, 1.) * K.a * exp(-pow((r - .985) / .030, 2.)) * (1. - smoothstep(0., S, d) + smoothstep(6.05, 6.2831853, d)); }`;
+
 export function makeGlass(gl, orbSource, castSource) {
   const own = [];
   const program = (v, f, names) => {
@@ -37,7 +43,7 @@ export function makeGlass(gl, orbSource, castSource) {
     own.push(() => gl.deleteProgram(P));
     return { P, u: Object.fromEntries(names.map(x => [x, gl.getUniformLocation(P, x)])) };
   };
-  const O = program(ORB_VS, orbSource, ['V', 'C', 'R', 'M', 'T', 'A']), S = program(CAST_VS, castSource, ['V', 'C', 'R', 'A', 'W']);
+  const O = program(ORB_VS, orbSource, ['V', 'C', 'R', 'M', 'T', 'A']), S = program(CAST_VS, castSource, ['V', 'C', 'R', 'A', 'W']), L = program(CAST_VS, RIM, ['V', 'C', 'R', 'H', 'S', 'K']);
   const vao = (data, index) => {
     const a = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(a);
     gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -66,6 +72,11 @@ export function makeGlass(gl, orbSource, castSource) {
     /** The light and shadow under a ball. warm 0..1 turns the light amber while work runs. */
     cast(x, y, r, alpha, warm) {
       gl.useProgram(S.P); gl.uniform2f(S.u.V, W, H); gl.uniform2f(S.u.C, x, y); gl.uniform1f(S.u.R, r); gl.uniform1f(S.u.A, alpha); gl.uniform1f(S.u.W, warm);
+      gl.disable(gl.CULL_FACE); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.CULL_FACE);
+    },
+    /** Light on the rim of a ball: head and span in radians, colour with its strength. */
+    rim(x, y, r, head, span, colour) {
+      gl.useProgram(L.P); gl.uniform2f(L.u.V, W, H); gl.uniform2f(L.u.C, x, y); gl.uniform1f(L.u.R, r); gl.uniform1f(L.u.H, head); gl.uniform1f(L.u.S, span); gl.uniform4f(L.u.K, ...colour);
       gl.disable(gl.CULL_FACE); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.CULL_FACE);
     },
     /** One ball, turned rx/ry degrees. */

@@ -6,7 +6,7 @@ name: launcher
 on:
   push:
     branches: ["**"]
-    paths-ignore: ["catalog/**", "mirror/**", "**.md", "publisher/**", "web/**", ".github/workflows/web.yml"]
+    paths-ignore: ["catalog/**", "mirror/**", "**.md", "publisher/**", "web/**", "tests/web/**", "tests/test_site.py", ".github/workflows/web.yml"]
   workflow_dispatch:
     inputs:
       acceptance:

@@ -1,11 +1,10 @@
 {
   "name": "4 Audio Launcher",
   "short_name": "4 Audio",
-  "description": "Your 4 Audio prompts and plug-in updates on the phone.",
-  "start_url": "./#/prompts",
+  "description": "The 4 Audio Library, your prompts and plug-in updates on the phone.",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#161616",
   "theme_color": "#161616",
   "icons": [

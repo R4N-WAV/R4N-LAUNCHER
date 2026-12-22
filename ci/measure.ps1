@@ -322,7 +322,7 @@ if ($open) {
 }
 
 # every product page (copy, art, screenshots), and timing of Check files on an installed product
-foreach ($name in @('Anbu', 'Atelier', 'Cry', 'IH1', 'Isai', 'Kural', 'MQ5', 'Neethi', 'Ninaivu', 'Ringo', 'Thudi', 'X')) {
+foreach ($name in @('Anbu', 'Atelier', 'Cry', 'IH1', 'Isai', 'Kural', 'MQ-5', 'Neethi', 'Ninaivu', 'Ringo', 'Thudi', 'X')) {
   $o = Find-Element $fp "Open $name" 5
   if (-not $o) { $checks["page_$name"] = 'card not found'; continue }
   Invoke-Element $o | Out-Null; Start-Sleep -Milliseconds 1500

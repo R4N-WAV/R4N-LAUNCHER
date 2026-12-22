@@ -24,7 +24,7 @@ function Run-Once($exe, $name) {
   $l.CloseMainWindow() | Out-Null; if (-not $l.WaitForExit(15000)) { throw "$name did not close" }
   return Get-Content $m -Raw | ConvertFrom-Json
 }
-function Python { python @args; if ($LASTEXITCODE -ne 0) { throw "python $($args[0]) $($args[1]) failed" } }
+function Run-Python { python.exe @args; if ($LASTEXITCODE -ne 0) { throw "python $($args[0]) $($args[1]) failed" } }
 
 if ($From -ne 'clean') {
   $old = Get-ChildItem old\*.exe
@@ -34,9 +34,9 @@ if ($From -ne 'clean') {
   $oldExe = @("$env:LOCALAPPDATA\Programs\R4N Launcher\R4N Launcher.exe", $new) | Where-Object { Test-Path $_ } | Select-Object -First 1
   Run-Once $oldExe "run-$From-first" | Out-Null
   $src = if (Test-Path "$data\prompts.db") { $data } else { $oldData }
-  Python ci\profile.py seed $src $snap
+  Run-Python ci\profile.py seed $src $snap
   Run-Once $oldExe "run-$From-seeded" | Out-Null
-  Python ci\profile.py verify $src $snap        # the shipped version itself leaves the seed alone
+  Run-Python ci\profile.py verify $src $snap        # the shipped version itself leaves the seed alone
   & .\ci\measure.ps1 -Exe $oldExe -Out (Join-Path $Out "measure-$From") -BaselineOnly -WarmRuns $WarmRuns -SettleSeconds 30 -IdleSeconds $IdleSeconds | Out-Null
 }
 
@@ -58,7 +58,7 @@ foreach ($round in 1, 2) {
   if ($m.version -ne $Version) { throw "the launcher calls itself $($m.version)" }
   if ($m.windowState -ne 'Maximized') { throw 'it did not open maximized' }
   if ($From -ne 'clean') {
-    Python ci\profile.py verify $data $snap
+    Run-Python ci\profile.py verify $data $snap
     if (Test-Path $oldData) { throw 'the old data folder is still there' }
     $view = Get-Content "$data\library-view.json" -Raw | ConvertFrom-Json
     if ($view.placement -ne 1 -or $view.previousWindow[0] -ne 1912) { throw 'the old window size was not kept as a record' }

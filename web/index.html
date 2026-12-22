@@ -21,13 +21,27 @@
 <body>
 <header class="top">
   <img class="mark" src="icons/4_white.png" alt="4 Audio" width="22" height="28">
-  <h1 id="title">Prompts</h1>
+  <h1 id="title" tabindex="-1">Library</h1>
   <div class="top-actions" id="topActions"></div>
 </header>
 
-<main>
+<main id="main">
+  <!-- Library -->
+  <section id="view-library" class="view" aria-labelledby="title" hidden>
+    <div class="search">
+      <input id="findPlugin" type="search" placeholder="Search the Library" autocomplete="off" enterkeyhint="search" aria-label="Search the Library">
+      <button id="showNames" class="chip-btn" aria-pressed="false">Show names</button>
+    </div>
+    <p id="libStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="orbs"></div>
+    <div id="noOrbs" class="empty" hidden><p>Nothing matches your search.</p><button id="clearFind" class="btn">Clear search</button></div>
+    <p id="noPlugins" class="empty" hidden>The plug-ins appear here after the first check for updates.</p>
+    <button id="retry3d" class="btn wide" hidden>Turn the 3D view back on</button>
+  </section>
+
   <!-- Prompts: list -->
-  <section id="view-prompts" class="view" aria-labelledby="title">
+  <section id="view-prompts" class="view" aria-labelledby="title" hidden>
+    <div id="promptBlocked" class="changes" role="alert" hidden></div>
     <div class="search">
       <input id="search" type="search" placeholder="Search prompts" autocomplete="off" enterkeyhint="search" aria-label="Search prompts">
     </div>
@@ -65,10 +79,17 @@
 
   <!-- Product detail -->
   <section id="view-product" class="view product" hidden></section>
+
+  <!-- Application -->
+  <section id="view-tool" class="view product" hidden></section>
 </main>
 
 <nav class="tabs" aria-label="Sections">
-  <button class="tab" data-tab="prompts" aria-current="page">
+  <button class="tab" data-tab="library">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M7.5 9.5a5.5 5.5 0 0 1 4-2.8"/></svg>
+    <span>Library</span>
+  </button>
+  <button class="tab" data-tab="prompts">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5"/></svg>
     <span>Prompts</span>
   </button>
@@ -88,10 +109,20 @@
 </div>
 <input id="importFile" type="file" accept="application/json,.json" hidden>
 
+<dialog id="viewer" class="viewer" aria-label="Picture">
+  <div class="viewer-image"><img id="viewerImage" alt=""></div>
+  <p id="viewerText"></p>
+  <button id="viewerClose" class="btn">Close</button>
+</dialog>
+
+<div id="fresh" class="toast fresh" role="status" hidden>
+  <span>A new version of this page is ready.</span><button id="freshGo" class="toast-btn">Reload</button>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite" hidden>
   <span id="toastText"></span><button id="toastAction" class="toast-btn" hidden></button>
 </div>
 
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

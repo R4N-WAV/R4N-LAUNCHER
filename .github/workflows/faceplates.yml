@@ -1,0 +1,41 @@
+name: faceplates
+
+# Pictures of the editors of published plug-ins that have no screenshot on their page. The published installer (its
+# digest is in the signed catalog and repeated here) runs on a throw-away Windows machine; the result is a workflow
+# artifact to review. Nothing is published.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main, master]
+    paths: ["ci/faceplate.py", ".github/workflows/faceplates.yml"]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install --quiet pedalboard pillow
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop } catch { "$_" }
+          New-Item -ItemType Directory shots | Out-Null
+          foreach ($p in @(@("Isai","r4n.isai","aae8176472679008dde3773845d715339805a48d08580764f80d826b2ce922de"), @("Neethi","r4n.neethi","3bb7e6fa31aab2990ab56ba7ac187ccc104312f4d2db22bcfd0bedeaaa21d5f0"))) {
+            gh release download "$($p[1])-v1.0.0" --pattern "$($p[0])-1.0.0-Windows-x64-Setup.exe" --dir dl
+            $f = "dl\$($p[0])-1.0.0-Windows-x64-Setup.exe"
+            if ((Get-FileHash $f).Hash -ne $p[2].ToUpper()) { throw "$f differs from the catalog" }
+            Start-Process $f -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+            $j = Start-Process python -ArgumentList "ci\faceplate.py","`"C:\Program Files\Common Files\VST3\$($p[0]).vst3`"","shots\$($p[0])" -NoNewWindow -PassThru
+            if (-not $j.WaitForExit(90000)) { $j.Kill($true); "$($p[0]): stopped after 90 s" }
+          }
+          Get-ChildItem shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: faceplates
+          path: shots/

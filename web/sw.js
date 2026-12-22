@@ -1,28 +1,61 @@
 /* Offline shell for the phone launcher. Prompts never pass through here (they stay in localStorage).
- * The page and its files: network first, cached copy when offline. The catalog copy (feed.json,
- * catalog-meta.json) always goes to the network; the page keeps its own last verified copy.
- * Covers are commit-pinned raw.githubusercontent.com URLs, so a cached cover never goes stale. */
-const SHELL = 'r4n-shell-v2', ART = 'r4n-art-v1';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/favicon.png', 'icons/favicon.ico', 'icons/4_white.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+ * The page and its code form one version (library/build_site.py fills in the id and the lists): it is stored completely
+ * or not at all, and served from the store. A newer one waits until the page has saved the open prompt and asks for it.
+ * The catalog copy (feed.json, catalog-meta.json, orbs.json) always goes to the network; the page keeps its last one.
+ * Pictures never change under their name: kept up to 32 MiB, least recently used first to go.
+ * Other pages share this origin and its storage: only this launcher's own stores and folder are touched. */
+const ID = 'dev', FILES = [], LATER = [];
+const SHELL = `r4n-shell-${ID}`, ART = 'r4n-art-v2', LIMIT = 32 * 1024 * 1024;
+const OURS = /^(r4n-shell-(v[12]|dev|[0-9a-f]{12})|r4n-art-v1)$/;
+const BASE = new URL('./', location.href), at = (p) => new URL(p, BASE).href;
+const SHELL_URLS = new Set(FILES.map(at)), BOOK = at('art/.used');
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== SHELL && k !== ART).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== SHELL && OURS.test(k)).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin === location.origin) {
-    if (/\/(feed|catalog-meta)\.json$/.test(url.pathname)) return;   // straight to the network
-    e.respondWith(fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(req, copy)); }
-      return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
-  } else if (url.hostname === 'raw.githubusercontent.com' && req.destination === 'image') {
-    e.respondWith(caches.open(ART).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => { c.put(req, res.clone()); return res; }))));
-  }
+self.addEventListener('message', (e) => {
+  if (e.data === 'use-new-version') self.skipWaiting();
+  if (e.data === 'keep-pictures') e.waitUntil(LATER.reduce((p, f) => p.then(() => picture(at(f))).catch(() => {}), Promise.resolve()));
 });
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET') return;
+  if (url.origin === BASE.origin && url.pathname.startsWith(BASE.pathname)) {
+    const path = url.pathname.slice(BASE.pathname.length);
+    if (path === '' || path === 'index.html') e.respondWith(shell(at('./'), req));
+    else if (SHELL_URLS.has(BASE.origin + url.pathname)) e.respondWith(shell(BASE.origin + url.pathname, req));
+    else if (/^(art|media)\/.+\.jpg$/.test(path)) e.respondWith(picture(BASE.origin + url.pathname));
+  } else if (url.hostname === 'raw.githubusercontent.com' && req.destination === 'image') e.respondWith(picture(req.url).catch(() => fetch(req)));
+});
+
+const shell = async (url, req) => (await (await caches.open(SHELL)).match(url)) || fetch(req);
+
+let turn = Promise.resolve();
+const alone = (work) => (turn = turn.then(work, work));       // one change to the book at a time
+async function picture(url) {
+  const c = await caches.open(ART), hit = await c.match(url);
+  if (hit) { alone(() => used(c, url)).catch(() => {}); return hit; }
+  const res = await fetch(url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
+  if (res.ok) {
+    const copy = res.clone();
+    alone(async () => { const b = await copy.blob(); if (b.size <= LIMIT / 4) { await c.put(url, new Response(b, { headers: { 'content-type': b.type } })); await used(c, url, b.size); } }).catch(() => {});
+  }
+  return res;
+}
+/** The book of sizes and last uses; makes room when a picture was added. */
+async function used(c, url, size) {
+  const r = await c.match(BOOK), book = r ? await r.json() : {}, now = Date.now();
+  if (!size && book[url] && now - book[url][1] < 3600e3) return;   // seen within the hour: nothing to write
+  book[url] = [size || (book[url] ? book[url][0] : 0), now];
+  let sum = Object.values(book).reduce((a, [s]) => a + s, 0);
+  for (const [u, [s]] of Object.entries(book).sort((a, b) => a[1][1] - b[1][1])) {
+    if (sum <= LIMIT) break;
+    if (u !== url) { await c.delete(u); delete book[u]; sum -= s; }
+  }
+  await c.put(BOOK, new Response(JSON.stringify(book)));
+}
