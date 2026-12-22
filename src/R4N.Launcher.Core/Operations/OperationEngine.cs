@@ -215,10 +215,13 @@ public sealed class OperationEngine(
         Report(progress, product, OpKind.Uninstall, OpStage.Verifying, null, "Waiting for the uninstaller to finish");
         var deadline = _clock.GetUtcNow() + UninstallWait;
         Detection after;
+        bool leftovers;
         while (true)
         {
             after = detector.Detect(product, CancellationToken.None);
-            var ownedGone = d.BundlePath is null || !(Directory.Exists(d.BundlePath) || File.Exists(d.BundlePath));
+            // some uninstallers remove only their own files: what the user added stays, and the removal is complete
+            leftovers = Directory.Exists(d.BundlePath) && Detector.HoldsOnlyUserFiles(product, d.BundlePath);
+            var ownedGone = d.BundlePath is null || leftovers || !(Directory.Exists(d.BundlePath) || File.Exists(d.BundlePath));
             if (after.Record is null && ownedGone) break;
             if (_clock.GetUtcNow() > deadline)
             {
@@ -234,6 +237,7 @@ public sealed class OperationEngine(
         var others = after.Copies.Where(c => !string.Equals(c.Path, d.BundlePath, StringComparison.OrdinalIgnoreCase)).ToList();
         var msg = $"{product.DisplayName} was removed. Your presets and settings were not touched.";
         if (preserved is not null) msg += $" Files you had added inside the plug-in folder were saved to {preserved}.";
+        if (leftovers) msg += $" Its uninstaller also left them in {d.BundlePath}; you can delete that folder.";
         if (others.Count > 0) msg += $" Another copy is still present (not managed by the launcher): {string.Join(", ", others.Select(o => o.Path))}.";
         return new OpResult(true, OpStage.Done, msg, PreservedFolder: preserved);
     }

@@ -226,6 +226,9 @@ public sealed class FakeInstallerRunner(FakeRegistry registry, string vst3Dir) :
     public bool CancelUac { get; set; }
     public bool WriteWrongFiles { get; set; }
     public Action? DuringRun { get; set; }
+    /// <summary>Like Ringo's and Ninaivu's: the uninstaller removes its own files and leaves everything else in the folder.</summary>
+    public bool RemovesOnlyItsOwnFiles { get; set; }
+    public string? UninstallerLeaves { get; set; }
 
     public void Register(CatalogRelease r, Dictionary<string, byte[]> payload, byte[] installerBytes) => ByInstallerSha[Samples.Sha(installerBytes)] = (r, payload);
 
@@ -255,7 +258,10 @@ public sealed class FakeInstallerRunner(FakeRegistry registry, string vst3Dir) :
             foreach (var e in registry.Entries.Values.ToList())
             {
                 var bundle = Path.Combine(vst3Dir, "Test.vst3");
-                if (Directory.Exists(bundle)) Directory.Delete(bundle, true);
+                if (RemovesOnlyItsOwnFiles)
+                    foreach (var rel in ByInstallerSha.Values.SelectMany(b => b.Payload.Keys).Distinct().Where(k => k != UninstallerLeaves))
+                        File.Delete(Path.Combine(vst3Dir, rel.Replace('/', Path.DirectorySeparatorChar)));
+                else if (Directory.Exists(bundle)) Directory.Delete(bundle, true);
                 registry.Entries.Remove(e.KeyName);
             }
         }

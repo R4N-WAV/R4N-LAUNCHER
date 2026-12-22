@@ -332,6 +332,40 @@ public class OperationEngineTests
     }
 
     [Fact]
+    public async Task Uninstall_that_leaves_only_the_users_own_files_is_a_success()
+    {
+        using var w = new World("1.0.0");
+        await w.Run(OpKind.Install, "1.0.0");
+        File.WriteAllText(w.Bundle("Contents/Resources/mine.preset"), "mine");
+        w.Runner.RemovesOnlyItsOwnFiles = true;
+        var r = await w.Run(OpKind.Uninstall);
+        Assert.True(r.Success, r.Message);
+        Assert.Contains("was removed", r.Message);
+        Assert.Contains(w.Bundle(), r.Message);                       // says where they still are
+        Assert.Equal("mine", File.ReadAllText(w.Bundle("Contents/Resources/mine.preset")));   // the launcher deletes nothing
+        Assert.True(File.Exists(Path.Combine(r.PreservedFolder!, "Test.vst3", "Contents", "Resources", "mine.preset")));
+        Assert.False(w.Detector.Detect(w.Product).IsInstalled);       // not listed as a plug-in of unknown version
+        Assert.Null(w.Receipts.Get("r4n.test"));
+        r = await w.Run(OpKind.Install, "1.0.0");
+        Assert.True(r.Success, r.Message);
+    }
+
+    [Theory]
+    [InlineData("Test.vst3/Contents/x86_64-win/Test.vst3")]
+    [InlineData("Test.vst3/Contents/Resources/factory.preset")]
+    public async Task Uninstall_that_leaves_a_published_file_is_still_a_failure(string left)
+    {
+        using var w = new World("1.0.0");
+        await w.Run(OpKind.Install, "1.0.0");
+        w.Runner.RemovesOnlyItsOwnFiles = true;
+        w.Runner.UninstallerLeaves = left;
+        var r = await w.Run(OpKind.Uninstall);
+        Assert.False(r.Success);
+        Assert.Contains("is still there", r.Message);
+        Assert.True(w.Detector.Detect(w.Product).IsInstalled);
+    }
+
+    [Fact]
     public async Task Hand_copied_install_is_not_uninstalled()
     {
         using var w = new World("1.0.0");
