@@ -46,8 +46,8 @@ Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Objec
 Js 'audio-gallery' 'window.mark = 7' | Out-Null
 Go $p 'NavSample'; $e = Named $p 'Try the example' 40
 Check 'SAMPLE opens inside the launcher' ([bool]$e)
-if ($e) { Press $e }
-Check 'the example loads' (Until { Groove }); Start-Sleep 2; Shot $p 'sample'
+Js 'SAMPLE' '[...document.querySelectorAll("button")].find(b => /Try the example/.test(b.textContent))?.click(); 1' | Out-Null
+$ok = Until { Groove }; Check 'the example loads' $ok $(if (-not $ok) { Js 'SAMPLE' 'document.body.innerText.slice(0, 600)' }); Start-Sleep 2; Shot $p 'sample'
 Check 'only one application is in view' ((Js 'audio-gallery' 'document.visibilityState') -eq 'hidden' -and (Js 'SAMPLE' 'document.visibilityState') -eq 'visible')
 Go $p 'NavLibrary'; Check 'back in the Library' ([bool](Named $p 'Check for updates' 5)); Shot $p 'library'
 $s = Find $p $A::AutomationIdProperty 'SettingsButton'; Go $p 'NavSample'; Press $s; Check 'Settings is not covered' ([bool](Named $p 'Close settings' 5) -and (Js 'SAMPLE' 'document.visibilityState') -eq 'hidden'); Shot $p 'settings'
