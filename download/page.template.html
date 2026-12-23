@@ -81,6 +81,9 @@ footer{color:rgba(255,255,255,.45);font:500 12px "Archivo Narrow",sans-serif;let
 {
   // The download details are encrypted with AES-256-GCM under a key derived from the password (PBKDF2-SHA-256).
   const SEALED = @@SEALED@@;
+  // The release on offer. The sealed link names the release it was made for; after unlocking, this one takes its place,
+  // so a new release needs no password (node download/seal.mjs --release ...).
+  const RELEASE = @@RELEASE@@;
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const box = document.getElementById('box'), f = document.getElementById('f'), pw = document.getElementById('pw');
   const go = document.getElementById('go'), msg = document.getElementById('msg');
@@ -95,8 +98,9 @@ footer{color:rgba(255,255,255,.45);font:500 12px "Archivo Narrow",sans-serif;let
 
   function show(d) {
     const a = document.getElementById('dl');
-    a.href = d.url;
-    document.getElementById('meta').textContent = `Version ${d.version} · ${d.file}${d.size ? ' · ' + d.size : ''}`;
+    const now = (text) => text.replaceAll(d.version, RELEASE.version);
+    a.href = now(d.url);
+    document.getElementById('meta').textContent = `Version ${RELEASE.version} · ${now(d.file)} · ${RELEASE.size}`;
     box.classList.add('open');
     a.focus();
   }
