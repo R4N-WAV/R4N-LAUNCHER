@@ -53,6 +53,7 @@ Tests: `node --test tests/web/core.test.mjs tests/web/site.test.mjs` and `python
 
 `web/download/index.html` is a password-protected download page for the Windows setup, published with the site at
 `…/R4N-LAUNCHER/download/`. The download details are encrypted in the page (AES-256-GCM, key from the password by
-PBKDF2-SHA-256, 600,000 iterations), so the link cannot be read without the password. Rebuild it for a new release
-or a new password with `node download/seal.mjs '<password>' web/download/index.html` (template:
-`download/page.template.html`). The password itself is never stored in the repository.
+PBKDF2-SHA-256, 600,000 iterations), so the link cannot be read without the password. Rebuild it for a new
+password with `node download/seal.mjs '<password>' web/download/index.html <version>` (template:
+`download/page.template.html`). Another release needs no password: `node download/seal.mjs --release <version> '<size>'
+web/download/index.html`. The password itself is never stored in the repository.
