@@ -281,7 +281,9 @@ public sealed class OperationEngine(
             .Where(f => !published.Contains(Path.GetRelativePath(d.Vst3Dir, f)) && !Path.GetFileName(f).Equals("desktop.ini", StringComparison.OrdinalIgnoreCase))
             .Take(5000).ToList();
         if (extra.Count == 0) return null;
-        var dest = Path.Combine(paths.Preserved, product.DisplayName, _clock.GetUtcNow().ToString("yyyy-MM-dd HHmmss"));
+        var stamp = Path.Combine(paths.Preserved, product.DisplayName, _clock.GetUtcNow().ToString("yyyy-MM-dd HHmmss"));
+        var dest = stamp;
+        for (var n = 2; Directory.Exists(dest); n++) dest = $"{stamp} ({n})";       // saved twice within a second: never into an earlier copy
         foreach (var f in extra)
         {
             var target = Path.Combine(dest, Path.GetRelativePath(d.Vst3Dir, f));

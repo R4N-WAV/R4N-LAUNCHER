@@ -350,6 +350,23 @@ public class OperationEngineTests
         Assert.True(r.Success, r.Message);
     }
 
+    [Fact]
+    public async Task Files_saved_twice_within_a_second_go_to_two_folders()
+    {
+        using var w = new World("1.0.0");
+        w.Runner.RemovesOnlyItsOwnFiles = true;
+        var kept = new HashSet<string>();
+        for (var i = 0; i < 4; i++)                       // four rounds take far less than four seconds
+        {
+            await w.Run(OpKind.Install, "1.0.0");
+            File.WriteAllText(w.Bundle("Contents/Resources/mine.preset"), $"mine {i}");
+            var r = await w.Run(OpKind.Uninstall);
+            Assert.True(r.Success, r.Message);
+            Assert.Equal($"mine {i}", File.ReadAllText(Path.Combine(r.PreservedFolder!, "Test.vst3", "Contents", "Resources", "mine.preset")));
+            Assert.True(kept.Add(r.PreservedFolder!));
+        }
+    }
+
     [Theory]
     [InlineData("Test.vst3/Contents/x86_64-win/Test.vst3")]
     [InlineData("Test.vst3/Contents/Resources/factory.preset")]
