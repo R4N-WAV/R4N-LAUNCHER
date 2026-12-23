@@ -12,6 +12,7 @@ pages. Each cover's provenance is recorded in its page (`assets.cover.provenance
 | `fonts/Inter-Bold.otf`, `fonts/Inter-SemiBold.otf` | Inter 4 (rsms/inter, Debian `fonts-inter`): the interim MQ-5 lockup, after the label on MQ-5's panel renders | SIL Open Font License 1.1 |
 | `fonts/XPantograph-Bold.ttf` | R4N-WAV/xbass@e7ded83 `Resources/Fonts` | SIL Open Font License 1.1 (`Resources/Fonts/OFL.txt` there) |
 | `marks/cry-logo.png` | R4N-WAV/cry-vst@28f5947 `ui/out/logo_cry.png` (Cry 1.1.0) | R4N product mark |
+| `marks/ninaivu_dot_echo.png` | R4N-WAV/Ninaivu 0.2.0 `ui/studio/logo.py` (`prints("halftone")`), letterforms from Anek Tamil Expanded (SIL OFL 1.1) | R4N product mark |
 | `marks/thudi-tamil.svg` | R4N-WAV/thudi@b80ff41 `assets/logo/thudi_tamil.svg` | R4N product mark |
 | `marks/ih1-installer-art.png` | R4N-WAV/ih1@bad885d `installer/branding/wizard_246x471.bmp` | R4N product art |
 

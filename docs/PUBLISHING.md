@@ -95,6 +95,9 @@ published until a release is requested (a `v*` tag, or Run workflow with *releas
 2026-12-21 from commit 9f75949 (buildId `r4n.ninaivu@0.1.0+9f7594963e56.8f5cc360490e`, stable) and its page is in
 `make_pages.py`. Its screenshots come from the same UI code built on Linux (Xvfb), not from the Windows installer;
 the page says so. Not yet checked in FL Studio.
+**v0.2.0** followed on 2026-12-23 from commit 03bb2ce (buildId `r4n.ninaivu@0.2.0+03bb2ce4d08c.44edbbe7807c`, stable)
+with a new face, cover and page (revision 2). Its screenshots are the Windows build of that commit, taken by the
+"Editor on a Windows desktop" step of its workflow. Not yet checked in FL Studio.
 
 ## Trust model
 

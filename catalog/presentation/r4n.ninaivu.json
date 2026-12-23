@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "productId": "r4n.ninaivu",
-  "releaseId": "r4n.ninaivu@0.1.0+9f7594963e56.8f5cc360490e",
-  "version": "0.1.0",
-  "revision": 1,
+  "releaseId": "r4n.ninaivu@0.2.0+03bb2ce4d08c.44edbbe7807c",
+  "version": "0.2.0",
+  "revision": 2,
   "complete": true,
   "purpose": "A tape delay with a slot in its echo path: five cartridges (Ripple, Resonance, Fold, Grain and Pitch) change what every repeat becomes.",
   "features": [
     {
       "id": "time",
       "title": "Set the echo",
-      "body": "TIME sets the delay in milliseconds in FREE, or as a note division in SYNC. SINGLE, DUAL (separate TIME L and TIME R) and PING PONG choose how the repeats sit in the stereo field; NUDGE shifts a synced echo by up to 25 ms either way. The display shows the target time.",
+      "body": "In SYNC the big TIME knob clicks between note values from 1/64 to 1/1, with T, straight and D beside it; in FREE it runs from 5 ms to 4 s. SINGLE, DUAL (separate TIME L and TIME R) and PING PONG choose how the repeats sit in the stereo field, and NUDGE shifts a synced echo by up to 25 ms either way.",
       "control": "TIME · FREE / SYNC"
     },
     {
@@ -21,94 +21,94 @@
     },
     {
       "id": "cartridges",
-      "title": "Swap the cartridge",
-      "body": "The keys above the slot exchange the plate: Ripple (radius, density, damping), Resonance (tune, decay, material), Fold, Grain and Pitch, each with its own three knobs. ON switches the cartridge in, AMOUNT sets how much, and POST or LOOP puts it after the delay or inside the feedback loop.",
+      "title": "Insert a cartridge",
+      "body": "A key above the slot slides its cartridge in and switches it on; ON takes it out again. Ripple spreads a repeat into a cluster, Resonance rings at the note on its glass meter, Fold turns time back on itself, Grain scatters, Pitch shifts. AMOUNT blends it in at a steady level.",
       "control": "RIPPLE · RESONANCE · FOLD · GRAIN · PITCH"
     },
     {
-      "id": "presets",
-      "title": "Start from a preset",
-      "body": "The top bar steps through 15 factory presets in three banks (Slap, Throws, Cartridges), opens a searchable browser, saves your own, and keeps two versions to compare with A and B.",
-      "control": "Top bar · preset browser"
+      "id": "route",
+      "title": "Change the repeats once, or again and again",
+      "body": "OUTPUT ONLY gives every repeat the same effect. IN FEEDBACK sends each repeat through the cartridge again, so a pitch throw keeps falling and a grain cloud keeps spreading.",
+      "control": "OUTPUT ONLY · IN FEEDBACK"
     }
   ],
   "featuresRemoved": [],
   "brand": {
-    "revision": "ninaivu-2026-12",
+    "revision": "ninaivu-2026-12b",
     "coverId": "cover",
-    "tint": "#393836"
+    "tint": "#ACC5A2"
   },
   "gallery": [
     {
       "id": "panel",
       "title": "The panel",
-      "caption": "DUAL and SYNC with the Ripple cartridge seated: the delay controls on the left, the cartridge slot on the right, under the top bar.",
-      "alt": "Ninaivu's graphite panel: a timing display and large TIME knob on the left, FEEDBACK and MIX, a row of tone knobs, and on the right a teal Ripple cartridge plate with three knobs in a slot.",
+      "caption": "DUAL and SYNC with the Resonance cartridge seated: its glass meter stands at A3.",
+      "alt": "Ninaivu's pistachio panel: four cream pointer knobs, a row of dark green round knobs, the Tamil logo with a trail of dots, and an orange Resonance cartridge with a lit note meter in the slot on the right.",
       "assetId": "panel",
-      "verifiedRelease": "0.1.0"
+      "verifiedRelease": "0.2.0"
     },
     {
       "id": "pitch",
       "title": "Pitch cartridge",
-      "caption": "The Pitch cartridge in the slot: SHIFT, FINE and FORMANT.",
-      "alt": "The same panel with a violet Pitch plate showing a stepped line and the SHIFT, FINE and FORMANT knobs.",
+      "caption": "The Pitch cartridge in the slot, with TIME in milliseconds (FREE).",
+      "alt": "The same panel with a magenta Pitch cartridge showing a rising stepped line and the SHIFT, FINE and FORMANT knobs.",
       "assetId": "pitch",
-      "verifiedRelease": "0.1.0"
+      "verifiedRelease": "0.2.0"
     },
     {
       "id": "presets",
       "title": "Presets",
-      "caption": "The preset browser that opens from the top bar: categories, factory and user presets, search.",
-      "alt": "A dark browser over the panel listing the categories Slap, Throws, Cartridges and User, and the presets of the Slap bank.",
+      "caption": "The preset browser that opens from the top bar: 22 factory presets in four banks, your own presets, search.",
+      "alt": "A light browser over the panel listing the categories Slap, Throws, Cartridges, Cartridge Tour and User.",
       "assetId": "presets",
-      "verifiedRelease": "0.1.0"
+      "verifiedRelease": "0.2.0"
     }
   ],
   "audio": [],
   "facts": [
     "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
-    "34 automatable parameters; Bypass in the top bar",
-    "Stereo or mono; 4x oversampled tape record stage"
+    "Projects saved with 0.1.0 keep their sound; the ⋯ menu switches them to the new one and back",
+    "34 automatable parameters; stereo or mono; no added latency"
   ],
-  "missing": "Ninaivu 0.1.0 is a first release: it has not yet been checked in FL Studio or other hosts on Windows, and no listening examples have been published. The screenshots come from the release's source built on Linux, not from the Windows installer.",
-  "source": "R4N-WAV/Ninaivu@9f75949 (v0.1.0): engine/include/ninaivu/params.hpp (parameters), presets/src/presets.cpp (factory presets), plugin/source/faceplate.cpp and editor.cpp (panel, top bar)",
+  "missing": "Ninaivu 0.2.0 has not yet been checked in FL Studio or other hosts, and no listening examples have been published.",
+  "source": "R4N-WAV/Ninaivu@03bb2ce (v0.2.0): engine/include/ninaivu/params.hpp (parameters), presets/src/presets.cpp (factory presets), plugin/source/faceplate.cpp and editor.cpp (panel, top bar), docs/reports/V0.2.0_REPORT.md",
   "assets": {
     "cover": {
       "path": "r4n.ninaivu/cover.jpg",
-      "sha256": "55b6fc3b79e2ad98bdf50191a4ab1ce8a487119c2437533e0c8f516e9597a72c",
-      "size": 73559,
+      "sha256": "6415944f49db67936a93845293afaedd4ad7cb605f83a1a475bf7cf9289648dd",
+      "size": 98922,
       "type": "image/jpeg",
       "width": 1200,
       "height": 1200,
-      "provenance": "Ninaivu's wordmark as printed on its rendered face (R4N-WAV/Ninaivu ui/layout.py, ui/face_scene.py: நினைவு in Catamaran 800, cream ink (244, 231, 200) on the graphite plate (57, 56, 54)); the screws echo the face's corner screws.",
-      "brandRevision": "ninaivu-2026-12"
+      "provenance": "Ninaivu 0.2's logo as printed on its faceplate (R4N-WAV/Ninaivu ui/studio/logo.py, prints('halftone')): green ink (20, 84, 74) on the pistachio panel; the screws echo the panel's.",
+      "brandRevision": "ninaivu-2026-12b"
     },
     "panel": {
       "path": "r4n.ninaivu/panel.jpg",
-      "sha256": "a124562f0774216cc6c053fc95fc75d5819d7b088b5b35d42967dbf4e7fc5106",
-      "size": 109413,
+      "sha256": "adb419cadbcca2ff50e6fde51f1e924cf76a2c6ca8127ccb6193c78f5c489f51",
+      "size": 124036,
       "type": "image/jpeg",
       "width": 1200,
       "height": 560,
-      "provenance": "R4N-WAV/Ninaivu@29c2086 (UI code identical to the v0.1.0 release 9f75949): tools/scripts/ui_capture/cap_kit.sh capture of the Linux build (SDK editorhost under Xvfb, VSTGUI cairo), not of the Windows installer (09_ripple.png)"
+      "provenance": "R4N-WAV/Ninaivu@03bb2ce (v0.2.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51335663952, 2_dual_resonance.png)"
     },
     "pitch": {
       "path": "r4n.ninaivu/pitch.jpg",
-      "sha256": "dbbad4b7f3ccd53109fce6bd771b6c0dc5cd2ceb66ca2cc5ce73b036bccee1ca",
-      "size": 108337,
+      "sha256": "fcbeb0026de8f2246de181c66c1e31ae46c556018bd4092fc4820f7de586908d",
+      "size": 116067,
       "type": "image/jpeg",
       "width": 1200,
       "height": 560,
-      "provenance": "R4N-WAV/Ninaivu@29c2086 (UI code identical to the v0.1.0 release 9f75949): tools/scripts/ui_capture/cap_kit.sh capture of the Linux build (SDK editorhost under Xvfb, VSTGUI cairo), not of the Windows installer (10_pitch.png)"
+      "provenance": "R4N-WAV/Ninaivu@03bb2ce (v0.2.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51335663952, 3_pitch_free.png)"
     },
     "presets": {
       "path": "r4n.ninaivu/presets.jpg",
-      "sha256": "3b422b20d8c2927d52d98f5db66872c30bcccf2f82b5dfe39bc3fd4c1658601f",
-      "size": 73573,
+      "sha256": "ebd66a936b79ad252a23c521031a332b90783efe2bc54200c2319c7be647d411",
+      "size": 83094,
       "type": "image/jpeg",
       "width": 1200,
       "height": 560,
-      "provenance": "R4N-WAV/Ninaivu@29c2086 (UI code identical to the v0.1.0 release 9f75949): tools/scripts/ui_capture/cap_kit.sh capture of the Linux build (SDK editorhost under Xvfb, VSTGUI cairo), not of the Windows installer (02_preset_menu.png)"
+      "provenance": "R4N-WAV/Ninaivu@03bb2ce (v0.2.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51335663952, 5_presets.png)"
     }
   }
 }

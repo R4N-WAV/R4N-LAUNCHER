@@ -279,6 +279,21 @@
           "source": "R4N-WAV/xbass 4ac1515"
         }
       ]
+    },
+    "r4n.ninaivu": {
+      "releases": {
+        "r4n.ninaivu@0.2.0+03bb2ce4d08c.44edbbe7807c": {
+          "notes": [
+            "New panel: cartridges slide into the slot, scales are printed round the knobs, Resonance is tuned on a glass note meter.",
+            "Cartridges keep the level of the plain echo at any Amount; Resonance rings as long as Decay says; Saturation works evenly over the whole knob.",
+            "Projects saved with 0.1.0 sound exactly as before. The ⋯ menu switches them to the new sound and back.",
+            "Seven new presets (Cartridge Tour), 22 in all.",
+            "Not yet checked in FL Studio or other hosts."
+          ],
+          "source": "R4N-WAV/Ninaivu release v0.2.0 notes, docs/reports/V0.2.0_REPORT.md"
+        }
+      },
+      "delivery": null
     }
   }
 }
