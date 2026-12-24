@@ -67,7 +67,8 @@
   "audio": [],
   "facts": [
     "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
-    "Projects saved with an earlier version keep their sound; the ⋯ menu switches them to the new one and back. 0.2.0 does not open projects saved with the new sound",
+    "Projects saved with an earlier version keep their sound; the ⋯ menu switches them to the new one and back",
+    "0.2.0 does not open projects saved with the new sound",
     "34 automatable parameters; stereo or mono; no added latency"
   ],
   "missing": "Ninaivu 0.3.0 has not yet been checked in FL Studio or other hosts, and no listening examples have been published.",

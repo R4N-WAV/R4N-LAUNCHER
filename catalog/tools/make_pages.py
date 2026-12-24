@@ -66,7 +66,7 @@ PAGES = {
                      "The same panel with a magenta Pitch cartridge showing a rising stepped line and the SHIFT, FINE and FORMANT knobs."),
                     ("presets", "presets.jpg", "Presets", "The preset browser that opens from the top bar: 22 factory presets in four banks, your own presets, search.",
                      "A light browser over the panel listing the categories Slap, Throws, Cartridges, Cartridge Tour and User.")],
-        "facts": [FACTS_WIN, "Projects saved with an earlier version keep their sound; the ⋯ menu switches them to the new one and back. 0.2.0 does not open projects saved with the new sound", "34 automatable parameters; stereo or mono; no added latency"],
+        "facts": [FACTS_WIN, "Projects saved with an earlier version keep their sound; the ⋯ menu switches them to the new one and back", "0.2.0 does not open projects saved with the new sound", "34 automatable parameters; stereo or mono; no added latency"],
         "source": "R4N-WAV/Ninaivu@a73dc9f (v0.3.0): engine/include/ninaivu/params.hpp (parameters), presets/src/presets.cpp (factory presets), plugin/source/faceplate.cpp and editor.cpp (panel, top bar), docs/reports/V0.3.0_REPORT.md",
         "missing": "Ninaivu 0.3.0 has not yet been checked in FL Studio or other hosts, and no listening examples have been published.",
     },
