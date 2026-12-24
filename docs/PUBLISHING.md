@@ -40,6 +40,8 @@ them, and the cover. `catalog/tools/make_pages.py` holds the reviewed copy and w
   recapture screenshots whose UI changed, and set `verifiedRelease` of every screenshot you keep to the new version
   only after checking it against the new build.
 - A new logo or colour scheme is a new `brand.revision`, and needs a cover made for it (`brandRevision`).
+- After changing a screenshot, run `python library/orbs.py` (the website and the launcher tests refuse stale art).
+  A fact may have 120 characters at most.
 - Copy or art can be corrected without a plug-in release: raise `revision`, nothing is reinstalled.
 
 ## Version corrections
