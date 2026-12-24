@@ -41,20 +41,20 @@ RELEASES = {
     "r4n.kural": ("r4n.kural@1.0.0+e7e20c2baf4e.0c78bfd9fc4b", "0.2.0"),
     "r4n.mq5": ("r4n.mq5@0.2.0-beta.2+7017d268cddf.0050858c9019", "0.2.0-beta.2"),
     "r4n.neethi": ("r4n.neethi@1.0.0+40adbedda9f4.3bb7e6fa31aa", "1.0.0"),
-    "r4n.ninaivu": ("r4n.ninaivu@0.2.0+03bb2ce4d08c.44edbbe7807c", "0.2.0"),
+    "r4n.ninaivu": ("r4n.ninaivu@0.3.0+a73dc9f39571.81df09cf8c7a", "0.3.0"),
     "r4n.thudi": ("r4n.thudi@1.0.0+b80ff41da30e.9578f76be535", "1.0.0"),
     "r4n.x": ("r4n.x@1.0.0+e7ded83067e2.7a417583ec9b", "0.5.2"),
 }
 
 PAGES = {
     "r4n.ninaivu": {
-        "revision": 2,
+        "revision": 3,
         "purpose": "A tape delay with a slot in its echo path: five cartridges (Ripple, Resonance, Fold, Grain and Pitch) change what every repeat becomes.",
         "features": [
             ("time", "Set the echo", "TIME · FREE / SYNC",
              "In SYNC the big TIME knob clicks between note values from 1/64 to 1/1, with T, straight and D beside it; in FREE it runs from 5 ms to 4 s. SINGLE, DUAL (separate TIME L and TIME R) and PING PONG choose how the repeats sit in the stereo field, and NUDGE shifts a synced echo by up to 25 ms either way."),
             ("tape", "Shape the repeats", "FEEDBACK · SATURATION · LOW CUT · HIGH CUT",
-             "FEEDBACK sets how long the echoes last, SATURATION drives the tape, LOW CUT and HIGH CUT darken or thin each pass, WIDTH spreads them and DUCK pulls the echoes down while you play. MIX sets the balance with the dry signal."),
+             "FEEDBACK sets how long the echoes last. SATURATION leaves soft words clean and thickens the loud ones, more as you turn it up. LOW CUT and HIGH CUT darken or thin each pass, WIDTH spreads them and DUCK pulls the echoes down while you play. MIX sets the balance with the dry signal."),
             ("cartridges", "Insert a cartridge", "RIPPLE · RESONANCE · FOLD · GRAIN · PITCH",
              "A key above the slot slides its cartridge in and switches it on; ON takes it out again. Ripple spreads a repeat into a cluster, Resonance rings at the note on its glass meter, Fold turns time back on itself, Grain scatters, Pitch shifts. AMOUNT blends it in at a steady level."),
             ("route", "Change the repeats once, or again and again", "OUTPUT ONLY · IN FEEDBACK",
@@ -66,9 +66,9 @@ PAGES = {
                      "The same panel with a magenta Pitch cartridge showing a rising stepped line and the SHIFT, FINE and FORMANT knobs."),
                     ("presets", "presets.jpg", "Presets", "The preset browser that opens from the top bar: 22 factory presets in four banks, your own presets, search.",
                      "A light browser over the panel listing the categories Slap, Throws, Cartridges, Cartridge Tour and User.")],
-        "facts": [FACTS_WIN, "Projects saved with 0.1.0 keep their sound; the ⋯ menu switches them to the new one and back", "34 automatable parameters; stereo or mono; no added latency"],
-        "source": "R4N-WAV/Ninaivu@03bb2ce (v0.2.0): engine/include/ninaivu/params.hpp (parameters), presets/src/presets.cpp (factory presets), plugin/source/faceplate.cpp and editor.cpp (panel, top bar), docs/reports/V0.2.0_REPORT.md",
-        "missing": "Ninaivu 0.2.0 has not yet been checked in FL Studio or other hosts, and no listening examples have been published.",
+        "facts": [FACTS_WIN, "Projects saved with an earlier version keep their sound; the ⋯ menu switches them to the new one and back. 0.2.0 does not open projects saved with the new sound", "34 automatable parameters; stereo or mono; no added latency"],
+        "source": "R4N-WAV/Ninaivu@a73dc9f (v0.3.0): engine/include/ninaivu/params.hpp (parameters), presets/src/presets.cpp (factory presets), plugin/source/faceplate.cpp and editor.cpp (panel, top bar), docs/reports/V0.3.0_REPORT.md",
+        "missing": "Ninaivu 0.3.0 has not yet been checked in FL Studio or other hosts, and no listening examples have been published.",
     },
     "r4n.anbu": {
         "revision": 2,

@@ -98,6 +98,9 @@ the page says so. Not yet checked in FL Studio.
 **v0.2.0** followed on 2026-12-23 from commit 03bb2ce (buildId `r4n.ninaivu@0.2.0+03bb2ce4d08c.44edbbe7807c`, stable)
 with a new face, cover and page (revision 2). Its screenshots are the Windows build of that commit, taken by the
 "Editor on a Windows desktop" step of its workflow. Not yet checked in FL Studio.
+**v0.3.0** followed on 2026-12-24 from commit a73dc9f (buildId `r4n.ninaivu@0.3.0+a73dc9f39571.81df09cf8c7a`, stable)
+with a rebuilt tape engine and page revision 3; same cover, screenshots from that Windows release run. Not yet checked in
+FL Studio or by ear.
 
 ## Trust model
 

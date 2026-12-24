@@ -282,6 +282,16 @@
     },
     "r4n.ninaivu": {
       "releases": {
+        "r4n.ninaivu@0.3.0+a73dc9f39571.81df09cf8c7a": {
+          "notes": [
+            "The tape engine is rebuilt: soft words stay clean, loud ones thicken, and later echoes step back evenly.",
+            "A low note under an \"s\" no longer turns raspy.",
+            "New instances and factory presets use the new sound. Projects and presets you saved keep theirs; the ⋯ menu switches them over and back.",
+            "0.2.0 does not open a project saved on the new sound. Switch it off in each instance and save a copy before going back.",
+            "Not yet checked in FL Studio or other hosts, or by ear."
+          ],
+          "source": "R4N-WAV/Ninaivu release v0.3.0 notes, docs/reports/V0.3.0_REPORT.md"
+        },
         "r4n.ninaivu@0.2.0+03bb2ce4d08c.44edbbe7807c": {
           "notes": [
             "New panel: cartridges slide into the slot, scales are printed round the knobs, Resonance is tuned on a glass note meter.",

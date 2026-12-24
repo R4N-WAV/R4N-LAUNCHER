@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "productId": "r4n.ninaivu",
-  "releaseId": "r4n.ninaivu@0.2.0+03bb2ce4d08c.44edbbe7807c",
-  "version": "0.2.0",
-  "revision": 2,
+  "releaseId": "r4n.ninaivu@0.3.0+a73dc9f39571.81df09cf8c7a",
+  "version": "0.3.0",
+  "revision": 3,
   "complete": true,
   "purpose": "A tape delay with a slot in its echo path: five cartridges (Ripple, Resonance, Fold, Grain and Pitch) change what every repeat becomes.",
   "features": [
@@ -16,7 +16,7 @@
     {
       "id": "tape",
       "title": "Shape the repeats",
-      "body": "FEEDBACK sets how long the echoes last, SATURATION drives the tape, LOW CUT and HIGH CUT darken or thin each pass, WIDTH spreads them and DUCK pulls the echoes down while you play. MIX sets the balance with the dry signal.",
+      "body": "FEEDBACK sets how long the echoes last. SATURATION leaves soft words clean and thickens the loud ones, more as you turn it up. LOW CUT and HIGH CUT darken or thin each pass, WIDTH spreads them and DUCK pulls the echoes down while you play. MIX sets the balance with the dry signal.",
       "control": "FEEDBACK · SATURATION · LOW CUT · HIGH CUT"
     },
     {
@@ -45,7 +45,7 @@
       "caption": "DUAL and SYNC with the Resonance cartridge seated: its glass meter stands at A3.",
       "alt": "Ninaivu's pistachio panel: four cream pointer knobs, a row of dark green round knobs, the Tamil logo with a trail of dots, and an orange Resonance cartridge with a lit note meter in the slot on the right.",
       "assetId": "panel",
-      "verifiedRelease": "0.2.0"
+      "verifiedRelease": "0.3.0"
     },
     {
       "id": "pitch",
@@ -53,7 +53,7 @@
       "caption": "The Pitch cartridge in the slot, with TIME in milliseconds (FREE).",
       "alt": "The same panel with a magenta Pitch cartridge showing a rising stepped line and the SHIFT, FINE and FORMANT knobs.",
       "assetId": "pitch",
-      "verifiedRelease": "0.2.0"
+      "verifiedRelease": "0.3.0"
     },
     {
       "id": "presets",
@@ -61,17 +61,17 @@
       "caption": "The preset browser that opens from the top bar: 22 factory presets in four banks, your own presets, search.",
       "alt": "A light browser over the panel listing the categories Slap, Throws, Cartridges, Cartridge Tour and User.",
       "assetId": "presets",
-      "verifiedRelease": "0.2.0"
+      "verifiedRelease": "0.3.0"
     }
   ],
   "audio": [],
   "facts": [
     "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
-    "Projects saved with 0.1.0 keep their sound; the ⋯ menu switches them to the new one and back",
+    "Projects saved with an earlier version keep their sound; the ⋯ menu switches them to the new one and back. 0.2.0 does not open projects saved with the new sound",
     "34 automatable parameters; stereo or mono; no added latency"
   ],
-  "missing": "Ninaivu 0.2.0 has not yet been checked in FL Studio or other hosts, and no listening examples have been published.",
-  "source": "R4N-WAV/Ninaivu@03bb2ce (v0.2.0): engine/include/ninaivu/params.hpp (parameters), presets/src/presets.cpp (factory presets), plugin/source/faceplate.cpp and editor.cpp (panel, top bar), docs/reports/V0.2.0_REPORT.md",
+  "missing": "Ninaivu 0.3.0 has not yet been checked in FL Studio or other hosts, and no listening examples have been published.",
+  "source": "R4N-WAV/Ninaivu@a73dc9f (v0.3.0): engine/include/ninaivu/params.hpp (parameters), presets/src/presets.cpp (factory presets), plugin/source/faceplate.cpp and editor.cpp (panel, top bar), docs/reports/V0.3.0_REPORT.md",
   "assets": {
     "cover": {
       "path": "r4n.ninaivu/cover.jpg",
@@ -85,30 +85,30 @@
     },
     "panel": {
       "path": "r4n.ninaivu/panel.jpg",
-      "sha256": "adb419cadbcca2ff50e6fde51f1e924cf76a2c6ca8127ccb6193c78f5c489f51",
-      "size": 124036,
+      "sha256": "64a72c29b5b05e170f5f01735102c20fc2e4a930230eff3bb6a2f31df9d6f80e",
+      "size": 113559,
       "type": "image/jpeg",
       "width": 1200,
       "height": 560,
-      "provenance": "R4N-WAV/Ninaivu@03bb2ce (v0.2.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51335663952, 2_dual_resonance.png)"
+      "provenance": "R4N-WAV/Ninaivu@a73dc9f (v0.3.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51628975735, 2_dual_resonance.png)"
     },
     "pitch": {
       "path": "r4n.ninaivu/pitch.jpg",
-      "sha256": "fcbeb0026de8f2246de181c66c1e31ae46c556018bd4092fc4820f7de586908d",
-      "size": 116067,
+      "sha256": "1dd1092e7a211220b89cfb4439a36a251debead4a5c53f52580e409cec274c21",
+      "size": 106115,
       "type": "image/jpeg",
       "width": 1200,
       "height": 560,
-      "provenance": "R4N-WAV/Ninaivu@03bb2ce (v0.2.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51335663952, 3_pitch_free.png)"
+      "provenance": "R4N-WAV/Ninaivu@a73dc9f (v0.3.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51628975735, 3_pitch_free.png)"
     },
     "presets": {
       "path": "r4n.ninaivu/presets.jpg",
-      "sha256": "ebd66a936b79ad252a23c521031a332b90783efe2bc54200c2319c7be647d411",
-      "size": 83094,
+      "sha256": "bdeff8cdf9aaed301d36ca4954607b1c138e90d9b1de837683f36ea4492540eb",
+      "size": 76520,
       "type": "image/jpeg",
       "width": 1200,
       "height": 560,
-      "provenance": "R4N-WAV/Ninaivu@03bb2ce (v0.2.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51335663952, 5_presets.png)"
+      "provenance": "R4N-WAV/Ninaivu@a73dc9f (v0.3.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51628975735, 5_presets.png)"
     }
   }
 }
