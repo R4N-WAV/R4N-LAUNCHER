@@ -25,9 +25,9 @@ public class LibraryMapTests
         var p = LibraryProjection.Build(Map, All, "all", "");
         Assert.Empty(p.Problems);
         Assert.Equal(["Mixing", "Instrument", "Effect", "Tools & Applications"], p.Groups.Select(g => g.Title));
-        Assert.Equal(["r4n.anbu", "r4n.kural", "r4n.mq5", "r4n.neethi"], p.Groups[0].Ids);
+        Assert.Equal(["r4n.anbu", "r4n.mq5", "r4n.neethi"], p.Groups[0].Ids);
         Assert.Equal(["r4n.isai", "r4n.thudi", "r4n.x"], p.Groups[1].Ids);
-        Assert.Equal(["r4n.cry", "r4n.ih1", "r4n.ninaivu", "r4n.ringo"], p.Groups[2].Ids);
+        Assert.Equal(["r4n.cry", "r4n.ih1", "r4n.kural", "r4n.ninaivu", "r4n.ringo"], p.Groups[2].Ids);
         Assert.Equal(["tool.arai", "r4n.atelier", "tool.audio-gallery", "tool.sample"], p.Groups[3].Ids);
     }
 

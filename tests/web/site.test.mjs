@@ -92,7 +92,7 @@ describe('the phone site', { concurrency: 3 }, () => {
 test('Library: four sections, real sphere draws, no idle frames', async (t) => {
   const s = await site(t), c = await phone(t, s), p = await open(c, s.url);
   await p.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(p, 3000);
-  assert.deepEqual(await p.$$eval('#orbs section', (l) => l.map((x) => [x.querySelector('h2').textContent, x.querySelectorAll('.orb').length])), [['Mixing', 4], ['Instrument', 3], ['Effect', 4], ['Tools & Applications', 4]]);
+  assert.deepEqual(await p.$$eval('#orbs section', (l) => l.map((x) => [x.querySelector('h2').textContent, x.querySelectorAll('.orb').length])), [['Mixing', 3], ['Instrument', 3], ['Effect', 5], ['Tools & Applications', 4]]);
   assert.equal(await p.evaluate(() => location.hash), '#/library');
   const g = await p.evaluate(() => ({ mode: document.documentElement.dataset.balls, canvases: document.querySelectorAll('canvas').length, hit: getComputedStyle(document.querySelector('canvas')).pointerEvents, hidden: document.querySelector('canvas').getAttribute('aria-hidden'), px: document.querySelector('canvas').width * document.querySelector('canvas').height, draws: window.draws }));
   assert.deepEqual([g.mode, g.canvases, g.hit, g.hidden], ['3d', 1, 'none', 'true']); assert.ok(g.px <= 3e6 && g.draws > 0);

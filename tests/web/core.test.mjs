@@ -47,7 +47,7 @@ test('the Library: 4, 3, 4 and 4, unknown and duplicate entries, search', () => 
   const plugins = Object.keys(map.groups).map((id) => ({ id, name: id.slice(4), section: map.groups[id] }));
   const tools = map.tools.map((t) => ({ id: t.id, name: t.name, section: t.section, text: [t.purpose] }));
   const all = C.project(map, [...plugins, ...tools], '');
-  assert.deepEqual(all.map((s) => [s.title, s.items.length]), [['Mixing', 4], ['Instrument', 3], ['Effect', 4], ['Tools & Applications', 4]]);
+  assert.deepEqual(all.map((s) => [s.title, s.items.length]), [['Mixing', 3], ['Instrument', 3], ['Effect', 5], ['Tools & Applications', 4]]);
   assert.deepEqual(all[3].items.map((i) => i.name), ['Arai', 'atelier', 'Audio Gallery', 'SAMPLE']);
   const odd = C.project(map, [...plugins, { id: 'r4n.new', name: 'New', section: undefined }, { id: 'r4n.cry', name: 'Twice', section: 'effect' }], '');
   assert.deepEqual(odd.at(-1).items.map((i) => i.id), ['r4n.new']);
