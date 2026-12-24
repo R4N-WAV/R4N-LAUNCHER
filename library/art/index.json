@@ -83,18 +83,18 @@
    }
   },
   "r4n.kural": {
-   "source": "9b4d377b4ae0532326896c0a488630bae42f97f6abd44f0d18f0fddf927806bb",
-   "key": "8b39737921a1d172",
+   "source": "0014686dd4ff9eb43e85362f7b07dc785109f7bf85efd639c1a68b25cd580b2f",
+   "key": "192ba0e6f5262757",
    "files": {
     "512": {
-     "path": "r4n.kural-8b39737921a1d172-512.jpg",
-     "sha256": "e224cad5e5a0105e0c4012f411d7221c9424f1ae77cf7b96f60b861438b64b99",
-     "size": 58033
+     "path": "r4n.kural-192ba0e6f5262757-512.jpg",
+     "sha256": "92dfefbfbd0d2aceaf0b51741509fd2f176910f29132ae8c4916512e35f95410",
+     "size": 54826
     },
     "256": {
-     "path": "r4n.kural-8b39737921a1d172-256.jpg",
-     "sha256": "6fe9337797415ea0e7dd70e513bca3e963a1331d579a36a0ce6641c6851d801d",
-     "size": 20446
+     "path": "r4n.kural-192ba0e6f5262757-256.jpg",
+     "sha256": "3e923314127f36ecd7f7dce44a1962bcbba031427186cf46462925247baaa16d",
+     "size": 19269
     }
    }
   },

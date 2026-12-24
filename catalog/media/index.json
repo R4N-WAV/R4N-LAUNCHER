@@ -211,26 +211,37 @@
     ],
     "r4n.kural": [
       {
-        "name": "harmony.jpg",
-        "title": "Harmony",
-        "caption": "Your vocal and two harmony voices on the pitch screen, with the tuning and voice controls.",
-        "version": "1.0.0",
+        "name": "tune.jpg",
+        "title": "Tuning a lead",
+        "caption": "A new instance: Input Type, Key and Scale in the top bar, the tuned lead on the pitch screen and the TUNE panel.",
+        "version": "2.0.0-beta.1",
         "width": 1600,
         "height": 1018,
-        "sha256": "9b4d377b4ae0532326896c0a488630bae42f97f6abd44f0d18f0fddf927806bb",
-        "size": 194613,
-        "source": "R4N-WAV/Kural@e7e20c2 (Kural 1.0.0 source): KuralSnapshot (Tests/KuralSnapshot.cpp) 'out.png 2'"
+        "sha256": "0014686dd4ff9eb43e85362f7b07dc785109f7bf85efd639c1a68b25cd580b2f",
+        "size": 220932,
+        "source": "R4N-WAV/Kural@3af0ce6 (Kural 2.0.0-beta.1 source): KuralSnapshot (Tests/KuralSnapshot.cpp) at scale 2, preset Default, Linux"
+      },
+      {
+        "name": "harmony.jpg",
+        "title": "Harmony",
+        "caption": "The preset Two-Part Tide: a tuned lead with a harmony voice above and one below.",
+        "version": "2.0.0-beta.1",
+        "width": 1600,
+        "height": 1018,
+        "sha256": "ed99798e20e086826132a5ec8858af9390ae20575bd35543feb366d840145aa8",
+        "size": 236506,
+        "source": "R4N-WAV/Kural@3af0ce6 (Kural 2.0.0-beta.1 source): KuralSnapshot (Tests/KuralSnapshot.cpp) at scale 2, preset Two-Part Tide, Linux"
       },
       {
         "name": "effects.jpg",
         "title": "Effects",
         "caption": "The effects page: tone, dynamics, mutate, delay, reverb and stereo.",
-        "version": "1.0.0",
+        "version": "2.0.0-beta.1",
         "width": 1600,
         "height": 1018,
-        "sha256": "420305bd06657cd3ce4c5f1c1727650b1a9eb6c81f586a338033c60e3bf641ad",
-        "size": 190563,
-        "source": "same build: KuralSnapshot 'out.png 2 4.9 \"\" 1' (effects page)"
+        "sha256": "13d470be698611f82683f61b51c7dfcae5b6bdfc5e2416b2aa5f733f56468111",
+        "size": 223934,
+        "source": "R4N-WAV/Kural@3af0ce6 (Kural 2.0.0-beta.1 source): KuralSnapshot (Tests/KuralSnapshot.cpp) at scale 2, preset Glass Shallows, effects page, Linux"
       }
     ],
     "r4n.thudi": [

@@ -163,6 +163,16 @@
     },
     "r4n.kural": {
       "releases": {
+        "r4n.kural@2.0.0-beta.1+3af0ce67cbd9.2b00be496842": {
+          "notes": [
+            "Opens as a tuner: tune on, harmonies off. New Input Type menu beside Key and Scale, from Soprano to Bass Instrument.",
+            "Follows note changes sooner, keeps stereo and opposite-polarity vocals intact, and tunes held bass notes from 31 Hz.",
+            "Tuning alone uses about a fifth of the CPU of the previous version.",
+            "Projects and presets saved with the previous version keep their sound; the preset menu upgrades them and undoes it.",
+            "Beta: not yet checked in FL Studio or other hosts, or by ear."
+          ],
+          "source": "R4N-WAV/Kural release v2.0.0-beta.1 notes, CHANGELOG.md, docs/2.0.0-beta.1.md"
+        },
         "r4n.kural@1.0.0+e7e20c2baf4e.0c78bfd9fc4b": {
           "notes": [
             "Kural 0.2.0, published on 2026-12-06 under the label 1.0.0 by the release tooling; the plug-in is unchanged since 0.2.0 (7a93c42).",

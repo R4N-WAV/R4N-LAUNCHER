@@ -8,6 +8,7 @@
   ],
   "groups": {
     "r4n.anbu": "mixing",
+    "r4n.kural": "mixing",
     "r4n.mq5": "mixing",
     "r4n.neethi": "mixing",
     "r4n.isai": "instrument",
@@ -15,7 +16,6 @@
     "r4n.x": "instrument",
     "r4n.cry": "effect",
     "r4n.ih1": "effect",
-    "r4n.kural": "effect",
     "r4n.ninaivu": "effect",
     "r4n.ringo": "effect",
     "r4n.atelier": "tools"

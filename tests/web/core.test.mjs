@@ -43,7 +43,7 @@ test('line endings survive opening and editing', () => {
   }
 });
 
-test('the Library: 4, 3, 4 and 4, unknown and duplicate entries, search', () => {
+test('the Library: 3, 3, 5 and 4, unknown and duplicate entries, search', () => {
   const plugins = Object.keys(map.groups).map((id) => ({ id, name: id.slice(4), section: map.groups[id] }));
   const tools = map.tools.map((t) => ({ id: t.id, name: t.name, section: t.section, text: [t.purpose] }));
   const all = C.project(map, [...plugins, ...tools], '');

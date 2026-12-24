@@ -104,6 +104,13 @@ with a new face, cover and page (revision 2). Its screenshots are the Windows bu
 with a rebuilt tape engine and page revision 3; same cover, screenshots from that Windows release run. Not yet checked in
 FL Studio or by ear.
 
+## Kural (r4n.kural)
+
+**v2.0.0-beta.1** was published on 2026-12-24 from commit 3af0ce6 on `claude/charming-hypatia-9jd9qf` (buildId
+`r4n.kural@2.0.0-beta.1+3af0ce67cbd9.2b00be496842`) with page revision 2; same cover. It is listed under **Effect** (`library/library.json`);
+a desktop launcher shows that from the first build made after this change, the phone page at once. Its version comes from the file `VERSION`.
+Screenshots are the released source rendered by KuralSnapshot on Linux. Not yet checked in FL Studio or by ear.
+
 ## Trust model
 
 - The catalog is signed **keylessly with Sigstore**, so there is no key to keep, rotate or leak. The signing
