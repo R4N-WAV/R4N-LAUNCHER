@@ -161,11 +161,11 @@ public class PackagedPagesTests
         return d!.FullName;
     }
 
-    /// <summary>data/catalog-real-9.json: the signed catalog live on 2026-12-24 (sequence 31), the first to list Kural
-    /// 2.0.0-beta.1 (the release its packaged page describes).</summary>
+    /// <summary>data/catalog-real-10.json: the signed catalog live on 2026-12-25 (sequence 33), the first to list Ninaivu
+    /// 0.4.0 (the release its packaged page describes).</summary>
     private static CatalogFeed Live()
     {
-        var env = JsonSerializer.Deserialize<CatalogEnvelope>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-9.json")), CatalogFeed.Json)!;
+        var env = JsonSerializer.Deserialize<CatalogEnvelope>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-10.json")), CatalogFeed.Json)!;
         var feed = JsonSerializer.Deserialize<CatalogFeed>(Convert.FromBase64String(env.Payload), CatalogFeed.Json)!;
         Assert.Empty(CatalogValidator.Sanitize(feed));
         ReviewedFacts.Embedded.Apply(feed);
