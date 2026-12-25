@@ -103,6 +103,10 @@ with a new face, cover and page (revision 2). Its screenshots are the Windows bu
 **v0.3.0** followed on 2026-12-24 from commit a73dc9f (buildId `r4n.ninaivu@0.3.0+a73dc9f39571.81df09cf8c7a`, stable)
 with a rebuilt tape engine and page revision 3; same cover, screenshots from that Windows release run. Not yet checked in
 FL Studio or by ear.
+**v0.4.0** followed on 2026-12-25 from commit 0a0b507 (buildId `r4n.ninaivu@0.4.0+0a0b50744f37.c301b527f039`, stable)
+with the opened first echo, whole held notes in Grain, right-click entry and a lower panel; page revision 4, same cover.
+Its screenshots are the Windows build of commit 7b95ac4, whose editor, presets and face are identical. Not yet checked in
+FL Studio or by ear.
 
 ## Kural (r4n.kural)
 

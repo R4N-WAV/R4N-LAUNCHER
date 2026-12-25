@@ -292,6 +292,17 @@
     },
     "r4n.ninaivu": {
       "releases": {
+        "r4n.ninaivu@0.4.0+0a0b50744f37.c301b527f039": {
+          "notes": [
+            "The first echo can open around the voice, and every repeat keeps the same distance: ⋯ > Space, or the new preset bank Vocal Space.",
+            "Grain no longer drops out on held notes. Movement for it is optional.",
+            "Right-click a knob to type its value; Shift+right-click opens the host's menu. The panel is a little lower.",
+            "Projects and presets you saved keep their sound; the ⋯ menu switches them over and back. Init is unchanged.",
+            "0.3.0 does not open a project saved on the new sound. Switch it off in each instance and save a copy before going back.",
+            "Not yet checked in FL Studio or other hosts, or by ear."
+          ],
+          "source": "R4N-WAV/Ninaivu release v0.4.0 notes, docs/reports/V0.4.0_REPORT.md"
+        },
         "r4n.ninaivu@0.3.0+a73dc9f39571.81df09cf8c7a": {
           "notes": [
             "The tape engine is rebuilt: soft words stay clean, loud ones thicken, and later echoes step back evenly.",

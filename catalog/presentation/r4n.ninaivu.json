@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "productId": "r4n.ninaivu",
-  "releaseId": "r4n.ninaivu@0.3.0+a73dc9f39571.81df09cf8c7a",
-  "version": "0.3.0",
-  "revision": 3,
+  "releaseId": "r4n.ninaivu@0.4.0+0a0b50744f37.c301b527f039",
+  "version": "0.4.0",
+  "revision": 4,
   "complete": true,
   "purpose": "A tape delay with a slot in its echo path: five cartridges (Ripple, Resonance, Fold, Grain and Pitch) change what every repeat becomes.",
   "features": [
     {
       "id": "time",
       "title": "Set the echo",
-      "body": "In SYNC the big TIME knob clicks between note values from 1/64 to 1/1, with T, straight and D beside it; in FREE it runs from 5 ms to 4 s. SINGLE, DUAL (separate TIME L and TIME R) and PING PONG choose how the repeats sit in the stereo field, and NUDGE shifts a synced echo by up to 25 ms either way.",
-      "control": "TIME · FREE / SYNC"
+      "body": "In SYNC the big TIME knob clicks between note values from 1/64 to 1/1, with T, straight and D beside it; in FREE it runs from 5 ms to 4 s. SINGLE, DUAL (separate TIME L and TIME R) and PING PONG place the repeats; NUDGE shifts a synced echo by up to 25 ms. Space, in the ⋯ menu, opens a SINGLE echo around the voice: a little early on the left, a little late on the right.",
+      "control": "TIME · FREE / SYNC · Space"
     },
     {
       "id": "tape",
@@ -22,7 +22,7 @@
     {
       "id": "cartridges",
       "title": "Insert a cartridge",
-      "body": "A key above the slot slides its cartridge in and switches it on; ON takes it out again. Ripple spreads a repeat into a cluster, Resonance rings at the note on its glass meter, Fold turns time back on itself, Grain scatters, Pitch shifts. AMOUNT blends it in at a steady level.",
+      "body": "A key above the slot slides its cartridge in and switches it on; ON takes it out again. Ripple spreads a repeat into a cluster, Resonance rings at the note on its glass meter, Fold turns time back on itself, Grain scatters and keeps held notes whole, Pitch shifts. AMOUNT blends it in at a steady level.",
       "control": "RIPPLE · RESONANCE · FOLD · GRAIN · PITCH"
     },
     {
@@ -45,7 +45,7 @@
       "caption": "DUAL and SYNC with the Resonance cartridge seated: its glass meter stands at A3.",
       "alt": "Ninaivu's pistachio panel: four cream pointer knobs, a row of dark green round knobs, the Tamil logo with a trail of dots, and an orange Resonance cartridge with a lit note meter in the slot on the right.",
       "assetId": "panel",
-      "verifiedRelease": "0.3.0"
+      "verifiedRelease": "0.4.0"
     },
     {
       "id": "pitch",
@@ -53,26 +53,27 @@
       "caption": "The Pitch cartridge in the slot, with TIME in milliseconds (FREE).",
       "alt": "The same panel with a magenta Pitch cartridge showing a rising stepped line and the SHIFT, FINE and FORMANT knobs.",
       "assetId": "pitch",
-      "verifiedRelease": "0.3.0"
+      "verifiedRelease": "0.4.0"
     },
     {
       "id": "presets",
       "title": "Presets",
-      "caption": "The preset browser that opens from the top bar: 22 factory presets in four banks, your own presets, search.",
-      "alt": "A light browser over the panel listing the categories Slap, Throws, Cartridges, Cartridge Tour and User.",
+      "caption": "The preset browser that opens from the top bar: 29 factory presets in five banks, your own presets, search.",
+      "alt": "A light browser over the panel listing the categories Slap, Throws, Cartridges, Cartridge Tour, Vocal Space and User.",
       "assetId": "presets",
-      "verifiedRelease": "0.3.0"
+      "verifiedRelease": "0.4.0"
     }
   ],
   "audio": [],
   "facts": [
     "VST3 plug-in for Windows 10 (version 1809 or later) and Windows 11, 64-bit",
     "Projects saved with an earlier version keep their sound; the ⋯ menu switches them to the new one and back",
-    "0.2.0 does not open projects saved with the new sound",
+    "0.3.0 does not open projects saved with the new sound",
+    "Right-click a knob to type its value",
     "34 automatable parameters; stereo or mono; no added latency"
   ],
-  "missing": "Ninaivu 0.3.0 has not yet been checked in FL Studio or other hosts, and no listening examples have been published.",
-  "source": "R4N-WAV/Ninaivu@a73dc9f (v0.3.0): engine/include/ninaivu/params.hpp (parameters), presets/src/presets.cpp (factory presets), plugin/source/faceplate.cpp and editor.cpp (panel, top bar), docs/reports/V0.3.0_REPORT.md",
+  "missing": "Ninaivu 0.4.0 has not yet been checked in FL Studio or other hosts, and no listening examples have been published.",
+  "source": "R4N-WAV/Ninaivu@0a0b507 (v0.4.0): engine/include/ninaivu/params.hpp (parameters), presets/src/presets.cpp (factory presets), plugin/source/faceplate.cpp and editor.cpp (panel, top bar, Space), docs/reports/V0.4.0_REPORT.md",
   "assets": {
     "cover": {
       "path": "r4n.ninaivu/cover.jpg",
@@ -86,30 +87,30 @@
     },
     "panel": {
       "path": "r4n.ninaivu/panel.jpg",
-      "sha256": "64a72c29b5b05e170f5f01735102c20fc2e4a930230eff3bb6a2f31df9d6f80e",
-      "size": 113559,
+      "sha256": "2ea616a44169272456a1876f38f196bb39dcfe1a5567013c836593d4f9f7693d",
+      "size": 124230,
       "type": "image/jpeg",
       "width": 1200,
-      "height": 560,
-      "provenance": "R4N-WAV/Ninaivu@a73dc9f (v0.3.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51628975735, 2_dual_resonance.png)"
+      "height": 544,
+      "provenance": "R4N-WAV/Ninaivu@7b95ac4 (0.4.0; editor, presets and face identical to v0.4.0): the Windows build, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51687065106, 2_dual_resonance.png)"
     },
     "pitch": {
       "path": "r4n.ninaivu/pitch.jpg",
-      "sha256": "1dd1092e7a211220b89cfb4439a36a251debead4a5c53f52580e409cec274c21",
-      "size": 106115,
+      "sha256": "21923df014651d6d17e66f0c85af7001de88debbf91eec0094894d39a72db7f0",
+      "size": 116184,
       "type": "image/jpeg",
       "width": 1200,
-      "height": 560,
-      "provenance": "R4N-WAV/Ninaivu@a73dc9f (v0.3.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51628975735, 3_pitch_free.png)"
+      "height": 544,
+      "provenance": "R4N-WAV/Ninaivu@7b95ac4 (0.4.0; editor, presets and face identical to v0.4.0): the Windows build, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51687065106, 3_pitch_free.png)"
     },
     "presets": {
       "path": "r4n.ninaivu/presets.jpg",
-      "sha256": "bdeff8cdf9aaed301d36ca4954607b1c138e90d9b1de837683f36ea4492540eb",
-      "size": 76520,
+      "sha256": "644e1786f4d13735ab28785e0a611c8771303e1794f566fc58d2303bdfda970f",
+      "size": 82790,
       "type": "image/jpeg",
       "width": 1200,
-      "height": 560,
-      "provenance": "R4N-WAV/Ninaivu@a73dc9f (v0.3.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51628975735, 5_presets.png)"
+      "height": 544,
+      "provenance": "R4N-WAV/Ninaivu@7b95ac4 (0.4.0; editor, presets and face identical to v0.4.0): the Windows build, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51687065106, 5_presets.png)"
     }
   }
 }

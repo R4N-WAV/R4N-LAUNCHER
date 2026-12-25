@@ -320,32 +320,32 @@
       {
         "name": "panel.jpg",
         "title": "The panel",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "width": 1200,
-        "height": 560,
-        "sha256": "64a72c29b5b05e170f5f01735102c20fc2e4a930230eff3bb6a2f31df9d6f80e",
-        "size": 113559,
-        "source": "R4N-WAV/Ninaivu@a73dc9f (v0.3.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51628975735, 2_dual_resonance.png)"
+        "height": 544,
+        "sha256": "2ea616a44169272456a1876f38f196bb39dcfe1a5567013c836593d4f9f7693d",
+        "size": 124230,
+        "source": "R4N-WAV/Ninaivu@7b95ac4 (0.4.0; editor, presets and face identical to v0.4.0): the Windows build, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51687065106, 2_dual_resonance.png)"
       },
       {
         "name": "pitch.jpg",
         "title": "Pitch cartridge",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "width": 1200,
-        "height": 560,
-        "sha256": "1dd1092e7a211220b89cfb4439a36a251debead4a5c53f52580e409cec274c21",
-        "size": 106115,
-        "source": "R4N-WAV/Ninaivu@a73dc9f (v0.3.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51628975735, 3_pitch_free.png)"
+        "height": 544,
+        "sha256": "21923df014651d6d17e66f0c85af7001de88debbf91eec0094894d39a72db7f0",
+        "size": 116184,
+        "source": "R4N-WAV/Ninaivu@7b95ac4 (0.4.0; editor, presets and face identical to v0.4.0): the Windows build, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51687065106, 3_pitch_free.png)"
       },
       {
         "name": "presets.jpg",
         "title": "Presets",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "width": 1200,
-        "height": 560,
-        "sha256": "bdeff8cdf9aaed301d36ca4954607b1c138e90d9b1de837683f36ea4492540eb",
-        "size": 76520,
-        "source": "R4N-WAV/Ninaivu@a73dc9f (v0.3.0): the Windows build of the release commit, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51628975735, 5_presets.png)"
+        "height": 544,
+        "sha256": "644e1786f4d13735ab28785e0a611c8771303e1794f566fc58d2303bdfda970f",
+        "size": 82790,
+        "source": "R4N-WAV/Ninaivu@7b95ac4 (0.4.0; editor, presets and face identical to v0.4.0): the Windows build, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51687065106, 5_presets.png)"
       }
     ]
   }
