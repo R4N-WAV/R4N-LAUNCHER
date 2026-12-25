@@ -7,10 +7,10 @@ public sealed class MainViewModel : ObservableObject
 {
     private int _tab;
 
-    public MainViewModel(PluginsViewModel plugins, PromptsViewModel? prompts, string? promptsError, Settings settings, AppPaths paths, SemVersion version)
+    public MainViewModel(PluginsViewModel plugins, PromptsViewModel? prompts, string? promptsError, PluginManagerViewModel manager, Settings settings, AppPaths paths, SemVersion version)
     {
-        Plugins = plugins; Prompts = prompts; PromptsError = promptsError; Settings = settings; Paths = paths;
-        _tab = settings.LastTab == "prompts" ? 1 : 0;
+        Plugins = plugins; Prompts = prompts; PromptsError = promptsError; Manager = manager; Settings = settings; Paths = paths;
+        _tab = settings.LastTab switch { "prompts" => 1, "manager" => 2, _ => 0 };
         Version = $"4 Audio Launcher {version}";
         VersionShort = $"Launcher {version}";
         SemVersionText = version.ToString();
@@ -19,6 +19,7 @@ public sealed class MainViewModel : ObservableObject
 
     public PluginsViewModel Plugins { get; }
     public PromptsViewModel? Prompts { get; }
+    public PluginManagerViewModel Manager { get; }
     public string? PromptsError { get; }
     public bool PromptsAvailable => Prompts is not null;
     public Settings Settings { get; }
@@ -27,14 +28,15 @@ public sealed class MainViewModel : ObservableObject
     public string VersionShort { get; }
     public string SemVersionText { get; }
     public string DataFolder => Paths.Root;
-    public string PageTitle => _tab == 1 ? "Prompts" : Plugins.PageName ?? "Library";
+    public string PageTitle => _tab switch { 1 => "Prompts", 2 => "Plug-in manager", _ => Plugins.PageName ?? "Library" };
 
     // ---- navigation ---------------------------------------------------------------------------------------------
 
     public bool IsLibrary { get => _tab == 0; set { if (value) Navigate(0); } }
     public bool IsPrompts { get => _tab == 1; set { if (value) Navigate(1); } }
+    public bool IsManager { get => _tab == 2; set { if (value) Navigate(2); } }
 
-    /// <summary>The route as it was (0 Library, 1 Prompts). Leaving Prompts with unsaved text asks first
+    /// <summary>The route as it was (0 Library, 1 Prompts, 2 Plug-in manager). Leaving Prompts with unsaved text asks first
     /// (Save / Discard / Keep editing); staying puts the rail back on Prompts.</summary>
     public int Tab { get => _tab; set => Navigate(value); }
 
@@ -43,12 +45,13 @@ public sealed class MainViewModel : ObservableObject
         if (_tab == tab) return true;
         if (_tab == 1 && Prompts is not null && !Prompts.ConfirmLeave())
         {
-            System.Windows.Application.Current.Dispatcher.BeginInvoke(() => { Raise(nameof(IsLibrary)); Raise(nameof(IsPrompts)); });
+            System.Windows.Application.Current.Dispatcher.BeginInvoke(() => { Raise(nameof(IsLibrary)); Raise(nameof(IsPrompts)); Raise(nameof(IsManager)); });
             return false;
         }
         _tab = tab;
-        Settings.LastTab = tab == 1 ? "prompts" : "plugins";
-        Raise(nameof(Tab)); Raise(nameof(IsLibrary)); Raise(nameof(IsPrompts)); Raise(nameof(PageTitle));
+        Settings.LastTab = tab switch { 1 => "prompts", 2 => "manager", _ => "plugins" };
+        Raise(nameof(Tab)); Raise(nameof(IsLibrary)); Raise(nameof(IsPrompts)); Raise(nameof(IsManager)); Raise(nameof(PageTitle));
+        if (tab == 2) _ = Manager.EnsureLoadedAsync();
         return true;
     }
 
@@ -76,6 +79,7 @@ public sealed class MainViewModel : ObservableObject
     {
         if (SettingsOpen) return;
         Plugins.LoadSettingsView();
+        Manager.LoadSettingsView();
         SettingsOpen = true;
         SettingsToggled?.Invoke(true);
     });

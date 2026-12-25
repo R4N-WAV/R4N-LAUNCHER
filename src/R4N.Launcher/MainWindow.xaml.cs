@@ -26,11 +26,16 @@ public partial class MainWindow : Window
         DataContext = vm;
         InputBindings.Add(new KeyBinding(new RelayCommand(() => _vm.Navigate(0)), Key.D1, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(new RelayCommand(() => _vm.Navigate(1)), Key.D2, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(new RelayCommand(() => _vm.Navigate(2)), Key.D3, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(vm.OpenSettingsCommand, Key.OemComma, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(vm.HomeCommand, Key.Home, ModifierKeys.Alt));
         vm.SettingsToggled += OnSettingsToggled;
         vm.HomeArrived += OnHomeArrived;
-        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.IsPrompts) && vm.IsPrompts) PromptsPage.FocusEntry(); };
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.IsPrompts) && vm.IsPrompts) PromptsPage.FocusEntry();
+            if (e.PropertyName == nameof(MainViewModel.IsManager) && vm.IsManager) ManagerPage.FocusEntry();
+        };
         SeedPlacement();
         SizeChanged += (_, _) => UpdateRail();
         StateChanged += (_, _) => OnStateChanged();
@@ -38,6 +43,7 @@ public partial class MainWindow : Window
         {
             var started = System.Diagnostics.Process.GetCurrentProcess().StartTime.ToUniversalTime();
             var firstFrame = (DateTime.UtcNow - started).TotalMilliseconds;
+            if (vm.IsManager) _ = vm.Manager.EnsureLoadedAsync();   // reopened on the manager page
             double firstOrb = 0;
             void OnOrb() { if (firstOrb == 0) firstOrb = (DateTime.UtcNow - started).TotalMilliseconds; }
             vm.Plugins.OrbLoaded += OnOrb;
