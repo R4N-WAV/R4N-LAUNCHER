@@ -269,7 +269,8 @@ test('fifty visits to a page and back leave nothing behind', async (t) => {
   for (let k = 1; k <= 50; k++) {
     await p.evaluate((i) => document.querySelectorAll('.name')[i].click(), k % 15); await p.waitForTimeout(40);
     await p.evaluate(() => document.querySelector('.slide:not([inert]) .details').click()); await p.waitForTimeout(20); await p.evaluate(() => document.querySelector('[aria-label=Back]').click()); await p.waitForFunction(() => location.hash === '#/library');
-    if (k === 20 || k === 50) { await settled(p); await p.waitForTimeout(800); await cdp.send('HeapProfiler.collectGarbage'); const m = await cdp.send('Runtime.getHeapUsage'), d = await cdp.send('Memory.getDOMCounters'); at.push([m.usedSize, d.nodes, await p.evaluate(() => document.querySelectorAll('.still').length)]); }
+    if (k === 20 || k === 50) { await settled(p); await p.waitForTimeout(800); for (let g = 0; g < 3; g++) { await cdp.send('HeapProfiler.collectGarbage'); await p.waitForTimeout(200); }   // one round leaves what the last page let go of
+      const m = await cdp.send('Runtime.getHeapUsage'), d = await cdp.send('Memory.getDOMCounters'); at.push([m.usedSize, d.nodes, await p.evaluate(() => document.querySelectorAll('.still').length)]); }
   }
   console.log('heap, nodes, large pictures after 20 and 50:', JSON.stringify(at));
   assert.ok(at[1][0] < at[0][0] * 1.15 + 3e5 && at[1][1] <= at[0][1] * 1.15 && at[1][2] <= 7, JSON.stringify(at));
