@@ -14,7 +14,7 @@ public sealed class MainViewModel : ObservableObject
         Version = $"4 Audio Launcher {version}";
         VersionShort = $"Launcher {version}";
         SemVersionText = version.ToString();
-        Plugins.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(PluginsViewModel.PageName)) Raise(nameof(PageTitle)); };
+        Plugins.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(PluginsViewModel.PageName)) Raise(nameof(PageTitle)); if (e.PropertyName is nameof(PluginsViewModel.StageUp)) Raise(nameof(OnPicture)); };
     }
 
     public PluginsViewModel Plugins { get; }
@@ -28,6 +28,9 @@ public sealed class MainViewModel : ObservableObject
     public string SemVersionText { get; }
     public string DataFolder => Paths.Root;
     public string PageTitle => _tab == 1 ? "Prompts" : Plugins.PageName ?? "Library";
+
+    /// <summary>The title bar lies on the picture: the Library shows one and nothing is open over it.</summary>
+    public bool OnPicture => IsLibrary && Plugins.StageUp && !SettingsOpen;
 
     // ---- navigation ---------------------------------------------------------------------------------------------
 
@@ -48,7 +51,7 @@ public sealed class MainViewModel : ObservableObject
         }
         _tab = tab;
         Settings.LastTab = tab == 1 ? "prompts" : "plugins";
-        Raise(nameof(Tab)); Raise(nameof(IsLibrary)); Raise(nameof(IsPrompts)); Raise(nameof(PageTitle));
+        Raise(nameof(Tab)); Raise(nameof(IsLibrary)); Raise(nameof(IsPrompts)); Raise(nameof(PageTitle)); Raise(nameof(OnPicture));
         return true;
     }
 
@@ -70,7 +73,7 @@ public sealed class MainViewModel : ObservableObject
     // ---- Settings: a modal over the window (Esc or Close returns focus to where it was) ----------------------
 
     private bool _settingsOpen;
-    public bool SettingsOpen { get => _settingsOpen; private set => Set(ref _settingsOpen, value); }
+    public bool SettingsOpen { get => _settingsOpen; private set { if (Set(ref _settingsOpen, value)) Raise(nameof(OnPicture)); } }
     public event Action<bool>? SettingsToggled;
     public System.Windows.Input.ICommand OpenSettingsCommand => new RelayCommand(() =>
     {

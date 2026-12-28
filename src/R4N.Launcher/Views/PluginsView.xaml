@@ -21,15 +21,7 @@
             <Setter Property="Margin" Value="0,1,0,0" />
         </Style>
 
-        <!-- Orbs: the ball is the button; its name shows on hover, focus and press -->
-        <ItemsPanelTemplate x:Key="OrbItems"><v:OrbGrid /></ItemsPanelTemplate>
         <ItemsPanelTemplate x:Key="RowItems"><StackPanel Margin="{Binding RowsMargin, RelativeSource={RelativeSource AncestorType=v:PluginsView}}" /></ItemsPanelTemplate>
-        <DataTemplate x:Key="OrbItem">
-            <v:OrbButton Command="{Binding OpenCommand}" Tag="open" NoPicture="{Binding OrbMissing}"
-                         AlwaysNamed="{Binding DataContext.ShowNames, RelativeSource={RelativeSource AncestorType=v:PluginsView}}"
-                         AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}" AutomationProperties.HelpText="{Binding OrbHelp}" />
-        </DataTemplate>
-
         <!-- Manage: one compact row per plug-in with both versions, the reason and the action -->
         <DataTemplate x:Key="ProductRow">
             <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8" AutomationProperties.Name="{Binding Name}">
@@ -47,7 +39,7 @@
                     <CheckBox IsChecked="{Binding BatchSelected}" VerticalAlignment="Center" Margin="0,0,14,0" AutomationProperties.Name="{Binding BatchCheckName}"
                               Visibility="{Binding BatchEligible, Converter={StaticResource BoolToCollapsed}}" />
                     <Button Grid.Column="1" Style="{StaticResource CoverButton}" Width="48" Height="48" Margin="0,0,14,0" Command="{Binding OpenCommand}" Tag="open"
-                            AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}" AutomationProperties.HelpText="{Binding OrbHelp}">
+                            AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}" AutomationProperties.HelpText="{Binding ItemHelp}">
                         <Image Source="{Binding Cover}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                     </Button>
                     <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,16,0">
@@ -94,7 +86,7 @@
             <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8" AutomationProperties.Name="{Binding Name}">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Open page" Command="{Binding OpenCommand}" MinWidth="112" Tag="open" VerticalAlignment="Center"
-                            AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}" AutomationProperties.HelpText="{Binding OrbHelp}" />
+                            AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}" AutomationProperties.HelpText="{Binding ItemHelp}" />
                     <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                         <TextBlock Text="{Binding Name}" Style="{StaticResource H2}" />
                         <TextBlock Text="Application, opens in your browser" Style="{StaticResource Meta}" TextWrapping="Wrap" />
@@ -110,11 +102,12 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- the one 3D scene: glass balls behind the buttons and the page heroes that own them -->
-        <v:OrbScene x:Name="OrbStage" />
+        <!-- ================================ LIBRARY (HOME): PICTURES ================================ -->
+        <v:StageView x:Name="Stage" Visibility="{Binding StageUp, Converter={StaticResource BoolToCollapsed}}" />
 
-        <!-- ================================ LIBRARY (HOME) ================================ -->
-        <Grid x:Name="GridPage" Visibility="{Binding IsGrid, Converter={StaticResource BoolToCollapsed}}">
+        <!-- ================================ LIBRARY (HOME): LIST ================================ -->
+        <Grid x:Name="GridHost" Visibility="{Binding IsGrid, Converter={StaticResource BoolToCollapsed}}">
+        <Grid x:Name="GridPage" Margin="0,48,0,0" Visibility="{Binding ShowManage, Converter={StaticResource BoolToCollapsed}}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -140,11 +133,10 @@
                         </Grid>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,24,10" VerticalAlignment="Center">
-                        <RadioButton Style="{StaticResource Chip}" Content="Orbs" IsChecked="{Binding ModeOrbs}" GroupName="mode" Margin="0,0,8,0" AutomationProperties.Name="Show as orbs" />
-                        <RadioButton Style="{StaticResource Chip}" Content="Manage" IsChecked="{Binding ModeManage}" GroupName="mode" Margin="0,0,8,0" AutomationProperties.Name="Manage as a list"
+                        <RadioButton Style="{StaticResource Chip}" Content="Pictures" IsChecked="{Binding ModeStage}" GroupName="mode" Margin="0,0,8,0" AutomationProperties.Name="Show as pictures"
+                                     ToolTip="One plug-in at a time, filling the window" />
+                        <RadioButton Style="{StaticResource Chip}" Content="List" IsChecked="{Binding ModeManage}" GroupName="mode" AutomationProperties.Name="Show as a list"
                                      ToolTip="Installed and latest versions with their actions, in rows" />
-                        <ToggleButton Style="{StaticResource Chip}" Content="Show names" IsChecked="{Binding ShowNames}" AutomationProperties.Name="Show names"
-                                      Visibility="{Binding ShowOrbs, Converter={StaticResource BoolToCollapsed}}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10" VerticalAlignment="Center">
                         <Button x:Name="CheckButton" Command="{Binding RefreshCommand}" Margin="0,0,8,0" ToolTip="F5 · asks the catalog again now" AutomationProperties.Name="Check for updates">
@@ -199,15 +191,8 @@
                                     <ItemsControl x:Name="Entries" ItemsSource="{Binding Items}" AutomationProperties.Name="{Binding Title}" Focusable="False">
                                         <ItemsControl.Style>
                                             <Style TargetType="ItemsControl">
-                                                <Setter Property="ItemTemplate" Value="{StaticResource OrbItem}" />
-                                                <Setter Property="ItemsPanel" Value="{StaticResource OrbItems}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding DataContext.ShowManage, RelativeSource={RelativeSource AncestorType=v:PluginsView}}" Value="True">
-                                                        <Setter Property="ItemTemplateSelector" Value="{StaticResource RowSelector}" />
-                                                        <Setter Property="ItemTemplate" Value="{x:Null}" />
-                                                        <Setter Property="ItemsPanel" Value="{StaticResource RowItems}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
+                                                <Setter Property="ItemTemplateSelector" Value="{StaticResource RowSelector}" />
+                                                <Setter Property="ItemsPanel" Value="{StaticResource RowItems}" />
                                             </Style>
                                         </ItemsControl.Style>
                                     </ItemsControl>
@@ -222,9 +207,10 @@
                 </StackPanel>
             </ScrollViewer>
         </Grid>
+        </Grid>
 
         <!-- ================================ PRODUCT PAGE ================================ -->
-        <ScrollViewer x:Name="DetailPage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+        <ScrollViewer x:Name="DetailPage" Margin="0,48,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
                       Visibility="{Binding HasSelection, Converter={StaticResource BoolToCollapsed}}">
             <StackPanel Margin="{Binding Gutter, ElementName=Root}" MaxWidth="1080" HorizontalAlignment="Left" DataContext="{Binding Selected}">
                 <Button x:Name="BackButton" Style="{StaticResource Ghost}" HorizontalAlignment="Left" Margin="-10,-6,0,14"
@@ -245,12 +231,13 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid x:Name="HeroArt" Width="264" Height="264" VerticalAlignment="Top" Margin="-13,0,0,0">
-                        <v:OrbHero AutomationProperties.Name="{Binding Name}" />
-                        <v:OrbRing />
-                        <TextBlock Text="No screenshot yet" Style="{StaticResource Meta}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
-                                   Visibility="{Binding OrbMissing, Converter={StaticResource BoolToCollapsed}}" />
-                    </Grid>
+                    <Border x:Name="HeroArt" Width="420" Height="262" VerticalAlignment="Top" CornerRadius="10" Background="{StaticResource ArtStage}" AutomationProperties.Name="{Binding Name}">
+                        <Border CornerRadius="10">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding Still}" Stretch="UniformToFill" AlignmentX="Right" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Border.Background>
+                        </Border>
+                    </Border>
                     <StackPanel x:Name="HeroInfo" Grid.Column="1" Margin="28,0,0,0">
                         <TextBlock Text="{Binding Category}" Style="{StaticResource Meta}" />
                         <TextBlock x:Name="DetailHeading" Text="{Binding Name}" Style="{StaticResource PageTitle}" AutomationProperties.HeadingLevel="Level1" Margin="0,2,0,0" />
@@ -489,7 +476,7 @@
         </ScrollViewer>
 
         <!-- ================================ APPLICATION PAGE ================================ -->
-        <ScrollViewer x:Name="ToolPage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+        <ScrollViewer x:Name="ToolPage" Margin="0,48,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
                       Visibility="{Binding HasTool, Converter={StaticResource BoolToCollapsed}}">
             <StackPanel Margin="{Binding Gutter, ElementName=Root}" MaxWidth="1080" HorizontalAlignment="Left" DataContext="{Binding SelectedTool}">
                 <Button x:Name="ToolBackButton" Style="{StaticResource Ghost}" HorizontalAlignment="Left" Margin="-10,-6,0,14"
@@ -508,9 +495,13 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid x:Name="ToolArt" Width="264" Height="264" VerticalAlignment="Top" Margin="-13,0,0,0">
-                        <v:OrbHero AutomationProperties.Name="{Binding Name}" />
-                    </Grid>
+                    <Border x:Name="ToolArt" Width="420" Height="262" VerticalAlignment="Top" CornerRadius="10" Background="{StaticResource ArtStage}" AutomationProperties.Name="{Binding Name}">
+                        <Border CornerRadius="10">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding Still}" Stretch="UniformToFill" AlignmentX="Right" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Border.Background>
+                        </Border>
+                    </Border>
                     <StackPanel x:Name="ToolInfo" Grid.Column="1" Margin="28,0,0,0">
                         <TextBlock Text="{Binding SectionTitle}" Style="{StaticResource Meta}" />
                         <TextBlock Text="{Binding Name}" Style="{StaticResource PageTitle}" AutomationProperties.HeadingLevel="Level1" Margin="0,2,0,0" />

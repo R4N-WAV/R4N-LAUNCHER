@@ -1,0 +1,215 @@
+{
+ "schema": 1,
+ "pictures": {
+  "r4n.anbu": {
+   "still": "r4n.anbu.jpg",
+   "stillSha256": "3bfb6ba3433629940d1b86603cb7307193168cb6874be4c0afb391c1c6c248b2",
+   "width": 1920,
+   "height": 1200,
+   "film": "r4n.anbu.film",
+   "filmBytes": 915959,
+   "filmSha256": "271493dc763c8041c417b6ebb9c584ecc9f5ba6e2313360a3880c23f38e15ff9",
+   "tint": [
+    30,
+    3,
+    4
+   ]
+  },
+  "r4n.atelier": {
+   "still": "r4n.atelier.jpg",
+   "stillSha256": "695c2e5acd18f93e8b2a55690dc1bbf19f06fe353c4bcadbeecf0c50edc259c4",
+   "width": 1920,
+   "height": 1200,
+   "film": "r4n.atelier.film",
+   "filmBytes": 3074847,
+   "filmSha256": "98341d65124180d7f70c4f335958ccdd6b707a3290d46f374c88a9f741f5609c",
+   "tint": [
+    38,
+    28,
+    18
+   ]
+  },
+  "r4n.cry": {
+   "still": "r4n.cry.jpg",
+   "stillSha256": "14e39f2958bc2bda0b2597610cdbb4872a6cc0ebf662074de9388b533b64d0e8",
+   "width": 1920,
+   "height": 1200,
+   "film": "r4n.cry.film",
+   "filmBytes": 2992755,
+   "filmSha256": "2c2cfa6fe18c3d671dbcd8136477aa195fc8723af7052ca4c5f79f9bc1fa7748",
+   "tint": [
+    3,
+    14,
+    56
+   ]
+  },
+  "r4n.ih1": {
+   "still": "r4n.ih1.jpg",
+   "stillSha256": "607bae456c0020ca2ed8bfd21fd19e6c13fafa4d0e5d3ebfb848062d4d5a6db6",
+   "width": 1920,
+   "height": 1200,
+   "film": "r4n.ih1.film",
+   "filmBytes": 4617101,
+   "filmSha256": "6b00f7e09b344b3fc088df50cc714ea13e82cdde1d8ab10d9d6d2ca87108255a",
+   "tint": [
+    4,
+    4,
+    9
+   ]
+  },
+  "r4n.isai": {
+   "still": "r4n.isai.jpg",
+   "stillSha256": "731e7423d56ed23132b503ebdb4795865a77adb9754890e7aff801d9532fbdc7",
+   "width": 1920,
+   "height": 1200,
+   "film": "r4n.isai.film",
+   "filmBytes": 2992543,
+   "filmSha256": "fc7216de5b49aacf4c0c98ef8aa6cc6697ebb35b4916e0a3f36bfafdfb5c33c6",
+   "tint": [
+    26,
+    13,
+    8
+   ]
+  },
+  "r4n.kural": {
+   "still": "r4n.kural.jpg",
+   "stillSha256": "f1a123a69f1466b3defb53f9351f91f31992d81a971841944d76418f1e5bac66",
+   "width": 1920,
+   "height": 1200,
+   "film": "r4n.kural.film",
+   "filmBytes": 2774398,
+   "filmSha256": "eeccf40ee3048cb852db7a2a37150f12a75973fdc1720a488a325083ba4f9667",
+   "tint": [
+    14,
+    40,
+    52
+   ]
+  },
+  "r4n.mq5": {
+   "still": "r4n.mq5.jpg",
+   "stillSha256": "2313ebca977bf10a5c672cf6fd602e405a83d9da8dcdfcc9f74b70b580bae936",
+   "width": 1920,
+   "height": 1200,
+   "film": "r4n.mq5.film",
+   "filmBytes": 2649220,
+   "filmSha256": "8f3f91b36cae794f32e496e6d6a4c0ba385b2b12ec23f84d38f7fcb13c0d8e13",
+   "tint": [
+    6,
+    7,
+    10
+   ]
+  },
+  "r4n.neethi": {
+   "still": "r4n.neethi.jpg",
+   "stillSha256": "7b4eedb352b392a916a37470efdb350fc1532face9c2cde304deff38c81b1afa",
+   "width": 1920,
+   "height": 1200,
+   "film": "r4n.neethi.film",
+   "filmBytes": 3510280,
+   "filmSha256": "cbc2835878454608196dfa4ebaeca01ff1948576b9ca040231157a35e039d628",
+   "tint": [
+    6,
+    2,
+    4
+   ]
+  },
+  "r4n.ninaivu": {
+   "still": "r4n.ninaivu.jpg",
+   "stillSha256": "7bb19b9db735a5215b554cf4c9855ae2e76fe4c9acb8a1b529d9e0bdcfb8b45f",
+   "width": 1920,
+   "height": 1200,
+   "film": "r4n.ninaivu.film",
+   "filmBytes": 2706971,
+   "filmSha256": "bc844d5df5363d497e7c8f03daf6252e3fea6d232970e8577012ed7233b5b52f",
+   "tint": [
+    30,
+    50,
+    31
+   ]
+  },
+  "r4n.ringo": {
+   "still": "r4n.ringo.jpg",
+   "stillSha256": "b3add7a1ab849e0fde38bf3dd0929979ddc5b55ae6226c2c727b2ca87e8c7244",
+   "width": 1920,
+   "height": 1200,
+   "film": "r4n.ringo.film",
+   "filmBytes": 2403350,
+   "filmSha256": "e967e6bac64889cdb4e36ecf8343ae1993d2108e281f26fb6dd02aa62c4b6b08",
+   "tint": [
+    40,
+    37,
+    33
+   ]
+  },
+  "r4n.thudi": {
+   "still": "r4n.thudi.jpg",
+   "stillSha256": "634a0b3e66a52cbda25a0933741a9614f62d9af10d0846071a8c70bd8aed0e93",
+   "width": 1920,
+   "height": 1200,
+   "film": "r4n.thudi.film",
+   "filmBytes": 2162044,
+   "filmSha256": "b1ddc860a0e41bc71510320b80edb0d8b93daa86670f478b302a867bfb2d7959",
+   "tint": [
+    4,
+    4,
+    6
+   ]
+  },
+  "r4n.x": {
+   "still": "r4n.x.jpg",
+   "stillSha256": "44e121c4a52f990e31e296072df01a5479db4f6e3ccd4afeb88bac1d9d638573",
+   "width": 1920,
+   "height": 1200,
+   "film": "r4n.x.film",
+   "filmBytes": 1795586,
+   "filmSha256": "764e505bc2c75f2f8e975ee1764528a23f3807c08b559e5277ffcd743835d433",
+   "tint": [
+    16,
+    9,
+    6
+   ]
+  },
+  "tool.arai": {
+   "still": "tool.arai.jpg",
+   "stillSha256": "25b3e9b99de5070a118a433c7735c08f66d8b4e60df96fe314199f1f76052f2a",
+   "width": 1920,
+   "height": 1200,
+   "film": "tool.arai.film",
+   "filmBytes": 4134572,
+   "filmSha256": "2c80a47dbce1beafea217bf139c74a323524c4be17968dc07872a24a3699d36e",
+   "tint": [
+    8,
+    4,
+    6
+   ]
+  },
+  "tool.audio-gallery": {
+   "still": "tool.audio-gallery.jpg",
+   "stillSha256": "e5d620a9cc140d154111e0766d46e6b5adcf93ccf9f6ce02e3a3269e8ce34b8d",
+   "width": 1920,
+   "height": 1200,
+   "film": "tool.audio-gallery.film",
+   "filmBytes": 4356953,
+   "filmSha256": "69da61904403f83ed8ae95bbc4f046c7af731cfdf4f5e76d302373b9650eb14a",
+   "tint": [
+    5,
+    5,
+    6
+   ]
+  },
+  "tool.sample": {
+   "still": "tool.sample.jpg",
+   "stillSha256": "1c25de4e508bfe5cdbfeba691272e27ef86bb8532b213dc6450df524570164b7",
+   "width": 1920,
+   "height": 1200,
+   "film": "tool.sample.film",
+   "filmBytes": 2234693,
+   "filmSha256": "2bdaca8f95b4d77f80b78814b447a6cb8bf97def2ce74804d43083bd09b24dbf",
+   "tint": [
+    12,
+    12,
+    13
+   ]
+  }
+ }
+}

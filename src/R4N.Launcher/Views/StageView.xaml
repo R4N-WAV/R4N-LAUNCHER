@@ -1,0 +1,95 @@
+<UserControl x:Class="R4N.Launcher.Views.StageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:R4N.Launcher.Views"
+             xmlns:vm="clr-namespace:R4N.Launcher.ViewModels"
+             x:Name="Root" Background="#0A0A0B" Foreground="{StaticResource Text}">
+    <UserControl.Resources>
+        <Style x:Key="StageName" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource BrandFont}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="{Binding NameSize, ElementName=Root}" />
+            <Setter Property="LineHeight" Value="{Binding NameSize, ElementName=Root}" />
+            <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="-2,0,0,0" />
+        </Style>
+        <DataTemplate DataType="{x:Type vm:ProductViewModel}">
+            <StackPanel>
+                <TextBlock Text="{Binding Name}" Style="{StaticResource StageName}" AutomationProperties.HeadingLevel="Level1" />
+                <TextBlock Text="{Binding Purpose}" FontSize="18" LineHeight="26" TextWrapping="Wrap" MaxWidth="440" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                <TextBlock Text="{Binding StageStatus}" Foreground="{Binding StageTone, Converter={StaticResource StageToneToBrush}}" TextWrapping="Wrap" MaxWidth="440" HorizontalAlignment="Left" Margin="0,14,0,0"
+                           AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{Binding Result}" TextWrapping="Wrap" MaxWidth="440" HorizontalAlignment="Left" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"
+                           Visibility="{Binding Result, Converter={StaticResource NullToCollapsed}}" />
+                <ProgressBar Margin="0,12,0,0" Value="{Binding ProgressValue, Mode=OneWay}" IsIndeterminate="{Binding ProgressAnimated, Mode=OneWay}" Width="280" HorizontalAlignment="Left"
+                             Visibility="{Binding Busy, Converter={StaticResource BoolToCollapsed}}" AutomationProperties.Name="Progress" />
+                <WrapPanel Margin="0,18,0,0">
+                    <Button Content="{Binding PrimaryText}" Command="{Binding PrimaryCommand}" Style="{StaticResource StagePrimary}" Margin="0,0,10,8" ToolTip="{Binding Reason}"
+                            AutomationProperties.Name="{Binding PrimaryAutomationName}" Visibility="{Binding StagePrimaryShown, Converter={StaticResource BoolToCollapsed}}" />
+                    <Button Content="Details" Command="{Binding OpenCommand}" Tag="open" Style="{StaticResource StageSecondary}" Margin="0,0,0,8"
+                            AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}" AutomationProperties.HelpText="{Binding ItemHelp}" />
+                </WrapPanel>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ToolViewModel}">
+            <StackPanel>
+                <TextBlock Text="{Binding Name}" Style="{StaticResource StageName}" AutomationProperties.HeadingLevel="Level1" />
+                <TextBlock Text="{Binding Purpose}" FontSize="18" LineHeight="26" TextWrapping="Wrap" MaxWidth="440" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                <TextBlock Text="{Binding StageStatus}" TextWrapping="Wrap" MaxWidth="440" HorizontalAlignment="Left" Margin="0,14,0,0" />
+                <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" MaxWidth="440" HorizontalAlignment="Left" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite" Visibility="{Binding Notice, Converter={StaticResource NullToCollapsed}}" />
+                <WrapPanel Margin="0,18,0,0">
+                    <Button Content="{Binding LaunchText}" Command="{Binding LaunchCommand}" Style="{StaticResource StagePrimary}" Margin="0,0,10,8" AutomationProperties.Name="{Binding LaunchName}" />
+                    <Button Content="Details" Command="{Binding OpenCommand}" Tag="open" Style="{StaticResource StageSecondary}" Margin="0,0,0,8"
+                            AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}" AutomationProperties.HelpText="{Binding ItemHelp}" />
+                </WrapPanel>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid>
+        <!-- the picture: the still behind, the film over it while it plays. Cropped from the left first: the hardware is on the right -->
+        <Grid x:Name="Picture" ClipToBounds="True" IsHitTestVisible="False">
+            <Image x:Name="Still" Stretch="UniformToFill" HorizontalAlignment="Right" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+            <Image x:Name="Next" Stretch="UniformToFill" HorizontalAlignment="Right" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" Opacity="0" />
+            <Image x:Name="Film" Stretch="UniformToFill" HorizontalAlignment="Right" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="Linear" Opacity="0" />
+        </Grid>
+        <!-- the ground the words stand on, in the picture's own dark -->
+        <Rectangle x:Name="CornerShade" IsHitTestVisible="False" />
+        <Rectangle x:Name="TopShade" IsHitTestVisible="False" Height="130" VerticalAlignment="Top" />
+        <Rectangle x:Name="BottomShade" IsHitTestVisible="False" Height="150" VerticalAlignment="Bottom" />
+
+        <DockPanel Margin="{Binding Side, ElementName=Root}">
+            <!-- repairs, batches, recovered operations -->
+            <Border DockPanel.Dock="Top" Margin="0,64,0,0" Padding="16,10" MaxWidth="760" HorizontalAlignment="Left" Style="{StaticResource Card}"
+                    BorderBrush="{Binding BannerTone, Converter={StaticResource ToneToBrush}}" Visibility="{Binding Banner, Converter={StaticResource NullToCollapsed}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Dismiss" Command="{Binding DismissBannerCommand}" />
+                    <TextBlock Text="{Binding Banner}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                </DockPanel>
+            </Border>
+            <!-- every plug-in and application by name: arrows, a click, the wheel or the first letter -->
+            <ListBox x:Name="Names" DockPanel.Dock="Bottom" Margin="0,26,0,22" ItemsSource="{Binding StageItems}" SelectedItem="{Binding StageItem, Mode=TwoWay}" Style="{StaticResource StageNames}"
+                     AutomationProperties.Name="Library" TextSearch.TextPath="Name" KeyboardNavigation.TabNavigation="Once" MouseDoubleClick="OnNamesDoubleClick">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate><v:SpreadPanel /></ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource StageNameItem}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Name, StringFormat='Show {0}'}" />
+                        <Setter Property="AutomationProperties.HelpText" Value="{Binding ItemHelp}" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Name}" />
+                            <Ellipse Width="6" Height="6" Fill="{StaticResource Warn}" Margin="6,1,0,0" VerticalAlignment="Center" ToolTip="Update available"
+                                     Visibility="{Binding HasUpdate, Converter={StaticResource BoolToCollapsed}}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <ContentControl x:Name="Words" Content="{Binding StageItem}" VerticalAlignment="Bottom" HorizontalAlignment="Left" MaxWidth="680" Focusable="False" />
+        </DockPanel>
+    </Grid>
+</UserControl>

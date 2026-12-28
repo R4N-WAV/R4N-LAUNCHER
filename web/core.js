@@ -116,23 +116,6 @@ export function project(map, entries, search) {
   return [...map.sections, OTHER].map((s) => ({ ...s, items: kept.filter((k) => k.section === s.id) })).filter((s) => s.items.length);
 }
 
-/** The sphere grid for an available width. */
-export function orbLayout(w) {
-  if (!Number.isFinite(w) || w < 0) w = 0;
-  const g = w < 600 ? 16 : 28, m = w < 600 ? 128 : 200, a = Math.max(0, w - 2 * g);
-  const n = Math.min(6, Math.max(1, Math.floor((a + g) / (m + g))));
-  return { gap: g, columns: n, cell: Math.max(44, Math.min(264, Math.floor((a - (n - 1) * g) / n))) };
-}
-
-/** A value that eases to a target and can turn around at any moment from where it is. */
-export class Glide {
-  constructor(v) { this.from = this.to = v; this.start = this.ms = 0; }
-  at(t) { if (this.ms <= 0) return this.to; const u = Math.min(1, Math.max(0, (t - this.start) / this.ms)); return this.from + (this.to - this.from) * (1 - (1 - u) ** 3); }
-  moving(t) { return this.ms > 0 && this.from !== this.to && t - this.start < this.ms; }
-  go(to, t, ms) { if (to === this.to) return; this.from = this.at(t); this.to = to; this.start = t; this.ms = ms; }
-  set(v) { this.from = this.to = v; this.ms = 0; }
-}
-
 // ---- addresses
 
 /** What is wrong with the address of an application, or null when it may be opened. */

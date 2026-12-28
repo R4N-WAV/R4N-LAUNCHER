@@ -132,10 +132,12 @@ public class LibraryMapTests
         var f = Path.Combine(dir, "library-view.json");
         var p = LibraryPreferences.Load(f);
         Assert.Equal(("orbs", false, 0), (p.Mode, p.ShowNames, p.Placement));
-        p.Mode = "manage"; p.ShowNames = true;
+        p.Mode = "manage"; p.ShowNames = true; p.StageItem = "r4n.kural";
         Assert.True(p.Save(f)); Assert.True(p.Save(f));
         File.WriteAllText(f, "{ broken");
-        Assert.Equal("manage", LibraryPreferences.Load(f).Mode);          // the last valid one
+        Assert.Equal(("manage", "r4n.kural"), (LibraryPreferences.Load(f).Mode, LibraryPreferences.Load(f).StageItem));          // the last valid one
+        File.WriteAllText(f, "{\"schema\":1,\"mode\":\"orbs\",\"showNames\":true}");                 // as 2.0.0-beta.1 wrote it
+        Assert.Equal(("orbs", true, null), (LibraryPreferences.Load(f).Mode, LibraryPreferences.Load(f).ShowNames, LibraryPreferences.Load(f).StageItem));
         File.WriteAllText(f, "{\"schema\":9,\"mode\":\"future\"}");
         Assert.False(LibraryPreferences.Load(f).Save(f));
         Assert.Contains("future", File.ReadAllText(f));
@@ -143,133 +145,80 @@ public class LibraryMapTests
     }
 }
 
-public class OrbGeometryTests
+public class StageTests
 {
-    [Theory]   // hand-checked: width, columns, cell
-    [InlineData(1600, 6, 234)]
-    [InlineData(1216, 5, 209)]
-    [InlineData(1920, 6, 264)]
-    [InlineData(700, 2, 264)]
-    [InlineData(390, 2, 171)]
-    [InlineData(320, 2, 136)]
-    [InlineData(599, 4, 129)]
-    [InlineData(280, 1, 248)]
-    public void The_grid_fits_every_width(double w, int columns, double cell)
-    {
-        var l = OrbLayout.For(w);
-        Assert.Equal((columns, cell), (l.Columns, l.Cell));
-        Assert.True(l.Track <= w && l.Start >= 0);
-    }
+    private static readonly string Dir = Path.Combine(AppContext.BaseDirectory, "library", "stage");
+    private static StageIndex Index => StageIndex.Parse(File.ReadAllText(Path.Combine(Dir, "index.json")));
 
     [Fact]
-    public void Odd_widths_never_break_the_grid()
+    public void Every_plugin_and_application_has_its_picture_and_film()
     {
-        for (var w = 0.0; w < 4000; w += 7.3) { var l = OrbLayout.For(w); Assert.InRange(l.Columns, 1, 6); Assert.InRange(l.Cell, 44, 264); }
-        Assert.Equal(44, OrbLayout.For(double.NaN).Cell);
-    }
-
-    [Fact]
-    public void The_sphere_is_closed_indexed_and_faces_outwards()
-    {
-        var m = SphereMesh.Create();
-        Assert.Equal((25 * 49, 2 * 48 * 23), (m.VertexCount, m.TriangleCount));
-        var edges = new Dictionary<(string, string), int>();
-        string K(int i) => $"{MathF.Round(m.Positions[3 * i], 4) + 0f},{MathF.Round(m.Positions[3 * i + 1], 4) + 0f},{MathF.Round(m.Positions[3 * i + 2], 4) + 0f}";
-        for (var t = 0; t < m.Indices.Length; t += 3)
+        var map = LibraryMap.Embedded();
+        var ids = map.Groups.Keys.Concat(map.Tools.Select(t => t.Id)).Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(15, ids.Count);
+        Assert.Equal(ids, Index.Pictures.Keys.Order(StringComparer.Ordinal));
+        foreach (var (id, p) in Index.Pictures)
         {
-            var v = Enumerable.Range(0, 3).Select(k => (int)m.Indices[t + k]).ToArray();
-            System.Numerics.Vector3 P(int i) => new(m.Positions[3 * i], m.Positions[3 * i + 1], m.Positions[3 * i + 2]);
-            var n = System.Numerics.Vector3.Cross(P(v[1]) - P(v[0]), P(v[2]) - P(v[0]));
-            Assert.True(System.Numerics.Vector3.Dot(n, P(v[0]) + P(v[1]) + P(v[2])) > 0, $"triangle {t / 3} faces inwards");
-            for (var k = 0; k < 3; k++) { var e = (K(v[k]), K(v[(k + 1) % 3])); edges[e] = edges.GetValueOrDefault(e) + 1; }
-        }
-        Assert.All(edges, e => Assert.True(e.Value == 1 && edges.GetValueOrDefault((e.Key.Item2, e.Key.Item1)) == 1, $"open edge {e.Key}"));
-        for (var i = 0; i < m.VertexCount; i++)
-        {
-            Assert.Equal(0.5 + 0.5 * m.Positions[3 * i], m.TexCoords[2 * i], 5);
-            Assert.Equal(0.5 - 0.5 * m.Positions[3 * i + 1], m.TexCoords[2 * i + 1], 5);
+            Assert.Equal(p.StillSha256, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(Path.Combine(Dir, p.Still)))));
+            var film = File.ReadAllBytes(Path.Combine(Dir, p.Film!));
+            Assert.Equal((p.FilmBytes, p.FilmSha256), (film.LongLength, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(film))));
+            var f = StageFilm.Parse(film)!;
+            Assert.True(f.Count / (double)f.Fps is > 0.8 and < 3.5, $"{id}: {f.Count} pictures at {f.Fps} a second");
+            for (var i = 0; i < f.Count; i++) { var j = f.Frame(i); Assert.True(j[0] == 0xFF && j[1] == 0xD8 && j[^2] == 0xFF && j[^1] == 0xD9, $"{id}: picture {i} is no JPEG"); }
+            // the words stand on this colour: Text (#F3F2EE) needs at least 7:1 on it
+            double L(double r, double g, double b) { double C(double c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); } return 0.2126 * C(r) + 0.7152 * C(g) + 0.0722 * C(b); }
+            Assert.True((L(0xF3, 0xF2, 0xEE) + 0.05) / (L(p.R, p.G, p.B) + 0.05) >= 7, $"{id}: too light behind the words");
         }
     }
 
     [Fact]
-    public void A_glide_turns_round_from_where_it_is()
+    public void A_film_is_read_exactly_or_not_at_all()
     {
-        var g = new Glide(0);
-        g.To(1, 0, 160);
-        var mid = g.At(80);
-        Assert.Equal(0.875, mid, 6);
-        g.To(0, 80, 140);
-        Assert.Equal(mid, g.At(80), 6);
-        Assert.True(g.At(100) < mid && g.Moving(100));
-        Assert.Equal(0, g.At(220), 6);
-        Assert.False(g.Moving(220));
+        byte[] ok = [(byte)'4', (byte)'F', (byte)'L', (byte)'M', 0, 5, 32, 3, 24, 0, 2, 0, 3, 0, 0, 0, 1, 0, 0, 0, 7, 8, 9, 10];
+        var f = StageFilm.Parse(ok)!;
+        Assert.Equal((1280, 800, 24, 2), (f.Width, f.Height, f.Fps, f.Count));
+        Assert.Equal(new byte[] { 7, 8, 9 }, f.Frame(0).ToArray());
+        Assert.Equal(new byte[] { 10 }, f.Frame(1).ToArray());
+        Assert.Equal((0, 0, 1, 1), (f.At(-1), f.At(0.04), f.At(0.042), f.At(99)));
+        for (var n = 0; n < ok.Length; n++) Assert.Null(StageFilm.Parse(ok[..n]));
+        Assert.Null(StageFilm.Parse([.. ok, 0]));
+        foreach (var (at, v) in new[] { (0, 0), (8, 0), (10, 0), (12, 0), (15, 255), (16, 200) }) { var b = (byte[])ok.Clone(); b[at] = (byte)v; Assert.Null(StageFilm.Parse(b)); }
     }
 
     [Fact]
-    public void Screens_match_the_python_recipe()
+    public void Incomplete_or_unsafe_entries_are_left_out()
     {
-        var src = new byte[300 * 200 * 3];
-        for (var y = 0; y < 200; y++)
-            for (var x = 0; x < 300; x++)
-                (src[(y * 300 + x) * 3], src[(y * 300 + x) * 3 + 1], src[(y * 300 + x) * 3 + 2]) = ((byte)(x * 5), (byte)(y * 3 + x), (byte)((x / 20 + y / 20) % 2 == 1 ? 230 : 25));
-        using var z = new GZipStream(File.OpenRead(Path.Combine(AppContext.BaseDirectory, "data", "library-screens.bin.gz")), CompressionMode.Decompress);
-        var golden = new byte[2 * 128 * 128 * 3];
-        z.ReadExactly(golden);
-        var ours = OrbOptics.Screen(src, 300, 200, 0.7, 0.4, n: 128).Concat(OrbOptics.Screen(src, 300, 200, 0.5, 0.5, inset: true, gain: 1.6, n: 128)).ToArray();
-        Assert.Equal(golden.Length, ours.Length);
-        Assert.True(golden.Zip(ours, (a, b) => Math.Abs(a - b)).Max() <= 2);
+        foreach (var bad in new[] { "", "{", "[]", "null", "{}", "{\"pictures\":[]}" }) Assert.Empty(StageIndex.Parse(bad).Pictures);
+        var sha = new string('a', 64);
+        string E(string still, string film = "a.film", string tint = "[1,2,3]") => $$"""{"still":"{{still}}","stillSha256":"{{sha}}","width":1920,"height":1200,"film":"{{film}}","filmBytes":5,"filmSha256":"{{sha}}","tint":{{tint}}}""";
+        var x = StageIndex.Parse($$"""{"pictures":{"ok":{{E("a.jpg")}},"up":{{E("../a.jpg")}},"abs":{{E("C:a.jpg")}},"tint":{{E("a.jpg", tint: "[1,2]")}},"big":{{E("a.jpg", tint: "[1,2,300]")}},"film":{{E("a.jpg", "..\\\\a.film")}},"none":{} } }""");
+        Assert.Equal(["film", "ok"], x.Pictures.Keys.Order(StringComparer.Ordinal));
+        Assert.Null(x.For("film")!.Film);
+        Assert.Null(x.For("nobody"));
     }
 
     [Fact]
-    public void The_desktop_layers_look_like_the_shader()
+    public void The_names_spread_over_one_line_or_wrap_and_never_overlap()
     {
-        var dir = Path.Combine(AppContext.BaseDirectory, "library", "glass");
-        var (sw, _, screen) = Png(Path.Combine(dir, "golden-screen.png"));
-        var (gw, _, golden) = Png(Path.Combine(dir, "golden.png"));
-        var (lw, _, glass) = Png(Path.Combine(dir, "glass.png"));
-        Assert.Equal((256, 512), (gw, lw));
-        var rgb = new byte[sw * sw * 3];
-        for (var i = 0; i < sw * sw; i++) Array.Copy(screen, i * 4, rgb, i * 3, 3);
-        var inside = OrbOptics.Refract(rgb, sw, gw, (22, 22, 22));
-        double sum = 0, worst = 0; var count = 0;
-        for (var y = 0; y < gw; y++)
-            for (var x = 0; x < gw; x++)
+        double[] w = [40, 38, 45, 26, 40, 9, 22, 24, 36, 52, 38, 28, 46, 90, 58];
+        for (double a = 60; a < 4000; a += 13)
+        {
+            var s = StageRow.Place(w, a, 14, 120);
+            for (var i = 0; i < w.Length; i++)
             {
-                var r = Math.Sqrt(Math.Pow((x + 0.5) / 128 - 1, 2) + Math.Pow((y + 0.5) / 128 - 1, 2));
-                if (r > 0.97) continue;
-                for (var k = 0; k < 3; k++)
-                {
-                    double a = 0, c = 0;   // the 512 px layer, reduced premultiplied
-                    for (var s = 0; s < 4; s++) { var o = ((2 * y + s / 2) * lw + 2 * x + s % 2) * 4; a += glass[o + 3] / 4.0; c += glass[o + k] * glass[o + 3] / 255.0 / 4; }
-                    var ours = c + inside[(y * gw + x) * 3 + k] * (1 - a / 255);
-                    var at = (y * gw + x) * 4;
-                    var theirs = golden[at + k] * golden[at + 3] / 255.0 + 22 * (1 - golden[at + 3] / 255.0);
-                    var d = Math.Abs(ours - theirs);
-                    sum += d; count++; worst = Math.Max(worst, d);
-                }
+                Assert.True(s[i].X >= 0 && (s[i].X + w[i] <= a + 0.001 || s[i].X == 0), $"{a}: {i} leaves the window");
+                if (i > 0) Assert.True(s[i].Row == s[i - 1].Row ? s[i].X >= s[i - 1].X + w[i - 1] + 13.99 : s[i].Row == s[i - 1].Row + 1 && s[i].X == 0);
             }
-        // WPF blends in sRGB, the shader in linear light: on this deliberately saturated screen that alone is a few levels
-        Assert.True(sum / count < 9 && worst < 70, $"mean difference {sum / count:0.0} of 255, worst {worst:0}");
+        }
+        Assert.Equal(0, StageRow.Place(w, 1208, 14, 120)[^1].Row);         // a 1280 window keeps one line
+        Assert.Empty(StageRow.Place([], 100, 14, 120));
+        Assert.Equal((-1, 0, 2, 1), (StageRow.Step(0, 0, 1), StageRow.Step(0, 3, -1), StageRow.Step(2, 3, 1), StageRow.Step(0, 3, 1)));
     }
 
-    internal static (int W, int H, byte[] Rgba) Png(string file)
+    [Fact]
+    public void The_list_keeps_a_margin_at_every_width()
     {
-        var b = File.ReadAllBytes(file);
-        int w = 0, h = 0;
-        using var idat = new MemoryStream();
-        for (var p = 8; p < b.Length;)
-        {
-            var n = BinaryPrimitives.ReadInt32BigEndian(b.AsSpan(p));
-            var type = Encoding.ASCII.GetString(b, p + 4, 4);
-            if (type == "IHDR") (w, h) = (BinaryPrimitives.ReadInt32BigEndian(b.AsSpan(p + 8)), BinaryPrimitives.ReadInt32BigEndian(b.AsSpan(p + 12)));
-            if (type == "IDAT") idat.Write(b, p + 8, n);
-            p += n + 12;
-        }
-        idat.Position = 0;
-        using var z = new ZLibStream(idat, CompressionMode.Decompress);
-        var o = new byte[w * h * 4];
-        for (var y = 0; y < h; y++) { Assert.Equal(0, z.ReadByte()); z.ReadExactly(o, y * w * 4, w * 4); }
-        return (w, h, o);
+        foreach (var (w, start) in new[] { (390.0, 16.0), (760, 28), (1280, 28), (1920, 280), (0, 0), (double.NaN, 0) }) Assert.Equal(start, ListLayout.For(w).Start);
     }
 }
 

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#161616">
+<meta name="theme-color" content="#0a0a0b">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="4 Audio">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://raw.githubusercontent.com data:; connect-src 'self'; style-src 'self'; script-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://raw.githubusercontent.com data:; connect-src 'self'; media-src 'self' blob:; style-src 'self'; script-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>4 Audio Launcher</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.ico" sizes="16x16 32x32 48x48">
@@ -20,7 +20,7 @@
 </head>
 <body>
 <header class="top">
-  <img class="mark" src="icons/4_white.png" alt="4 Audio" width="22" height="28">
+  <img class="mark" src="mark.png" alt="4 Audio" width="22" height="28">
   <h1 id="title" tabindex="-1">Library</h1>
   <div class="top-actions" id="topActions"></div>
 </header>
@@ -28,15 +28,17 @@
 <main id="main">
   <!-- Library -->
   <section id="view-library" class="view" aria-labelledby="title" hidden>
+    <div id="stage" class="stage" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Plug-ins and applications"></div>
+    <div id="names" class="names" role="group" aria-label="Go to"></div>
+  </section>
+
+  <!-- Library: everything as a list -->
+  <section id="view-all" class="view" aria-labelledby="title" hidden>
     <div class="search">
       <input id="findPlugin" type="search" placeholder="Search the Library" autocomplete="off" enterkeyhint="search" aria-label="Search the Library">
-      <button id="showNames" class="chip-btn" aria-pressed="false">Show names</button>
     </div>
-    <p id="libStatus" class="status" role="status" aria-live="polite"></p>
-    <div id="orbs"></div>
+    <div id="allList"></div>
     <div id="noOrbs" class="empty" hidden><p>Nothing matches your search.</p><button id="clearFind" class="btn">Clear search</button></div>
-    <p id="noPlugins" class="empty" hidden>The plug-ins appear here after the first check for updates.</p>
-    <button id="retry3d" class="btn wide" hidden>Turn the 3D view back on</button>
   </section>
 
   <!-- Prompts: list -->
@@ -89,7 +91,7 @@
 
 <nav class="tabs" aria-label="Sections">
   <button class="tab" data-tab="library">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M7.5 9.5a5.5 5.5 0 0 1 4-2.8"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7z M3.5 7v10 M20.5 7v10"/></svg>
     <span>Library</span>
   </button>
   <button class="tab" data-tab="prompts">

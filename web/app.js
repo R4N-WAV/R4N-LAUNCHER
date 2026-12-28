@@ -319,7 +319,7 @@ async function check() {
   const btn = $('checkBtn');
   btn.disabled = true; btn.textContent = 'Checking…';
   setStatus('Checking the catalog…');
-  library.scene.setChecking(true);
+  document.body.classList.add('checking');
   checking = (async () => {
     if (!navigator.onLine) throw Object.assign(new Error('offline'), { why: 'You are offline.' });
     const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 20_000);
@@ -368,18 +368,21 @@ async function check() {
     setStatus(`${e.why} ${cat ? `Showing the catalog checked ${ago(cat.checkedUtc)}.` : ''}`.trim(), 'err');
   } finally {
     checking = null; btn.disabled = false; btn.textContent = 'Check for updates';
-    library.scene.setChecking(false);
+    document.body.classList.remove('checking');
     renderUpdates(true);
-    if (tabView === 'library') { library.render(); library.showBalls(); }
+    library.render();
+    if (tabView === 'library' || tabView === 'all') toast($('checkStatus').textContent);
+    if (tabView === 'all') library.renderAll();
+    if (tabView === 'product') renderProduct(decode(location.hash.split('/')[2] || ''));
   }
 }
 let statusKeep = false;
-function setStatus(text, kind = '') { for (const s of [$('checkStatus'), $('libStatus')]) { s.textContent = text; s.className = 'status ' + kind; } statusKeep = true; }
+function setStatus(text, kind = '') { const s = $('checkStatus'); s.textContent = text; s.className = 'status ' + kind; statusKeep = true; }
 $('checkBtn').addEventListener('click', check);
 
 function renderUpdates(fromCheck) {
   if (!fromCheck && !statusKeep) {
-    for (const s of [$('checkStatus'), $('libStatus')]) s.className = 'status', s.textContent = cat ? `Last checked ${ago(cat.checkedUtc)}` + (updateCount() ? ` · ${plural(updateCount(), 'update')} for you` : '') : 'Not checked on this phone yet.';
+    const s = $('checkStatus'); s.className = 'status'; s.textContent = cat ? `Last checked ${ago(cat.checkedUtc)}` + (updateCount() ? ` · ${plural(updateCount(), 'update')} for you` : '') : 'Not checked on this phone yet.';
   }
   const changes = load(KEY.changes, null);
   const box = $('changes');
@@ -416,12 +419,18 @@ function renderUpdates(fromCheck) {
 function renderProduct(id) {
   const p = products().find((x) => x.productId === id);
   const v = $('view-product');
-  if (!p) return false;
+  if (!p) {                                             // before the first check: what came with this page
+    const k = !products().length && data.known.find((x) => x.id === id);
+    if (!k) return false;
+    v.replaceChildren(...[library.hero(id), el('h2', {}, k.name), el('p', { class: 'purpose' }, k.purpose), el('p', { class: 'hint' }, 'Its versions appear here after the first check for updates.'),
+      el('button', { class: 'btn primary wide', onclick: check }, 'Check for updates')].filter(Boolean));
+    return true;
+  }
   const rels = releasesOf(p), l = rels[0], pr = p.presentation || {};
   const have = mine[p.productId] || '';
   const sel = el('select', { 'aria-label': `The version of ${p.displayName} you have`, onchange: (e) => {
     if (e.target.value) mine[p.productId] = e.target.value; else delete mine[p.productId];
-    store(KEY.mine, mine); renderProduct(id); library.showBalls(); renderUpdates();
+    store(KEY.mine, mine); renderProduct(id); renderUpdates();
   } },
   el('option', { value: '' }, 'Not set'),
   el('option', { value: 'none', selected: have === 'none' }, 'Not installed'),
@@ -434,7 +443,7 @@ function renderProduct(id) {
     : hasUpdate(p) ? `Update to ${l.version} on the PC with the 4 Audio Launcher.`
     : cmpVer(have, l.version) > 0 ? 'Newer than the latest published version (a local build).' : 'Up to date.';
   v.replaceChildren(...[
-    library.ball(id, 'hero'),
+    library.hero(id),
     el('h2', {}, p.displayName),
     el('p', { class: 'cat' }, p.category || ''),
     el('p', { class: 'purpose' }, pr.purpose || p.description || ''),
@@ -456,23 +465,21 @@ function renderProduct(id) {
 
 // ---------------------------------------------------------------------------------------------- the Library
 
-const prefs = plain(load(KEY.view, {}));               // { tab, names, seen: { productId: version } }
+const prefs = plain(load(KEY.view, {}));               // { tab, stage: the page of the Library that was open last }
 const savePrefs = () => { try { localStorage.setItem(KEY.view, JSON.stringify(prefs)); } catch { /* only looks */ } };
 const map = readMap(data.map);
 const library = makeLibrary({
   el, go: (...a) => go(...a), toast, copyText, data, map, prefs, savePrefs, products,
   base: new URL('./', location.href.split('#')[0]).href,
   derived: () => plain(cat && cat.orbs),
-  status(id) {
-    const p = products().find((x) => x.productId === id), l = p && latestOf(p);
-    return !l ? 'Plug-in' : hasUpdate(p) ? `Plug-in, update to ${l.version} available` : `Plug-in, latest ${l.version}`;
+  /** What this phone knows about a plug-in: a sentence, a short form, and whether an update is out for it. */
+  state(id) {
+    const p = products().find((x) => x.productId === id), l = p && latestOf(p), have = mine[id], update = !!p && hasUpdate(p);
+    if (!l) return products().length ? { text: 'Nothing published yet.', short: 'Nothing published yet', update } : { text: 'Its latest version appears after the first check.', short: 'Not checked yet', update };
+    const text = update ? `You have ${have}. Version ${l.version} is ready on your PC.` : !have || have === 'none' ? `Latest version ${l.version}.`
+      : cmpVer(have, l.version) > 0 ? `You have ${have}, newer than the latest, ${l.version}.` : `You have the latest, ${have}.`;
+    return { text, short: update ? `${have} → ${l.version}` : `Latest ${l.version}`, update };
   },
-  /** The version a checked refresh brought for this plug-in, until its glint was shown once. */
-  changed(id) {
-    const p = products().find((x) => x.productId === id), c = (plain(load(KEY.changes, null)).list || []).find((x) => p && x.name === p.displayName);
-    return c && plain(prefs.seen)[id] !== c.to ? c.to : null;
-  },
-  sawChange(id, to) { prefs.seen = { ...plain(prefs.seen), [id]: to }; savePrefs(); },
   /** The address of the bottom tab an application has. */
   tabOf: (id) => { const a = Object.keys(APPS).find((k) => APPS[k] === id); return a ? HOME[a] : null; },
   links: () => plain(load(KEY.links, {})),
@@ -529,6 +536,7 @@ function leaveEditor(hash) {
 }
 const back = (tab) => (state().depth ? history.back() : go(HOME[tab], true));
 const topButtons = (...list) => $('topActions').replaceChildren(...list);
+const icon = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; };
 const backBtn = (tab) => el('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back(tab) }, '‹');
 
 function route() {
@@ -548,7 +556,7 @@ function route() {
     actions = [el('button', { class: 'icon-btn text', onclick: () => back('prompts') }, 'Done')];
   } else if (view === 'product') {
     if (arg === null || !renderProduct(arg)) return other(HOME.updates);
-    title = products().find((x) => x.productId === arg).displayName; tab = state().tab === 'library' ? 'library' : 'updates'; actions = [backBtn(tab)];
+    title = (products().find((x) => x.productId === arg) || { displayName: data.known.find((x) => x.id === arg)?.name }).displayName; tab = state().tab === 'library' ? 'library' : 'updates'; actions = [backBtn(tab)];
   } else if (view === 'tool') {
     const t = arg !== null && library.renderTool(arg);
     if (!t) return other(HOME.library);
@@ -556,8 +564,11 @@ function route() {
   } else if (APPS[view]) { title = map.tools.find((x) => x.id === APPS[view]).name;
   } else if (view === 'updates') { title = 'Updates'; if (!checking) statusKeep = false; }
   else if (view === 'library') {
-    title = 'Library'; if (!checking) statusKeep = false; renderUpdates(); library.render();
-    actions = [el('button', { class: 'icon-btn', 'aria-label': 'Check for updates', onclick: check }, el('span', { class: 'check-icon', 'aria-hidden': 'true' }, '↻'))];
+    title = 'Library'; if (!checking) statusKeep = false; library.render();
+    actions = [el('button', { class: 'icon-btn', 'aria-label': 'Search and list', onclick: () => go('#/all', false, 'library') }, icon('M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z M15.5 15.5L20 20')),
+      el('button', { class: 'icon-btn check-icon', 'aria-label': 'Check for updates', onclick: check }, icon('M20 12a8 8 0 1 1-2.3-5.6 M20 4v5h-5'))];
+  } else if (view === 'all') {
+    title = 'All'; tab = 'library'; library.renderAll(); actions = [backBtn('library')];
   } else {
     view = tab = 'prompts'; title = 'Prompts'; db = read(); renderPrompts();
     actions = [el('button', { class: 'icon-btn', 'aria-label': 'Import and export', onclick: openSheet }, '⋯')];
@@ -566,18 +577,17 @@ function route() {
   tabView = view; at = location.hash;
   for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== `view-${view === 'prompt' ? 'editor' : view}`;
   showApp(APPS[view] ? view : null);
-  $('main').classList.toggle('wide', view === 'library');
+  document.body.classList.toggle('on-stage', view === 'library');
   for (const t of document.querySelectorAll('.tab')) if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   $('title').textContent = title; document.title = view === 'library' ? '4 Audio Launcher' : `${title} - 4 Audio Launcher`;
   topButtons(...actions);
   if (view === 'updates') renderUpdates();
   if (HOME[view] && prefs.tab !== view) { prefs.tab = view; savePrefs(); }
-  if (view === 'library') library.render();              // now that its width is known
+  if (view === 'library') library.show(); else library.hide();
   window.scrollTo(0, state().y || 0);
-  library.showBalls();
   if (view === 'prompt') { if (ed.draft) setTimeout(() => $('edTitle').focus(), 50); }
-  else if (moved) {                                      // the ball that was opened, else the heading of the new page
-    const from = view === 'library' && lastOpened && $('orbs').querySelector(`[data-id="${CSS.escape(lastOpened)}"]`);
+  else if (moved) {                                      // the button or row that was used, else the heading of the new page
+    const from = lastOpened && (view === 'library' ? $('stage').querySelector(`[data-id="${CSS.escape(lastOpened)}"] .details`) : view === 'all' ? $('allList').querySelector(`[data-id="${CSS.escape(lastOpened)}"]`) : null);
     (from || $('title')).focus({ preventScroll: true });
   }
   if (view === 'product' || view === 'tool') lastOpened = arg;
@@ -595,7 +605,7 @@ window.addEventListener('storage', (e) => {              // another tab changed 
   if (e.key === KEY.mine || e.key === KEY.catalog) {
     mine = plain(load(KEY.mine, {})); const c = load(KEY.catalog, null); if (c && validFeed(c.feed)) cat = c;
     renderUpdates();
-    if (tabView === 'library') { library.render(); library.showBalls(); }
+    library.render(); if (tabView === 'all') library.renderAll();
   }
 });
 
@@ -625,7 +635,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
     watch(r.installing);                              // another tab may have started it
     r.addEventListener('updatefound', () => watch(r.installing));
   }).catch(() => {});
-  sw.ready.then((r) => { if (!(navigator.connection && navigator.connection.saveData)) setTimeout(() => r.active.postMessage('keep-pictures'), 4000); }).catch(() => {});
+  sw.ready.then((r) => { if (!(navigator.connection && navigator.connection.saveData)) setTimeout(() => r.active.postMessage('keep-pictures'), 6000); }).catch(() => {});
   let going = false;
   const reload = () => { if (!going && flushEditor()) { going = true; location.reload(); } };
   sw.addEventListener('controllerchange', () => {

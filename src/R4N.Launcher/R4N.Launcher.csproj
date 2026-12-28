@@ -31,10 +31,10 @@
          packaged as the offline baseline; every asset is checked against its digest before it is shown -->
     <Resource Include="..\..\catalog\presentation\*.json" Link="Presentation\%(Filename)%(Extension)" />
     <Resource Include="..\..\catalog\presentation\assets\**\*.jpg;..\..\catalog\presentation\assets\**\*.png" Link="Presentation\assets\%(RecursiveDir)%(Filename)%(Extension)" />
-    <!-- the glass balls: the screens inside them, the shared glass and light (library/orbs.py, library/glass/bake.js),
-         and the screenshots of the applications -->
-    <Resource Include="..\..\library\art\*.jpg;..\..\library\art\index.json" Link="Library\art\%(Filename)%(Extension)" />
-    <Resource Include="..\..\library\glass\glass.png;..\..\library\glass\cast.png" Link="Library\glass\%(Filename)%(Extension)" />
+    <!-- the Library's pictures and the short films that end on them (library/stage), and the applications' screenshots -->
+    <Resource Include="..\..\library\art\index.json" Link="Library\art\index.json" />
+    <Resource Include="..\..\library\stage\*.jpg;..\..\library\stage\index.json" Link="Library\stage\%(Filename)%(Extension)" />
     <Resource Include="..\..\library\media\**\*.jpg" Link="Library\media\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Content Include="..\..\library\stage\*.film" Link="Stage\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

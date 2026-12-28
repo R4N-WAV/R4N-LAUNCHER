@@ -147,6 +147,14 @@ function Find-ById($p, [string] $id, [int] $tries = 50) {
   return $null
 }
 
+# Home shows one picture: a plug-in is chosen by its name under it, and its page opens with Details. In the list the page
+# opens directly. Returns the control that opens the page.
+function Page-Button($p, [string] $name, [int] $tries = 10) {
+  $n = Find-Element $p "Show $name" 2
+  if ($n) { Select-Element $n; Start-Sleep -Milliseconds 250 }
+  return Find-Element $p "Open $name" $tries
+}
+
 function Focused-Name { $f = [System.Windows.Automation.AutomationElement]::FocusedElement; if ($f) { $f.Current.Name } else { "" } }
 
 function Visible($p, [string] $name) {
@@ -202,9 +210,6 @@ $result = [ordered]@{
 
 if (-not $BaselineOnly) {
 # 1. first launch (catalog downloaded and verified): the 1.2.0 flows, with screenshots and checks
-# The pictures and UI checks draw the balls as meshes even without a graphics card (WPF's software renderer). That
-# shows what the scene looks like; it is not evidence of hardware rendering, and the timed runs below do not do it.
-$env:R4N_LAUNCHER_FORCE3D = '1'
 $frames = Join-Path $Out 'frames.jsonl'
 if (Test-Path $frames) { Remove-Item $frames }
 $env:R4N_LAUNCHER_FRAMES = $frames
@@ -217,7 +222,6 @@ $fp = $first.Process
 Start-Sleep -Seconds 8
 
 function Rect-Of($p) { $q = New-Object W+RECT; [W]::GetWindowRect($p.MainWindowHandle, [ref] $q) | Out-Null; "$($q.L),$($q.T) $($q.R - $q.L)x$($q.B - $q.T)" }
-function Hover($e) { $b = $e.Current.BoundingRectangle; [W]::SetCursorPos([int]($b.X + $b.Width * 0.62), [int]($b.Y + $b.Width * 0.4)) | Out-Null; Start-Sleep -Milliseconds 700 }
 function Snap($p, [string] $file) {   # like Save-Window, with the pointer left where it is
   $q = New-Object W+RECT; [W]::GetWindowRect($p.MainWindowHandle, [ref] $q) | Out-Null
   $bmp = New-Object System.Drawing.Bitmap ($q.R - $q.L), ($q.B - $q.T); $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -225,7 +229,6 @@ function Snap($p, [string] $file) {   # like Save-Window, with the pointer left 
 }
 
 # the first thing the producer sees: maximized, then a clearly smaller window on Restore
-$checks.scene = $first.Metrics.scene
 $checks.opensMaximized = ($first.Metrics.windowState -eq 'Maximized')
 $checks.maximizedRect = Rect-Of $fp
 Save-Window $fp (Join-Path $Out 'first-launch.png')
@@ -236,24 +239,36 @@ $checks.restoredRect = Rect-Of $fp
 $checks.restoredAsPlanned = ($checks.restoredRect -like "*$($first.Metrics.normal)")
 Save-Window $fp (Join-Path $Out 'restored.png')
 
-# the balls: the name on hover and on keyboard focus, always-on names, the Manage rows
-$ringo = Find-Element $fp 'Open Ringo' 10
-if ($ringo) { Hover $ringo; Snap $fp (Join-Path $Out 'orb-hover.png'); $checks.orbHelp = $ringo.Current.HelpText }
-[W]::SetCursorPos(2000, 2000) | Out-Null
-$search = Find-Element $fp 'Search plug-ins' 5
-if ($search) { $search.SetFocus(); for ($k = 0; $k -lt 8; $k++) { [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 120; if ((Focused-Name) -like 'Open *') { break } }
-  $checks.tabReachesOrbs = Focused-Name; Start-Sleep -Milliseconds 400; Snap $fp (Join-Path $Out 'orb-focus.png') }
+# the pictures: every name under them, the arrow keys, each picture at rest, and one film while it plays
+$checks.view = "$($first.Metrics.view), starts with $($first.Metrics.stageItem)"
+$checks.names = @(Get-Names $fp | Where-Object { $_ -like 'Show *' -and $_ -notlike 'Show as *' } | Select-Object -Unique) -join ', '
+$max0 = Find-Element $fp 'Maximize' 5; if ($max0) { Invoke-Element $max0 | Out-Null; Start-Sleep -Seconds 1 }
+foreach ($name in 'Anbu', 'MQ-5', 'Neethi', 'Isai', 'Thudi', 'X', 'Cry', 'IH1', 'Kural', 'Ninaivu', 'Ringo', 'Arai', 'Atelier', 'Audio Gallery', 'SAMPLE') {
+  $n = Find-Element $fp "Show $name" 5
+  if (-not $n) { $checks["picture_$name"] = 'name not found'; continue }
+  Select-Element $n
+  if ($name -in 'MQ-5', 'IH1') { [W]::SetCursorPos(2000, 2000) | Out-Null; Start-Sleep -Milliseconds 1100; Snap $fp (Join-Path $Out "film-$($name.ToLower()).png") }
+  Start-Sleep -Milliseconds 3600
+  Save-Window $fp (Join-Path $Out ("picture-" + $name.ToLower().Replace(' ', '-') + ".png"))
+}
+$n = Find-Element $fp 'Show Cry' 5
+if ($n) { Select-Element $n; $n.SetFocus(); [System.Windows.Forms.SendKeys]::SendWait('{RIGHT}'); Start-Sleep -Milliseconds 300; $checks.arrowKey = "Cry, then $(Focused-Name)"
+  [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 200; $checks.tabFromNames = Focused-Name }
+$max0 = Find-Element $fp 'Restore' 5; if ($max0) { Invoke-Element $max0 | Out-Null; Start-Sleep -Seconds 1 }
 $sections = 'Mixing', 'Instrument', 'Effect', 'Tools & Applications', 'Other plugins'
-$checks.sections = @(Get-Names $fp | Where-Object { $sections -contains $_ } | Select-Object -Unique) -join ', '
-$checks.orbs = @(Get-Names $fp | Where-Object { $_ -like 'Open *' } | Select-Object -Unique) -join ', '
-$manage = Find-Element $fp 'Manage as a list' 5
-if ($manage) { Select-Element $manage; Start-Sleep -Seconds 2; Save-Window $fp (Join-Path $Out 'manage.png')
+$list = Find-Element $fp 'Show as a list' 5
+if ($list) { Invoke-Element $list | Out-Null; Start-Sleep -Seconds 2; Save-Window $fp (Join-Path $Out 'manage.png')
+  $checks.sections = @(Get-Names $fp | Where-Object { $sections -contains $_ } | Select-Object -Unique) -join ', '
   $checks.manageVersions = @(Get-Names $fp | Where-Object { $_ -match '^(Installed|Latest) ' } | Select-Object -First 18) -join '; '
-  $orbs = Find-Element $fp 'Show as orbs' 5; Select-Element $orbs; Start-Sleep -Seconds 1 }
+  $pics = Find-Element $fp 'Show as pictures' 5; Select-Element $pics; Start-Sleep -Seconds 1 }
+$find = Find-Element $fp 'Search the Library' 5
+if ($find) { Invoke-Element $find | Out-Null; Start-Sleep -Milliseconds 700; $checks.searchFocus = Focused-Name
+  $box = Find-Element $fp 'Search plug-ins' 5; if ($box) { Set-Text $box 'kural'; Start-Sleep -Milliseconds 600; $checks.searchFinds = @(Get-Names $fp | Where-Object { $_ -like 'Open *' } | Select-Object -Unique) -join ', ' }
+  [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Seconds 1; $checks.escapeEndsSearch = [bool](Find-Element $fp 'Show Kural' 5) }
 
 # the applications: their page, their link, nothing that looks like an installer
 foreach ($name in 'Audio Gallery', 'Arai', 'SAMPLE') {
-  $o = Find-Element $fp "Open $name" 10
+  $o = Page-Button $fp $name
   if (-not $o) { $checks["tool_$name"] = 'not found'; continue }
   Invoke-Element $o | Out-Null; Start-Sleep -Milliseconds 1500
   Save-Window $fp (Join-Path $Out ("tool-" + $name.ToLower().Replace(' ', '-') + ".png"))
@@ -295,7 +310,7 @@ if ($check) {
 }
 
 # plug-in page for Cry, then Home with the pointer: focus returns to Cry's cover, no history is added
-$open = Find-Element $fp 'Open Cry'
+$open = Page-Button $fp 'Cry'
 $checks.cryCard = [bool]$open
 if ($open) {
   $open.SetFocus()
@@ -323,7 +338,7 @@ if ($open) {
 
 # every product page (copy, art, screenshots), and timing of Check files on an installed product
 foreach ($name in @('Anbu', 'Atelier', 'Cry', 'IH1', 'Isai', 'Kural', 'MQ-5', 'Neethi', 'Ninaivu', 'Ringo', 'Thudi', 'X')) {
-  $o = Find-Element $fp "Open $name" 5
+  $o = Page-Button $fp $name 5
   if (-not $o) { $checks["page_$name"] = 'card not found'; continue }
   Invoke-Element $o | Out-Null; Start-Sleep -Milliseconds 1500
   Save-Window $fp (Join-Path $Out ("page-" + $name.ToLower() + ".png"))
@@ -334,7 +349,7 @@ foreach ($name in @('Anbu', 'Atelier', 'Cry', 'IH1', 'Isai', 'Kural', 'MQ-5', 'N
 # Check files: ten quick successes on a healthy installation (busy for the sampled 2-3 s floor), and one on a
 # damaged installation (the acceptance run leaves one damaged), which must report at once
 function Time-Check($name) {
-  $o = Find-Element $fp "Open $name" 5
+  $o = Page-Button $fp $name 5
   if (-not $o) { return $null }
   Invoke-Element $o | Out-Null; Start-Sleep -Milliseconds 1200
   $cf = Find-Element $fp 'Check files' 3
@@ -387,7 +402,7 @@ if ($restore) { Invoke-Element $restore | Out-Null; Start-Sleep -Seconds 1 }
 # opening and closing pages 50 times keeps nothing behind
 $mem = @()
 for ($k = 1; $k -le 50; $k++) {
-  $o = Find-Element $fp $(if ($k % 5 -eq 0) { 'Open SAMPLE' } else { 'Open Cry' }) 10
+  $o = Page-Button $fp $(if ($k % 5 -eq 0) { 'SAMPLE' } else { 'Cry' })
   if (-not $o) { break }
   Invoke-Element $o | Out-Null; Start-Sleep -Milliseconds 350
   $b = Find-Element $fp $(if ($k % 5 -eq 0) { 'Back to the Library' } else { 'Back to all plug-ins' }) 10; if ($b) { Invoke-Element $b | Out-Null }; Start-Sleep -Milliseconds 350
@@ -428,6 +443,7 @@ if ($settings) {
 }
 
 # Install multiple: a fresh, empty selection; Select all eligible; nothing is run here
+$list = Find-Element $fp 'Show as a list' 5; if ($list) { Invoke-Element $list | Out-Null; Start-Sleep -Seconds 1 }
 $multi = Find-Element $fp 'Install multiple' 10
 if ($multi -and $multi.Current.IsEnabled) {
   Invoke-Element $multi | Out-Null; Start-Sleep -Milliseconds 800
@@ -438,6 +454,7 @@ if ($multi -and $multi.Current.IsEnabled) {
   $cancel = Find-Element $fp 'Cancel batch' 10
   if ($cancel) { Invoke-Element $cancel | Out-Null; Start-Sleep -Milliseconds 600 }
 } else { $checks.batchStartsEmpty = 'not run: nothing installable (all installed)' }
+$pics = Find-Element $fp 'Show as pictures' 5; if ($pics) { Select-Element $pics; Start-Sleep -Seconds 1 }
 
 # Prompts: create, save, open the same prompt again with a click on its (already selected) row; Unicode body;
 # then Home by keyboard from a prompt with unsaved text is refused until the producer decides (here: the editor is saved first)
@@ -487,10 +504,10 @@ $result.checks = $checks
 # closed as a normal window, opens maximized again
 $again = Start-Launcher (Join-Path $Out 'm-again.json')
 $checks.opensMaximizedAfterClosingNormal = ($again.Metrics.windowState -eq 'Maximized')
-$manage = Find-Element $again.Process 'Manage as a list' 10
-if ($manage) { Select-Element $manage; Start-Sleep -Seconds 1 }
+$manage = Find-Element $again.Process 'Show as a list' 10
+if ($manage) { Invoke-Element $manage | Out-Null; Start-Sleep -Seconds 1 }
 Stop-Launcher $again.Process
-# started in Manage, where no balls are drawn: a page still shows its own, and Back returns to the row
+# started in the list, where no picture is up: a page still shows its own, and Back returns to the row
 $m = Start-Launcher (Join-Path $Out 'm-manage.json')
 $d = Find-Element $m.Process 'Cry details' 20
 $checks.startsInManage = [bool]$d
@@ -498,12 +515,12 @@ if ($d) {
   Invoke-Element $d | Out-Null; Start-Sleep -Seconds 2
   $file = Join-Path $Out 'page-from-manage.png'; Save-Window $m.Process $file
   $bmp = [System.Drawing.Bitmap]::FromFile($file); $blue = 0       # Cry's panel is blue; nothing else on this page's left half is
-  for ($x = 0; $x -lt $bmp.Width / 2; $x += 4) { for ($y = 40; $y -lt [math]::Min(460, $bmp.Height); $y += 4) { $c = $bmp.GetPixel($x, $y); if ($c.B -gt 110 -and $c.B -gt $c.R + 50) { $blue++ } } }
-  $bmp.Dispose(); $checks.pageFromManageShowsBall = ($blue -gt 200); $checks.pageFromManageBluePoints = $blue
+  for ($x = 0; $x -lt $bmp.Width / 2; $x += 4) { for ($y = 60; $y -lt [math]::Min(460, $bmp.Height); $y += 4) { $c = $bmp.GetPixel($x, $y); if ($c.B -gt 110 -and $c.B -gt $c.R + 50) { $blue++ } } }
+  $bmp.Dispose(); $checks.pageFromListShowsPicture = ($blue -gt 200); $checks.pageFromListBluePoints = $blue
   $b = Find-Element $m.Process 'Back to all plug-ins' 10; if ($b) { Invoke-Element $b | Out-Null; Start-Sleep -Seconds 1 }
   $checks.manageReturnFocus = Focused-Name
 }
-$orbs = Find-Element $m.Process 'Show as orbs' 5; if ($orbs) { Select-Element $orbs; Start-Sleep -Seconds 1 }
+$pics = Find-Element $m.Process 'Show as pictures' 5; if ($pics) { Select-Element $pics; Start-Sleep -Seconds 1 }
 Stop-Launcher $m.Process
 
 # the same transitions with each motion setting (settings.json, as the Settings modal writes it)
@@ -516,11 +533,11 @@ if (Test-Path $sf) {
     $rm = Start-Launcher (Join-Path $Out "m-$mode.json")
     Start-Sleep -Seconds 4
     for ($k = 0; $k -lt 3; $k++) {
-      $open = Find-Element $rm.Process 'Open Cry' 20
+      $open = Page-Button $rm.Process 'Cry' 20
       if ($open) { Invoke-Element $open | Out-Null; Start-Sleep -Milliseconds 900; $back = Find-Element $rm.Process 'Back to all plug-ins' 20; if ($back) { Invoke-Element $back | Out-Null; Start-Sleep -Milliseconds 900 } }
     }
     # Back while the page is still entering (interrupts the running transition)
-    $open = Find-Element $rm.Process 'Open Cry' 20
+    $open = Page-Button $rm.Process 'Cry' 20
     if ($open) { Invoke-Element $open | Out-Null; Start-Sleep -Milliseconds 40; $back = Find-Element $rm.Process 'Back to all plug-ins' 20; if ($back) { Invoke-Element $back | Out-Null }; Start-Sleep -Seconds 1
       $checks["backDuringEntry_$mode"] = (Focused-Name) }
     Stop-Launcher $rm.Process
@@ -530,7 +547,6 @@ if (Test-Path $sf) {
   $js | ConvertTo-Json -Depth 5 | Set-Content $sf -Encoding UTF8
 }
 $env:R4N_LAUNCHER_FRAMES = ''
-$env:R4N_LAUNCHER_FORCE3D = ''
 $result.transitions = @(if (Test-Path $frames) { Get-Content $frames | ForEach-Object { $_ | ConvertFrom-Json } })
 } else { $result.checks = [ordered]@{ baselineOnly = $true }; $result.transitions = @() }
 
@@ -545,8 +561,8 @@ for ($i = 1; $i -le $WarmRuns; $i++) {
 $ff = $warm | ForEach-Object { $_.firstFrameMs } | Sort-Object
 $cr = $warm | ForEach-Object { $_.catalogReadyMs } | Sort-Object
 $result.warm = [ordered]@{ runs = $warm.Count; firstFrameMedianMs = $ff[[int]($ff.Count / 2)]; firstFrameWorstMs = $ff[-1]; firstFrameP95Ms = $ff[[math]::Ceiling($ff.Count * 0.95) - 1]; catalogReadyP95Ms = $cr[[math]::Ceiling($cr.Count * 0.95) - 1]
-                            firstOrbMedianMs = @($warm | ForEach-Object { $_.firstOrbMs } | Sort-Object)[[int]($warm.Count / 2)]; allOrbsMedianMs = @($warm | ForEach-Object { $_.allOrbsMs } | Sort-Object)[[int]($warm.Count / 2)]
-                            scene = $warm[0].scene; renderTier = $warm[0].renderTier
+                            pictureMedianMs = @($warm | ForEach-Object { $_.pictureMs } | Sort-Object)[[int]($warm.Count / 2)]
+                            view = $warm[0].view; renderTier = $warm[0].renderTier
                             catalogReadyMedianMs = $cr[[int]($cr.Count / 2)]; catalogReadyWorstMs = $cr[-1] }
 
 # 3. idle, visible, refresh complete; then minimized
@@ -574,7 +590,7 @@ Launcher $($result.exeVersion), installed size $($result.installedMiB) MiB (self
 |---|---|---|
 | First launch to verified, painted catalog (network) | report separately | first frame $($result.firstLaunch.firstFrameMs) ms, catalog ready $($result.firstLaunch.catalogReadyMs) ms |
 | Warm launch to cached catalog, $($result.warm.runs) runs | median <= 1500 ms | first frame median $($result.warm.firstFrameMedianMs) ms (worst $($result.warm.firstFrameWorstMs)); catalog ready median $($result.warm.catalogReadyMedianMs) ms (worst $($result.warm.catalogReadyWorstMs)) |
-| Balls (scene: $($result.warm.scene)) | report separately | first median $($result.warm.firstOrbMedianMs) ms, all median $($result.warm.allOrbsMedianMs) ms |
+| First picture up (view: $($result.warm.view)) | report separately | median $($result.warm.pictureMedianMs) ms |
 | Idle visible, $($result.idleVisible.seconds) s after $SettleSeconds s settling | <= 0.2 % of one core; private <= 120 MiB | CPU $($result.idleVisible.cpuPercentOfOneCore) %; private median $($result.idleVisible.privateMiBMedian) MiB (max $($result.idleVisible.privateMiBMax)); working set $($result.idleVisible.workingSetMiBMedian) MiB; $($result.idleVisible.samples) samples |
 | Minimized, $($result.idleMinimized.seconds) s | no periodic work | CPU $($result.idleMinimized.cpuPercentOfOneCore) %; private $($result.idleMinimized.privateMiBMedian) MiB |
 | After normal exit | 0 launcher processes | $($result.processesAfterExit) |

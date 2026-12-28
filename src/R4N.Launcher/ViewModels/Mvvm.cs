@@ -93,11 +93,11 @@ public sealed class ToneToBrush : IValueConverter
     public object ConvertBack(object? value, Type t, object? p, CultureInfo c) => throw new NotSupportedException();
 }
 
-/// <summary>From the width of a ball's cell: how far inside it a circle starts that is <see cref="Outside"/> DIP outside the glass.</summary>
-public sealed class OrbInset : IValueConverter
+/// <summary>Status on a picture: quiet states in the ordinary text colour, only what needs the producer in colour.</summary>
+public sealed class StageToneToBrush : IValueConverter
 {
-    public double Outside { get; set; }
-    public object Convert(object? value, Type t, object? p, CultureInfo c) => new Thickness(value is double d ? d * 0.05 - Outside : 0);
+    public object Convert(object? value, Type t, object? p, CultureInfo c) =>
+        Application.Current.FindResource(value switch { Tone.Attention => "Warn", Tone.Bad => "Error", _ => "Text" });
     public object ConvertBack(object? value, Type t, object? p, CultureInfo c) => throw new NotSupportedException();
 }
 

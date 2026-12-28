@@ -15,20 +15,22 @@ While the window is open, the only timers are a catalog check every 6 hours and,
   applications (`tool.*`). The desktop embeds it, the phone gets it from `library/build_site.py`. An ID that is not in
   it appears under *Other plugins*; a duplicate ID is shown once and logged. Applications never reach the operation
   engine.
-- **The pictures.** `library/orbs.py` crops the reviewed screenshot of each product to a square texture, named after
-  its content. A newer product page brings its own; the launcher crops that one itself (`OrbOptics`, held equal to the
-  Python version by a golden image).
-- **The glass.** `library/glass/orb.frag` traces a view ray through a clear ball lens in front of that picture and lights it
-  with neutral studio lights. The phone runs the shader on an indexed sphere in one WebGL2 canvas. WPF has no pixel
-  shaders for 3D, so `library/glass/bake.js` renders the same shader's reflections, rim and shadow into a shared
-  layer; each desktop ball is that layer on a sphere mesh around a second sphere that carries the refracted picture and
-  turns with the pointer. All balls live in one `Viewport3D` (`OrbScene`), placed from the real buttons after layout.
-- **Nothing runs while nothing moves.** Both scenes stop their frame clock when the last glide has ended. Without
-  hardware 3D, or after the graphics context was lost three times, the same buttons show still pictures.
+- **The desktop's pictures** (since 2.0.0-beta.2). `library/stage/` holds a still and a short silent film for every
+  product and application, made by `library/stage.py` from Blender renders (`library/stage/source/`). `StageView` shows
+  one at a time. The still is packaged in the program and checked by digest; the film (JPEG pictures in one
+  file, also checked) lies beside the program and ends exactly on the still. The launcher plays it itself: Windows' own
+  video player changed the colours, differently per PC. The words and buttons are ordinary controls bound to
+  the same view models as the list and never wait for a picture. No picture (a product newer than this build): the name
+  on a dark ground. Reduced motion, or a missing or damaged film: the still. On a slow PC late
+  pictures are skipped. At most three decoded stills are kept, and the player is gone as soon as the still is up.
+- **The phone** shows the same scenes, rendered upright (`library/stage/phone/`): native scroll snapping, one hardware-decoded
+  film at a time, everything stored on the phone ([web/README.md](../web/README.md)). `library/orbs.py` crops the reviewed
+  screenshot of each product to the small square picture of its list.
+- **Nothing runs while nothing moves.** Neither has a clock, decoder or timer between two choices.
 - **One ticket per operation.** `OperationLedger` gives every install, repair, removal or check its own ticket and
-  cancellation. A late callback of an older attempt changes nothing, and the ring around a ball only shows what the
+  cancellation. A late callback of an older attempt changes nothing, and progress only shows what the
   engine reported. Success is shown after a fresh look at the PC agrees with it.
-- **Preferences** (`library-view.json`): view, names, window size, and addresses entered for applications without a
+- **Preferences** (`library-view.json`): view, the picture that was up last, window size, and addresses entered for applications without a
   confirmed one. It is never exported or logged; `settings.json` stays as 1.x wrote it.
 
 ## Catalog: where versions come from

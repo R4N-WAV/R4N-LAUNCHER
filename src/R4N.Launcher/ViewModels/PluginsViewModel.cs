@@ -52,7 +52,7 @@ public sealed class PluginsViewModel : ObservableObject
     /// <summary>The applications of Tools and Applications: links with a page, never products.</summary>
     public IReadOnlyList<ToolViewModel> Tools { get; }
     public LibraryPreferences Prefs { get; }
-    public OrbArt Art { get; }
+    public StageArt Art { get; }
 
     public PresentationLibrary Pages { get; }
 
@@ -69,9 +69,8 @@ public sealed class PluginsViewModel : ObservableObject
         _prefsFile = Path.Combine(Path.GetDirectoryName(paths.SettingsFile)!, "library-view.json");
         Prefs = LibraryPreferences.Load(_prefsFile);
         foreach (var x in _map.Problems) _log.Warn($"library: {x}");
-        Art = new OrbArt(pages, _map, log);
+        Art = new StageArt(log);
         Tools = _map.Tools.Select(t => new ToolViewModel(this, t, _map, Prefs, SavePrefs)).ToList();
-        _ledger.Changed += (id, s) => Products.FirstOrDefault(p => p.Id == id)?.ShowOperation(s);
         _catalog.Changed += s => Application.Current.Dispatcher.BeginInvoke(() => OnCatalog(s));
         // audio: one clip at a time; a position timer runs only while something plays
         _audioTick = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
@@ -89,6 +88,7 @@ public sealed class PluginsViewModel : ObservableObject
     {
         Rebuild();                                        // the applications need no catalog
         OnCatalog(_catalog.LoadCache());                 // paint the cached catalog immediately
+        _starting = _catalog.Current.Feed is null;
         var feed = _catalog.Current.Feed;
         if (feed is not null)
         {
@@ -97,10 +97,13 @@ public sealed class PluginsViewModel : ObservableObject
         }
         _periodic.Start();
         if (_catalog.IsStale) await _catalog.RefreshAsync(manual: false);
+        _starting = false;
+        if (_stageItem is null) Rebuild();               // no catalog at all: the applications are still there
     }
 
     public void Stop()
     {
+        SavePrefs();                                      // the picture the producer left on
         _periodic.Stop();
         _player.Stop();
     }
@@ -276,7 +279,7 @@ public sealed class PluginsViewModel : ObservableObject
         RaiseCounts();
     });
 
-    // ---- the Library: sections of balls, or Manage rows --------------------------------------------------------
+    // ---- the Library: one picture at a time, or the list -------------------------------------------------------
 
     public IReadOnlyList<LibrarySectionViewModel> Sections { get; private set; } = [];
     /// <summary>What was shown before and after a change, so the view can keep the focus on the same product.</summary>
@@ -288,7 +291,7 @@ public sealed class PluginsViewModel : ObservableObject
     private void Rebuild()
     {
         var entries = Products.Select(p => new LibraryEntry(p.Id, p.Name, _map.SectionOf(p.Id), false, p.IsInstalled, p.HasUpdate, [p.Description, p.Category, p.Purpose]))
-            .Concat(_batch.Active ? [] : Tools.Select(t => new LibraryEntry(t.Id, t.Name, t.Tool.Section, true, false, false, [t.Purpose, .. t.Callouts.Select(c => c.Title)])));
+            .Concat(_batch.Active ? [] : Tools.Select(t => new LibraryEntry(t.Id, t.Name, t.Tool.Section, true, false, false, [t.Purpose, .. t.Callouts.Select(c => c.Title)]))).ToList();
         var view = LibraryProjection.Build(_map, entries, _filter, _search);
         foreach (var x in view.Problems) if (_reported.Add(x)) _log.Warn($"library: {x}");
         var shape = string.Join('|', view.Groups.Select(g => g.Id + ":" + string.Join(',', g.Ids)));
@@ -301,69 +304,94 @@ public sealed class PluginsViewModel : ObservableObject
             Raise(nameof(Sections));
             SectionsChanged?.Invoke(before, view.Order.ToList());
         }
+        RebuildStage(entries);
         RaiseCounts();
-        LoadOrbs();
     }
 
-    private int _orbPixels = 256;
-    /// <summary>The picture size of a ball in physical pixels; a sharper display asks for more.</summary>
-    public void SetOrbPixels(int px)
+    /// <summary>Everything, in the Library's fixed order; the list's filter and search do not hide it here.</summary>
+    public IReadOnlyList<ILibraryItem> StageItems { get; private set; } = [];
+    private ILibraryItem? _stageItem;
+    private bool _stageLoading;
+
+    /// <summary>The plug-in or application whose picture fills the window. The choice is kept for the next start.</summary>
+    public ILibraryItem? StageItem
     {
-        px = Math.Clamp((px + 63) / 64 * 64, 256, 512);
-        if (px <= _orbPixels) return;
-        _orbPixels = px;
-        LoadOrbs();
-    }
-
-    private readonly Dictionary<string, string> _orbKeys = new(StringComparer.Ordinal);
-    private int _orbsPending;
-    public int OrbsPending => _orbsPending;
-    public event Action? OrbLoaded;
-
-    /// <summary>Pictures for the balls, in the order they are shown, only what changed (at most two are prepared at once).</summary>
-    private void LoadOrbs()
-    {
-        if (!ShowOrbs && Selected is null && SelectedTool is null) return;
-        foreach (var item in Sections.SelectMany(g => g.Items))
+        get => _stageItem;
+        set
         {
-            var page = (item as ProductViewModel)?.Page;
-            var key = $"{Art.Key(item.Id, page)}@{_orbPixels}";
-            if (_orbKeys.TryGetValue(item.Id, out var had) && had == key) continue;
-            _orbKeys[item.Id] = key;
-            _ = Load(item, page, key);
-        }
-
-        async Task Load(ILibraryItem item, ProductPresentation? page, string key)
-        {
-            _orbsPending++;
-            var img = await Art.LoadAsync(item.Id, page, _orbPixels);
-            _orbsPending--;
-            if (_orbKeys.GetValueOrDefault(item.Id) != key) return;            // a newer picture is on its way
-            if (item is ProductViewModel p) p.ShowOrb(img, !Art.HasScreen(item.Id, page));
-            else if (item is ToolViewModel t) t.Orb = img;
-            OrbLoaded?.Invoke();
+            if (value is null || _stageLoading) return;          // the list lets go of its selection while it is refilled
+            if (Set(ref _stageItem, value)) Prefs.StageItem = value.Id;
         }
     }
+
+    private void RebuildStage(IEnumerable<LibraryEntry> entries)
+    {
+        if (_batch.Active) return;                               // a batch lists plug-ins only
+        var items = Products.Cast<ILibraryItem>().Concat(Tools).DistinctBy(i => i.Id).ToDictionary(i => i.Id, StringComparer.Ordinal);
+        var next = LibraryProjection.Build(_map, entries, "all", null).Order.Select(id => items[id]).ToList();
+        if (!next.SequenceEqual(StageItems))
+        {
+            _stageLoading = true;
+            StageItems = next;
+            Raise(nameof(StageItems));
+            _stageLoading = false;
+        }
+        // before the catalog is read only the applications are known: a remembered plug-in is waited for
+        var want = Prefs.StageItem ?? _stageItem?.Id;
+        var pick = next.FirstOrDefault(i => i.Id == want) ?? (Products.Count > 0 || _catalog.Current.Feed is not null || !_starting ? _stageItem is { } s && next.Contains(s) ? s : next.FirstOrDefault() : null);
+        if (pick is null) return;
+        var kept = Prefs.StageItem;
+        if (!ReferenceEquals(pick, _stageItem)) { _stageItem = pick; }
+        Prefs.StageItem = kept ?? pick.Id;
+        Raise(nameof(StageItem));
+    }
+
+    private bool _starting = true;
+
+    public void StepStage(int by)
+    {
+        var at = _stageItem is null ? -1 : StageItems.ToList().IndexOf(_stageItem);
+        if (StageRow.Step(at, StageItems.Count, by) is >= 0 and var i) StageItem = StageItems[i];
+    }
+
+    /// <summary>For the acceptance measurements: the first picture is up.</summary>
+    public event Action? PictureShown;
+    public bool PictureUp { get; private set; }
+    public void StageShown() { PictureUp = true; PictureShown?.Invoke(); }
 
     private bool _batchManage;
     /// <summary>Choosing several products needs their versions and actions, so a batch always shows the rows.</summary>
-    public bool ShowManage => Prefs.Mode == "manage" || _batchManage;
-    public bool ShowOrbs => !ShowManage;
-    public bool ModeOrbs { get => ShowOrbs; set { if (value) SetMode("orbs"); } }
+    public bool ShowManage => Prefs.Mode == "manage" || _batchManage || _searching;
+    public bool ShowStage => !ShowManage;
+    public bool ModeStage { get => ShowStage; set { if (value) SetMode("orbs"); } }        // "orbs": the word 2.0.0-beta.1 wrote for the start view
     public bool ModeManage { get => ShowManage; set { if (value) SetMode("manage"); } }
-    public bool ShowNames { get => Prefs.ShowNames; set { if (Prefs.ShowNames == value) return; Prefs.ShowNames = value; SavePrefs(); Raise(); } }
+    private bool _searching;
+    /// <summary>Search from the picture: the list, for this once; the view the producer chose stays chosen.</summary>
+    public ICommand SearchCommand => new RelayCommand(() => { if (!IsGrid) ClosePage(); if (!ShowManage) { _searching = true; RaiseMode(); } SearchAsked?.Invoke(); });
+    public event Action? SearchAsked;
+    public ICommand ShowListCommand => new RelayCommand(() => SetMode("manage"));
+    private bool EndSearch()
+    {
+        if (!_searching) return false;
+        _searching = false;
+        Search = "";
+        Raise(nameof(Search));
+        RaiseMode();
+        return true;
+    }
     private void SetMode(string mode)
     {
-        if (Prefs.Mode == mode) return;
+        if (Prefs.Mode == mode && !_searching) return;
+        _searching = false;
+        if (mode != "manage" && _search.Length > 0) { Search = ""; Raise(nameof(Search)); }
         Prefs.Mode = mode;
         SavePrefs();
         RaiseMode();
     }
     private void RaiseMode()
     {
-        foreach (var n in new[] { nameof(ShowManage), nameof(ShowOrbs), nameof(ModeOrbs), nameof(ModeManage) }) Raise(n);
+        foreach (var n in new[] { nameof(ShowManage), nameof(ShowStage), nameof(ModeStage), nameof(ModeManage), nameof(StageUp) }) Raise(n);
         if (ShowManage) foreach (var p in Products) p.EnsureCover();
-        LoadOrbs();
     }
     public void SavePrefs() { if (!Prefs.Save(_prefsFile)) _log.Warn("library view preferences could not be saved"); }
 
@@ -380,7 +408,9 @@ public sealed class PluginsViewModel : ObservableObject
     public ProductViewModel? Selected { get => _selected; private set { if (Set(ref _selected, value)) RaisePage(); } }
     private ToolViewModel? _selectedTool;
     public ToolViewModel? SelectedTool { get => _selectedTool; private set { if (Set(ref _selectedTool, value)) RaisePage(); } }
-    private void RaisePage() { Raise(nameof(HasSelection)); Raise(nameof(HasTool)); Raise(nameof(IsGrid)); Raise(nameof(PageName)); }
+    private void RaisePage() { Raise(nameof(HasSelection)); Raise(nameof(HasTool)); Raise(nameof(IsGrid)); Raise(nameof(StageUp)); Raise(nameof(PageName)); }
+    /// <summary>The picture fills the window: no page is open and the list is not shown.</summary>
+    public bool StageUp => IsGrid && ShowStage;
     public bool HasSelection => _selected is not null;
     public bool HasTool => _selectedTool is not null;
     public bool IsGrid => _selected is null && _selectedTool is null;
@@ -392,8 +422,9 @@ public sealed class PluginsViewModel : ObservableObject
     {
         if (_batch.Active) return;
         ReturnTo = vm.Id;
+        StageItem = vm;
         Selected = vm;
-        LoadOrbs();                                       // Manage shows no balls, the page does
+        _ = LoadStill(vm);
         vm.EnsurePageMedia();
         Navigated?.Invoke(true);
     }
@@ -402,26 +433,34 @@ public sealed class PluginsViewModel : ObservableObject
     {
         if (_batch.Active) return;
         ReturnTo = t.Id;
+        StageItem = t;
         SelectedTool = t;
-        LoadOrbs();
+        _ = LoadStill(t);
         t.EnsureMedia(Art);
         Navigated?.Invoke(true);
     }
 
+    private async Task LoadStill(ILibraryItem item)
+    {
+        item.Still ??= await Art.StillAsync(item.Id, 1024);
+    }
+
     public ICommand BackCommand => new RelayCommand(() =>
     {
-        if (ViewerOpen) CloseViewer(); else ClosePage();
+        if (ViewerOpen) CloseViewer(); else if (!IsGrid) ClosePage(); else if (EndSearch()) Navigated?.Invoke(false);
     });
 
     /// <summary>Home: closes the viewer and the page; filters, search, batch selection and scroll stay as they were.
     /// Running operations carry on. Idempotent; adds no history.</summary>
-    public void GoHome() { CloseViewer(); ClosePage(); }
+    public void GoHome() { CloseViewer(); ClosePage(); EndSearch(); }
 
     private void ClosePage()
     {
         if (IsGrid) return;
         StopAudio();
+        if (_selected is { } p) p.Still = null;             // large, and quick to read again
         Selected = null;
+        if (_selectedTool is { } t) t.Still = null;
         SelectedTool = null;
         Navigated?.Invoke(false);
     }

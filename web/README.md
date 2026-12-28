@@ -2,10 +2,9 @@
 
 A browser version of the launcher for mobile, with these parts:
 
-- **Library**: every plug-in and application as a glass ball, in the same sections as on the desktop. Press shows the
-  name, a tap opens the page; *Show names* keeps the names visible. One WebGL2 canvas (`scene.js`, shaders in
-  `library/glass/`) draws behind real buttons; without accelerated 3D the buttons show still pictures. Applications
-  have a page with pictures; Audio Gallery and SAMPLE open in their tab, others in the browser.
+- **Library**: one plug-in or application fills the screen, with its picture, name, purpose and state; swipe for the
+  next, or choose a name above the menu. The magnifier opens everything as a list with search. Applications have a page
+  with pictures; Audio Gallery and SAMPLE open in their tab, others in the browser.
 
 - **Prompts**: write, search, pin, duplicate, delete with Undo, and Copy exactly what is on screen. Prompts are
   kept in this browser on this phone (localStorage) and never sent anywhere. **Import / Export** (menu ⋯) use the
@@ -23,6 +22,19 @@ A browser version of the launcher for mobile, with these parts:
 It works offline after the first visit (service worker) and can be added to the home screen (Share > Add to Home
 Screen on iPhone, menu > Install app on Android).
 
+## Why it does not lag
+
+- A swipe is the browser's own scrolling with snap points. No script listens to it, nothing is drawn by script, and
+  everything that moves is an opacity or a transform.
+- A page starts with a small picture (about 20 KB) that is stored with the page itself. Its film (H.264 without sound,
+  decoded by the phone's hardware) begins on exactly that picture and ends on exactly the sharp one. One film exists at a
+  time; it is closed when it ends. Afterwards nothing runs: no timer, no frame.
+- The neighbours' pictures and films are fetched and decoded while nothing moves. After the first visit everything comes from
+  the phone's own storage. At most seven large pictures are held.
+- Reduced motion, data saver and Low Power Mode show the sharp picture without a film.
+- `tests/web/site.test.mjs` fails when this stops being true: first picture within 2.5 s and a second start within 0.9 s on
+  a machine slowed to a quarter, no layout shift, no blocking while swiping, no script while idle, no growth over 50 visits.
+
 ## How it is published
 
 `.github/workflows/web.yml` builds the site with `library/build_site.py` (from `web/` and `library/`) and deploys it to GitHub Pages: `https://r4n-wav.github.io/R4N-LAUNCHER/`.
@@ -30,7 +42,7 @@ Browsers cannot read `catalog.json` from the release download (no CORS headers),
 verifies its Sigstore signature with `catalog/envelope.py` (the launcher's own rule), and publishes the feed
 as `feed.json` with `catalog-meta.json` beside the page. A catalog that does not verify is not published. It
 runs after every catalog run, on changes to `web/` or `library/`, and hourly. A new screenshot in the verified feed
-is checked (pinned address, type, size, digest) and becomes the picture in its ball; otherwise the packaged one stays.
+is checked (pinned address, type, size, digest) and becomes its picture in the list; otherwise the packaged one stays.
 
 The code goes to `v/<id>/`, named after its content. The service worker stores one complete version and keeps serving
 it until the page has saved the open prompt and the producer presses Reload. It touches only its own caches: other

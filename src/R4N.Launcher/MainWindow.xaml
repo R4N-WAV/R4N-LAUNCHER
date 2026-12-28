@@ -7,31 +7,45 @@
         WindowStartupLocation="Manual" Icon="/Assets/4audio.ico"
         Style="{StaticResource {x:Type Window}}">
     <!-- One integrated frame (Data Pack §6): the native window keeps its resize border, snap, system menu (Alt+Space),
-         Alt+F4, Win+arrows and double-click maximize; the client area extends into a 40 DIP title bar. Only blank title
+         Alt+F4, Win+arrows and double-click maximize; the client area extends into a 48 DIP title bar, which lies on the picture while the Library shows one. Only blank title
          space drags; every control in it is marked hit-test visible. -->
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="40" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False"
+        <WindowChrome CaptionHeight="48" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False"
                       ResizeBorderThickness="{x:Static SystemParameters.WindowResizeBorderThickness}" />
     </WindowChrome.WindowChrome>
     <Grid x:Name="Frame">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="40" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
         <!-- ================================ TITLE BAR ================================ -->
-        <Border Background="{StaticResource Chrome}" BorderBrush="#262625" BorderThickness="0,0,0,1">
-            <DockPanel>
-                <Button x:Name="HomeButton" DockPanel.Dock="Left" Style="{StaticResource HomeButton}" Margin="8,4,0,4"
+        <Border x:Name="TitleBar" Height="48" VerticalAlignment="Top" Panel.ZIndex="1">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{StaticResource Chrome}" />
+                    <Setter Property="BorderBrush" Value="#262625" />
+                    <Setter Property="BorderThickness" Value="0,0,0,1" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding OnPicture}" Value="True">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel LastChildFill="False">
+                <Button x:Name="HomeButton" DockPanel.Dock="Left" Style="{StaticResource HomeButton}" Margin="22,5,6,5"
                         WindowChrome.IsHitTestVisibleInChrome="True" Command="{Binding HomeCommand}"
                         AutomationProperties.Name="4 Audio Launcher home" ToolTip="Library home">
-                    <StackPanel Orientation="Horizontal">
-                        <!-- the 4 as supplied (4 UI KIT), then the name in its own space in the kit's bar type -->
-                        <Image Source="/Assets/4_white.png" Height="22" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
-                        <TextBlock Text="4 AUDIO LAUNCHER" FontFamily="{StaticResource BrandFont}" FontSize="13" FontWeight="SemiBold" Margin="10,1,0,0" VerticalAlignment="Center" Foreground="{StaticResource Text}" />
-                    </StackPanel>
+                    <!-- the 4 as supplied (4 UI KIT) -->
+                    <Image Source="/Assets/4_white.png" Height="28" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
                 </Button>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <StackPanel x:Name="Rail" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" AutomationProperties.Name="Navigation"
+                            KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <RadioButton x:Name="NavLibrary" Style="{StaticResource TopTab}" Content="Library" GroupName="nav"
+                                 IsChecked="{Binding IsLibrary, Mode=TwoWay}" AutomationProperties.Name="Library" ToolTip="Library (Ctrl+1)" />
+                    <RadioButton x:Name="NavPrompts" Style="{StaticResource TopTab}" Content="Prompts" GroupName="nav"
+                                 IsChecked="{Binding IsPrompts, Mode=TwoWay}" AutomationProperties.Name="Prompts" ToolTip="Prompts (Ctrl+2)" />
+                </StackPanel>
+                <Button x:Name="SettingsButton" DockPanel.Dock="Left" Style="{StaticResource Ghost}" Content="Settings" Command="{Binding OpenSettingsCommand}" Padding="12,5" VerticalAlignment="Center"
+                        WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Settings" ToolTip="Settings (Ctrl+,)" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Height="40">
                     <Button x:Name="MinButton" Style="{StaticResource Caption}" Content="&#xE921;" Click="OnMinimize"
                             WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Minimize" ToolTip="Minimize" />
                     <Button x:Name="MaxButton" Style="{StaticResource Caption}" Content="&#xE922;" Click="OnMaximizeRestore"
@@ -39,53 +53,33 @@
                     <Button x:Name="CloseButton" Style="{StaticResource CaptionClose}" Content="&#xE8BB;" Click="OnCloseClick"
                             WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Close" ToolTip="Close" />
                 </StackPanel>
-                <!-- the window title, for orientation; blank space around it drags the window -->
-                <TextBlock Text="{Binding PageTitle}" Style="{StaticResource Meta}" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"
-                           TextTrimming="CharacterEllipsis" />
+                <!-- on the picture: what the last check found, and the ways to the list. On the list these are in its own tools -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0" WindowChrome.IsHitTestVisibleInChrome="True"
+                            Visibility="{Binding OnPicture, Converter={StaticResource BoolToCollapsed}}">
+                    <TextBlock Text="{Binding Plugins.CatalogText}" Foreground="{Binding Plugins.CatalogTone, Converter={StaticResource StageToneToBrush}}" FontSize="13" Opacity=".9" VerticalAlignment="Center"
+                               Margin="0,0,14,0" MaxWidth="460" TextTrimming="CharacterEllipsis" ToolTip="{Binding Plugins.CatalogText}" IsHitTestVisible="False"
+                               AutomationProperties.AutomationId="CheckStatus" AutomationProperties.LiveSetting="Polite"
+                               Visibility="{Binding CompactRail, ElementName=Shell, Converter={StaticResource InvertBoolToCollapsed}}" />
+                    <Button Content="Search" Style="{StaticResource Ghost}" Command="{Binding Plugins.SearchCommand}" AutomationProperties.Name="Search the Library" ToolTip="Search (Ctrl+F)" />
+                    <Button Content="List" Style="{StaticResource Ghost}" Command="{Binding Plugins.ShowListCommand}" AutomationProperties.Name="Show as a list" ToolTip="Every plug-in with its versions, and several updates at once" />
+                    <Button Content="Check for updates" Style="{StaticResource Ghost}" Command="{Binding Plugins.RefreshCommand}" AutomationProperties.Name="Check for updates" ToolTip="F5 · asks the catalog again now" />
+                </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- ================================ RAIL + WORKSPACE ================================ -->
-        <Grid Grid.Row="1" x:Name="Body">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="RailColumn" Width="192" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <Border Background="{StaticResource Chrome}" BorderBrush="#262625" BorderThickness="0,0,1,0">
-                <DockPanel Margin="12,16,12,14">
-                    <StackPanel DockPanel.Dock="Bottom">
-                        <Button x:Name="SettingsButton" Style="{StaticResource Ghost}" HorizontalContentAlignment="Left" Command="{Binding OpenSettingsCommand}"
-                                AutomationProperties.Name="Settings" ToolTip="Settings (Ctrl+,)" Padding="12,9">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="16" Width="20" VerticalAlignment="Center" />
-                                <TextBlock Text="Settings" Margin="12,0,0,0" VerticalAlignment="Center"
-                                           Visibility="{Binding CompactRail, ElementName=Shell, Converter={StaticResource InvertBoolToCollapsed}}" />
-                            </StackPanel>
-                        </Button>
-                        <TextBlock Text="{Binding VersionShort}" Style="{StaticResource Meta}" Margin="12,8,0,0"
-                                   Visibility="{Binding CompactRail, ElementName=Shell, Converter={StaticResource InvertBoolToCollapsed}}" />
-                    </StackPanel>
-                    <StackPanel x:Name="Rail" AutomationProperties.Name="Navigation" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle">
-                        <RadioButton x:Name="NavLibrary" Style="{StaticResource RailItem}" Content="Library" Tag="&#xE8F1;" GroupName="nav"
-                                     IsChecked="{Binding IsLibrary, Mode=TwoWay}" AutomationProperties.Name="Library" ToolTip="Library (Ctrl+1)" />
-                        <RadioButton x:Name="NavPrompts" Style="{StaticResource RailItem}" Content="Prompts" Tag="&#xE70F;" GroupName="nav"
-                                     IsChecked="{Binding IsPrompts, Mode=TwoWay}" AutomationProperties.Name="Prompts" ToolTip="Prompts (Ctrl+2)" />
-                    </StackPanel>
-                </DockPanel>
-            </Border>
-
-            <Grid Grid.Column="1" x:Name="Workspace">
+        <!-- ================================ WORKSPACE ================================ -->
+        <Grid x:Name="Body">
+            <Grid x:Name="Workspace">
                 <v:PluginsView x:Name="LibraryView" DataContext="{Binding Plugins}" Visibility="{Binding DataContext.IsLibrary, ElementName=Shell, Converter={StaticResource BoolToCollapsed}}" />
-                <Grid Visibility="{Binding IsPrompts, Converter={StaticResource BoolToCollapsed}}">
+                <Grid Margin="0,48,0,0" Visibility="{Binding IsPrompts, Converter={StaticResource BoolToCollapsed}}">
                     <v:PromptsView x:Name="PromptsPage" DataContext="{Binding Prompts}" Visibility="{Binding DataContext.PromptsAvailable, ElementName=Shell, Converter={StaticResource BoolToCollapsed}}" />
                     <TextBlock Text="{Binding PromptsError}" TextWrapping="Wrap" Margin="32" Foreground="{StaticResource Warn}"
                                Visibility="{Binding PromptsError, Converter={StaticResource NullToCollapsed}}" />
                 </Grid>
             </Grid>
 
-            <!-- ================================ SETTINGS (modal over rail and workspace) ================================ -->
-            <Grid x:Name="SettingsLayer" Grid.ColumnSpan="2" Visibility="{Binding SettingsOpen, Converter={StaticResource BoolToCollapsed}}" KeyboardNavigation.TabNavigation="Cycle"
+            <!-- ================================ SETTINGS (modal over the workspace) ================================ -->
+            <Grid x:Name="SettingsLayer" Margin="0,48,0,0" Visibility="{Binding SettingsOpen, Converter={StaticResource BoolToCollapsed}}" KeyboardNavigation.TabNavigation="Cycle"
                   KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
                 <Grid.InputBindings>
                     <KeyBinding Key="Escape" Command="{Binding CloseSettingsCommand}" />

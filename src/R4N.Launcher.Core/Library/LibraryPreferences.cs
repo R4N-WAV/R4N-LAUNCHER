@@ -9,9 +9,12 @@ public sealed class LibraryPreferences
 {
     public const int CurrentSchema = 1, PlacementPolicy = 1;
     public int Schema { get; set; } = CurrentSchema;
-    /// <summary>"orbs" or "manage".</summary>
+    /// <summary>"orbs" (the start view: glass balls in 2.0.0-beta.1, pictures since) or "manage" (the list).</summary>
     public string Mode { get; set; } = "orbs";
+    /// <summary>Only 2.0.0-beta.1 had this choice; kept so that going back to it loses nothing.</summary>
     public bool ShowNames { get; set; }
+    /// <summary>The plug-in or application whose picture was up last.</summary>
+    public string? StageItem { get; set; }
     /// <summary>The window placement policy already applied to this profile (0: a size saved by 1.x is not used).</summary>
     public int Placement { get; set; }
     public double? NormalWidth { get; set; }

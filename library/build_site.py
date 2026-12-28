@@ -3,7 +3,7 @@
 
   python library/build_site.py --out site [--feed site/feed.json]
 
-The page's code, style, shaders and data go to v/<id>/, where <id> is the digest of all of them: a phone never mixes two
+The page's code, style and data go to v/<id>/, where <id> is the digest of all of them: a phone never mixes two
 versions, and the service worker's cache carries the same id. Pictures have their digest in their name and never change.
 
 --feed is the payload of a catalog whose signature was verified before (web.yml). When a product's screenshot there
@@ -22,7 +22,7 @@ ROOT, LIB, WEB = orbs.ROOT, orbs.LIB, orbs.ROOT / "web"
 PINNED = re.compile(r"https://raw\.githubusercontent\.com/r4n-wav/r4n-launcher/[0-9a-f]{40}/catalog/presentation/assets/(?!.*\.\.)[A-Za-z0-9._/-]+", re.I)
 TYPES = {"image/png": "PNG", "image/jpeg": "JPEG", "image/webp": "WEBP"}
 MAX_BYTES, MAX_PIXELS = 8 << 20, 40_000_000
-CODE = ["app.js", "core.js", "scene.js", "library.js", "style.css"]
+CODE = ["app.js", "core.js", "library.js", "style.css"]
 
 
 def fetch(url, limit):
@@ -84,7 +84,7 @@ def build(out, feed=None, get=fetch):
         raise SystemExit("\n".join(problems))
     lib, index = orbs.load(), json.loads((orbs.ART / "index.json").read_text(encoding="utf-8"))
     out.mkdir(parents=True, exist_ok=True)
-    skip = {"README.md", "index.html", "sw.js", *CODE}
+    skip = {"README.md", "index.html", "sw.js", "name.woff2", *CODE}
     for f in WEB.rglob("*"):
         rel = f.relative_to(WEB)
         if f.is_file() and str(rel) not in skip:
@@ -102,12 +102,26 @@ def build(out, feed=None, get=fetch):
         (out / paths[name]["path"]).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(LIB / "media" / name, out / paths[name]["path"])
 
+    # the Library's full-screen pictures and films, and what the plug-ins are for: all there before the first check
+    upright, stage = json.loads((LIB / "stage" / "phone.json").read_text(encoding="utf-8"))["pictures"], {}
+    (out / "stage").mkdir(exist_ok=True)
+    for i, e in upright.items():
+        stage[i] = {k: f"stage/{e[k]['file']}" for k in ("start", "still", "film")} | {k: e[k] for k in ("width", "height", "tint", "tiny")}
+        for k in ("start", "still", "film"):
+            shutil.copyfile(LIB / "stage" / "phone" / e[k]["file"], out / stage[i][k])
+    names = {p["productId"]: p["displayName"] for p in json.loads((ROOT / "catalog" / "sources.json").read_text(encoding="utf-8"))["products"]}
+    known = [{"id": i, "name": names[i], "purpose": json.loads((orbs.PAGES / f"{i}.json").read_text(encoding="utf-8"))["purpose"]} for i in lib["groups"] if i in names and (orbs.PAGES / f"{i}.json").is_file()]
+
     slim = lambda e: {"source": e["source"], "files": {s: {"path": f["path"], "size": f["size"]} for s, f in e["files"].items()}}
     data = {"version": json.loads((ROOT / "release.json").read_text(encoding="utf-8"))["version"],
             "map": lib, "media": paths, "orbs": {i: slim(e) for i, e in index["orbs"].items()}, "placeholder": slim(index["placeholder"]),
-            "orbShader": (LIB / "glass" / "orb.frag").read_text(encoding="utf-8"), "castShader": (LIB / "glass" / "cast.frag").read_text(encoding="utf-8")}
+            "stage": stage, "known": known}
     files = {n: (WEB / n).read_bytes() for n in CODE}
-    files |= {n: (LIB / "glass" / n).read_bytes() for n in ("glass.js", "glass.png", "cast.png")}
+    files["name.woff2"] = (WEB / "name.woff2").read_bytes()
+    with Image.open(WEB / "icons" / "4_white.png") as mark:                      # the supplied 4, at the size the bar shows it on a 3x screen
+        buf = io.BytesIO()
+        mark.convert("RGBA").resize((round(84 * mark.width / mark.height), 84), Image.LANCZOS).save(buf, "PNG", optimize=True)
+        files["mark.png"] = buf.getvalue()
     files["data.js"] = ("// built by library/build_site.py\nexport default " + json.dumps(data, ensure_ascii=False, sort_keys=True) + ";\n").encode()
     page, worker = (WEB / "index.html").read_text(encoding="utf-8"), (WEB / "sw.js").read_text(encoding="utf-8")
     still = ["manifest.webmanifest", *(f"icons/{f.name}" for f in sorted((WEB / "icons").iterdir()))]
@@ -119,11 +133,13 @@ def build(out, feed=None, get=fetch):
     folder.mkdir(parents=True, exist_ok=True)
     for n, b in files.items():
         (folder / n).write_bytes(b)
-    page = once(once(page, 'href="style.css"', f'href="v/{ident}/style.css"'), 'src="app.js"', f'src="v/{ident}/app.js"')
+    page = once(once(once(page, 'href="style.css"', f'href="v/{ident}/style.css"'), 'src="app.js"', f'src="v/{ident}/app.js"'), 'src="mark.png"', f'src="v/{ident}/mark.png"')
+    # everything the first picture needs is asked for at once, not one file after the other
+    page = once(page, "</head>", f'<link rel="preload" href="v/{ident}/name.woff2" as="font" type="font/woff2" crossorigin>\n' + "".join(f'<link rel="modulepreload" href="v/{ident}/{n}">\n' for n in ("app.js", "core.js", "library.js", "data.js")) + "</head>")
     (out / "index.html").write_text(page, encoding="utf-8")
-    shell = ["./", *still, *(f"v/{ident}/{n}" for n in sorted(files)),
+    shell = ["./", *still, *(f"v/{ident}/{n}" for n in sorted(files)), *(e["start"] for e in stage.values()),
              *(f"art/{e['files']['256']['path']}" for e in [*index["orbs"].values(), index["placeholder"]])]
-    later = [*(f"art/{e['files']['512']['path']}" for e in [*index["orbs"].values(), index["placeholder"]]), *(m["path"] for m in paths.values())]
+    later = [*(e["still"] for e in stage.values()), *(e["film"] for e in stage.values()), *(m["path"] for m in paths.values())]
     worker = once(once(once(worker, "const ID = 'dev'", f"const ID = '{ident}'"), "FILES = []", f"FILES = {json.dumps(shell)}"), "LATER = []", f"LATER = {json.dumps(later)}")
     (out / "sw.js").write_text(worker, encoding="utf-8")
 
