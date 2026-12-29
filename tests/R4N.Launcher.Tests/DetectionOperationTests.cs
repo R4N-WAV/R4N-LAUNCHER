@@ -29,7 +29,10 @@ public sealed class World : IDisposable
     public CatalogProduct Product { get; }
     public Dictionary<string, (CatalogRelease R, Dictionary<string, byte[]> Files, byte[] Installer)> Builds { get; } = [];
 
-    public World(params string[] versions)
+    public World(params string[] versions) : this(null, versions) { }
+
+    /// <summary>With <paramref name="clock"/>, operations see that time (a frozen clock: several in the same second).</summary>
+    public World(TimeProvider? clock, params string[] versions)
     {
         lock (InstallerAdapter.ExtraUninstallerRoots)
             if (!InstallerAdapter.ExtraUninstallerRoots.Contains(global::System.IO.Path.GetTempPath())) InstallerAdapter.ExtraUninstallerRoots.Add(global::System.IO.Path.GetTempPath());
@@ -44,7 +47,7 @@ public sealed class World : IDisposable
                 ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(b) }
                 : new HttpResponseMessage(HttpStatusCode.NotFound)));
         var store = new PackageStore(Paths.Packages, http, System);
-        Engine = new OperationEngine(store, Detector, Runner, Locks, System, Receipts, Journal, Paths, Log.Null);
+        Engine = new OperationEngine(store, Detector, Runner, Locks, System, Receipts, Journal, Paths, Log.Null, clock);
         OperationEngine.UninstallWait = TimeSpan.FromSeconds(2);
 
         var releases = new List<CatalogRelease>();
@@ -203,6 +206,30 @@ public class OperationEngineTests
         Assert.True((await w.Engine.CheckAsync(w.Product, null, default)).Success);
         Assert.NotNull(r.PreservedFolder);
         Assert.Equal("mine", File.ReadAllText(Path.Combine(r.PreservedFolder!, "Test.vst3", "Contents", "Resources", "my own preset.preset")));
+    }
+
+    /// <summary>Two repairs in the same second (a one-file plug-in repairs that fast) each keep the producer's files,
+    /// in folders of their own; the first copy is never overwritten. 1.2.0 failed the second with "already exists".</summary>
+    [Fact]
+    public async Task Repairs_in_the_same_second_each_keep_user_files()
+    {
+        using var w = new World(new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2026, 12, 15, 21, 26, 0, TimeSpan.Zero)), "1.0.0");
+        await w.Run(OpKind.Install, "1.0.0");
+        var folders = new List<string>();
+        for (var i = 0; i < 3; i++)
+        {
+            // still in the bundle (an installer that overwrites in place, as Ringo's does, leaves it there)
+            File.WriteAllText(w.Bundle("Contents/Resources/my own preset.preset"), "mine");
+            File.Delete(w.Bundle("Contents/x86_64-win/Test.vst3"));          // the installer reruns and replaces the bundle
+            var r = await w.Run(OpKind.Repair);
+            Assert.True(r.Success, r.Message);
+            Assert.NotNull(r.PreservedFolder);
+            Assert.Equal("mine", File.ReadAllText(Path.Combine(r.PreservedFolder!, "Test.vst3", "Contents", "Resources", "my own preset.preset")));
+            folders.Add(r.PreservedFolder!);
+        }
+        Assert.Equal(3, folders.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.EndsWith("2026-12-15 212600", folders[0]);
+        Assert.EndsWith("2026-12-15 212600 (2)", folders[1]);
     }
 
     [Fact]

@@ -281,7 +281,11 @@ public sealed class OperationEngine(
             .Where(f => !published.Contains(Path.GetRelativePath(d.Vst3Dir, f)) && !Path.GetFileName(f).Equals("desktop.ini", StringComparison.OrdinalIgnoreCase))
             .Take(5000).ToList();
         if (extra.Count == 0) return null;
-        var dest = Path.Combine(paths.Preserved, product.DisplayName, _clock.GetUtcNow().ToString("yyyy-MM-dd HHmmss"));
+        // a folder of its own: a second operation in the same second (a one-file plug-in repairs that fast) gets
+        // "… (2)", so an earlier copy is never overwritten and the operation never fails on "already exists"
+        var stamp = Path.Combine(paths.Preserved, product.DisplayName, _clock.GetUtcNow().ToString("yyyy-MM-dd HHmmss"));
+        var dest = stamp;
+        for (var n = 2; Directory.Exists(dest); n++) dest = $"{stamp} ({n})";
         foreach (var f in extra)
         {
             var target = Path.Combine(dest, Path.GetRelativePath(d.Vst3Dir, f));
