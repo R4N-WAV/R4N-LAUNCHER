@@ -2,7 +2,7 @@
  * The page and its code form one version (library/build_site.py fills in the id and the lists): it is stored completely
  * or not at all, and served from the store. A newer one waits until the page has saved the open prompt and asks for it.
  * The catalog copy (feed.json, catalog-meta.json, orbs.json) always goes to the network; the page keeps its last one.
- * Pictures never change under their name: kept up to 32 MiB, least recently used first to go.
+ * Pictures and films never change under their name: kept up to 32 MiB, least recently used first to go.
  * Other pages share this origin and its storage: only this launcher's own stores and folder are touched. */
 const ID = 'dev', FILES = [], LATER = [];
 const SHELL = `r4n-shell-${ID}`, ART = 'r4n-art-v2', LIMIT = 32 * 1024 * 1024;
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (e) => {
     const path = url.pathname.slice(BASE.pathname.length);
     if (path === '' || path === 'index.html') e.respondWith(shell(at('./'), req));
     else if (SHELL_URLS.has(BASE.origin + url.pathname)) e.respondWith(shell(BASE.origin + url.pathname, req));
-    else if (/^(art|media)\/.+\.jpg$/.test(path)) e.respondWith(picture(BASE.origin + url.pathname));
+    else if (/^(art|media|stage)\/.+\.(jpg|mp4)$/.test(path)) e.respondWith(picture(BASE.origin + url.pathname));
   } else if (url.hostname === 'raw.githubusercontent.com' && req.destination === 'image') e.respondWith(picture(req.url).catch(() => fetch(req)));
 });
 

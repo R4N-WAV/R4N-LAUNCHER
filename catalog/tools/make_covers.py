@@ -303,19 +303,19 @@ def kural():
 
 
 def ninaivu():
-    # Ninaivu's wordmark as printed on its rendered face: நினைவு in Catamaran 800, cream ink on the warm graphite
-    # plate (R4N-WAV/Ninaivu ui/layout.py: plate (57, 56, 54), ink (244, 231, 200); ui/face_scene.py prints it)
-    word = text_mask("நினைவு", font("catamaran800.ttf", 300))
-    s = fit(word, "r4n.ninaivu")
-    m = scaled(word, s)
-    base = radial((74, 72, 69), (36, 35, 34), center=(0.36, 0.30), radius=1.05)   # key light from the upper left
+    # Ninaivu 0.2's "dot echo" logo, exactly the ink its faceplate is printed with (sources/marks, from R4N-WAV/Ninaivu
+    # ui/studio/logo.py), on the pistachio panel with the panel's screws
+    _, mark = image_mask(SRC / "marks" / "ninaivu_dot_echo.png")
+    s = fit(mark, "r4n.ninaivu")
+    m = scaled(mark, s)
+    base = radial((182, 206, 171), (158, 184, 150), center=(0.36, 0.30), radius=1.05)   # key light from the upper left
     base = grain(base, 4, 21)
     d = ImageDraw.Draw(base)
-    for sx, sy in ((70, 70), (SIZE - 70, 70), (70, SIZE - 70), (SIZE - 70, SIZE - 70)):   # the face's screws
-        d.ellipse((sx - 13, sy - 13, sx + 13, sy + 13), fill=(30, 29, 28), outline=(88, 85, 80), width=2)
-        d.line((sx - 8, sy - 3, sx + 8, sy + 3), fill=(96, 93, 88), width=3)
-    place(base, solid(m, (244, 231, 200)), m, 0.5, shadow=((10, 9, 8), (3, 5), 4, 0.55))
-    return base, "Ninaivu's wordmark as printed on its rendered face (R4N-WAV/Ninaivu ui/layout.py, ui/face_scene.py: நினைவு in Catamaran 800, cream ink (244, 231, 200) on the graphite plate (57, 56, 54)); the screws echo the face's corner screws."
+    for sx, sy in ((70, 70), (SIZE - 70, 70), (70, SIZE - 70), (SIZE - 70, SIZE - 70)):
+        d.ellipse((sx - 15, sy - 15, sx + 15, sy + 15), fill=(62, 60, 58), outline=(38, 40, 38), width=2)
+        d.line((sx - 9, sy - 5, sx + 9, sy + 5), fill=(24, 24, 24), width=4)
+    place(base, solid(m, (20, 84, 74)), m, 0.5)
+    return base, "Ninaivu 0.2's logo as printed on its faceplate (R4N-WAV/Ninaivu ui/studio/logo.py, prints('halftone')): green ink (20, 84, 74) on the pistachio panel; the screws echo the panel's."
 
 
 def mq5():

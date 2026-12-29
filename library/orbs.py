@@ -1,12 +1,12 @@
-"""The screens inside the glass balls of the Library.
+"""The screens inside the glass balls of the phone's Library.
 
   python library/orbs.py            build library/art/ (512 and 256 px screens, index.json)
   python library/orbs.py --check    exit 1 when library/art/ does not match library.json, the screenshots or this recipe
 
 A real plug-in or application screen becomes a square texture, cropped in linear light around its reviewed focal point.
 The glass itself is not in it: library/glass/orb.frag refracts and lights it on the sphere mesh.
-src/R4N.Launcher.Core/Library/OrbOptics.cs makes the same square for a product page newer than this build; a golden
-image in the tests keeps the two equal. Originals are never changed."""
+Only the phone shows the balls; the desktop has full-window pictures since 2.0.0-beta.2 (library/stage.py).
+Originals are never changed."""
 import argparse, concurrent.futures, hashlib, io, json, os, pathlib, sys
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")      # one process per picture already uses every core
 import numpy as np

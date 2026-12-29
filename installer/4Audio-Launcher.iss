@@ -1,5 +1,5 @@
 ﻿; 4 Audio Launcher setup (Inno Setup 6.7+). Built by CI:
-;   ISCC.exe /DAppVersion=2.0.0-beta.1 /DFileVersion=2.0.0.1 /DPublishDir=<dotnet publish output> installer\4Audio-Launcher.iss
+;   ISCC.exe /DAppVersion=2.0.0-beta.2 /DFileVersion=2.0.0.2 /DPublishDir=<dotnet publish output> installer\4Audio-Launcher.iss
 ; Per-user install, no administrator rights: %LocalAppData%\Programs\4 Audio\Launcher (vendor folder per 4 UI KIT
 ; tokens/brand.json). Uninstalling removes the program only. Installed plug-ins and the prompt library
 ; (%LocalAppData%\4 Audio\Launcher; the launcher moves an R4N Launcher's data there at its first start) are kept.

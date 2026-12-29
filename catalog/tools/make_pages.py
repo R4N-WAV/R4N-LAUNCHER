@@ -38,36 +38,37 @@ RELEASES = {
     "r4n.cry": ("r4n.cry@1.1.0+28f59474a041.6f18f2efdaef", "1.1.0"),
     "r4n.ih1": ("r4n.ih1@1.0.0+bad885debfbb.900f423861e3", "0.6.0"),
     "r4n.isai": ("r4n.isai@1.0.0+2043922e0379.aae817647267", "1.0.0"),
-    "r4n.kural": ("r4n.kural@1.0.0+e7e20c2baf4e.0c78bfd9fc4b", "0.2.0"),
+    "r4n.kural": ("r4n.kural@2.0.0-beta.1+3af0ce67cbd9.2b00be496842", "2.0.0-beta.1"),
     "r4n.mq5": ("r4n.mq5@0.2.0-beta.2+7017d268cddf.0050858c9019", "0.2.0-beta.2"),
     "r4n.neethi": ("r4n.neethi@1.0.0+40adbedda9f4.3bb7e6fa31aa", "1.0.0"),
-    "r4n.ninaivu": ("r4n.ninaivu@0.1.0+9f7594963e56.8f5cc360490e", "0.1.0"),
+    "r4n.ninaivu": ("r4n.ninaivu@0.4.0+0a0b50744f37.c301b527f039", "0.4.0"),
     "r4n.thudi": ("r4n.thudi@1.0.0+b80ff41da30e.9578f76be535", "1.0.0"),
     "r4n.x": ("r4n.x@1.0.0+e7ded83067e2.7a417583ec9b", "0.5.2"),
 }
 
 PAGES = {
     "r4n.ninaivu": {
+        "revision": 4,
         "purpose": "A tape delay with a slot in its echo path: five cartridges (Ripple, Resonance, Fold, Grain and Pitch) change what every repeat becomes.",
         "features": [
-            ("time", "Set the echo", "TIME · FREE / SYNC",
-             "TIME sets the delay in milliseconds in FREE, or as a note division in SYNC. SINGLE, DUAL (separate TIME L and TIME R) and PING PONG choose how the repeats sit in the stereo field; NUDGE shifts a synced echo by up to 25 ms either way. The display shows the target time."),
+            ("time", "Set the echo", "TIME · FREE / SYNC · Space",
+             "In SYNC the big TIME knob clicks between note values from 1/64 to 1/1, with T, straight and D beside it; in FREE it runs from 5 ms to 4 s. SINGLE, DUAL (separate TIME L and TIME R) and PING PONG place the repeats; NUDGE shifts a synced echo by up to 25 ms. Space, in the ⋯ menu, opens a SINGLE echo around the voice: a little early on the left, a little late on the right."),
             ("tape", "Shape the repeats", "FEEDBACK · SATURATION · LOW CUT · HIGH CUT",
-             "FEEDBACK sets how long the echoes last, SATURATION drives the tape, LOW CUT and HIGH CUT darken or thin each pass, WIDTH spreads them and DUCK pulls the echoes down while you play. MIX sets the balance with the dry signal."),
-            ("cartridges", "Swap the cartridge", "RIPPLE · RESONANCE · FOLD · GRAIN · PITCH",
-             "The keys above the slot exchange the plate: Ripple (radius, density, damping), Resonance (tune, decay, material), Fold, Grain and Pitch, each with its own three knobs. ON switches the cartridge in, AMOUNT sets how much, and POST or LOOP puts it after the delay or inside the feedback loop."),
-            ("presets", "Start from a preset", "Top bar · preset browser",
-             "The top bar steps through 15 factory presets in three banks (Slap, Throws, Cartridges), opens a searchable browser, saves your own, and keeps two versions to compare with A and B."),
+             "FEEDBACK sets how long the echoes last. SATURATION leaves soft words clean and thickens the loud ones, more as you turn it up. LOW CUT and HIGH CUT darken or thin each pass, WIDTH spreads them and DUCK pulls the echoes down while you play. MIX sets the balance with the dry signal."),
+            ("cartridges", "Insert a cartridge", "RIPPLE · RESONANCE · FOLD · GRAIN · PITCH",
+             "A key above the slot slides its cartridge in and switches it on; ON takes it out again. Ripple spreads a repeat into a cluster, Resonance rings at the note on its glass meter, Fold turns time back on itself, Grain scatters and keeps held notes whole, Pitch shifts. AMOUNT blends it in at a steady level."),
+            ("route", "Change the repeats once, or again and again", "OUTPUT ONLY · IN FEEDBACK",
+             "OUTPUT ONLY gives every repeat the same effect. IN FEEDBACK sends each repeat through the cartridge again, so a pitch throw keeps falling and a grain cloud keeps spreading."),
         ],
-        "gallery": [("panel", "panel.jpg", "The panel", "DUAL and SYNC with the Ripple cartridge seated: the delay controls on the left, the cartridge slot on the right, under the top bar.",
-                     "Ninaivu's graphite panel: a timing display and large TIME knob on the left, FEEDBACK and MIX, a row of tone knobs, and on the right a teal Ripple cartridge plate with three knobs in a slot."),
-                    ("pitch", "pitch.jpg", "Pitch cartridge", "The Pitch cartridge in the slot: SHIFT, FINE and FORMANT.",
-                     "The same panel with a violet Pitch plate showing a stepped line and the SHIFT, FINE and FORMANT knobs."),
-                    ("presets", "presets.jpg", "Presets", "The preset browser that opens from the top bar: categories, factory and user presets, search.",
-                     "A dark browser over the panel listing the categories Slap, Throws, Cartridges and User, and the presets of the Slap bank.")],
-        "facts": [FACTS_WIN, "34 automatable parameters; Bypass in the top bar", "Stereo or mono; 4x oversampled tape record stage"],
-        "source": "R4N-WAV/Ninaivu@9f75949 (v0.1.0): engine/include/ninaivu/params.hpp (parameters), presets/src/presets.cpp (factory presets), plugin/source/faceplate.cpp and editor.cpp (panel, top bar)",
-        "missing": "Ninaivu 0.1.0 is a first release: it has not yet been checked in FL Studio or other hosts on Windows, and no listening examples have been published. The screenshots come from the release's source built on Linux, not from the Windows installer.",
+        "gallery": [("panel", "panel.jpg", "The panel", "DUAL and SYNC with the Resonance cartridge seated: its glass meter stands at A3.",
+                     "Ninaivu's pistachio panel: four cream pointer knobs, a row of dark green round knobs, the Tamil logo with a trail of dots, and an orange Resonance cartridge with a lit note meter in the slot on the right."),
+                    ("pitch", "pitch.jpg", "Pitch cartridge", "The Pitch cartridge in the slot, with TIME in milliseconds (FREE).",
+                     "The same panel with a magenta Pitch cartridge showing a rising stepped line and the SHIFT, FINE and FORMANT knobs."),
+                    ("presets", "presets.jpg", "Presets", "The preset browser that opens from the top bar: 29 factory presets in five banks, your own presets, search.",
+                     "A light browser over the panel listing the categories Slap, Throws, Cartridges, Cartridge Tour, Vocal Space and User.")],
+        "facts": [FACTS_WIN, "Projects saved with an earlier version keep their sound; the ⋯ menu switches them to the new one and back", "0.3.0 does not open projects saved with the new sound", "Right-click a knob to type its value", "34 automatable parameters; stereo or mono; no added latency"],
+        "source": "R4N-WAV/Ninaivu@0a0b507 (v0.4.0): engine/include/ninaivu/params.hpp (parameters), presets/src/presets.cpp (factory presets), plugin/source/faceplate.cpp and editor.cpp (panel, top bar, Space), docs/reports/V0.4.0_REPORT.md",
+        "missing": "Ninaivu 0.4.0 has not yet been checked in FL Studio or other hosts, and no listening examples have been published.",
     },
     "r4n.anbu": {
         "revision": 2,
@@ -172,24 +173,27 @@ PAGES = {
         "missing": "Isai's source is private: the controls named here come from its published description and could not be checked against the build, and no screenshots or listening examples have been published yet.",
     },
     "r4n.kural": {
-        "purpose": "Sings harmonies with your vocal: it follows the lead and adds up to four voices in the key you choose.",
+        "revision": 2,
+        "purpose": "Puts one voice in tune in the key you choose, and sings harmonies with it when you want them.",
         "features": [
-            ("key-scale", "Set the key once", "KEY · SCALE",
-             "Pick the song's KEY and SCALE; every harmony voice then stays in key as the melody moves, using intervals such as a third above or below."),
-            ("voices", "Write each harmony part", "Interval · Octave · Fine · Formant · Pan",
-             "Each voice has its own interval, octave, fine tuning, formant and pan, so you can stack a close third, a low octave and a wide fifth and place them across the stereo field."),
-            ("natural", "Keep it human", "Consonants · Glide · Retune Speed",
-             "Consonants pass unshifted so words stay clear, Glide sets how voices slide between notes, and Retune Speed decides how tightly the lead is followed."),
-            ("effects", "Finish the stack", "EFFECTS page",
-             "The effects page adds tone, dynamics, Mutate, delay, reverb and stereo width to the harmonies without leaving the plug-in."),
+            ("source-key", "Tell it what is singing", "INPUT · KEY · SCALE",
+             "Pick the song's KEY and SCALE, and in INPUT what is singing or playing, from Soprano to Bass Instrument. INPUT helps the pitch detection choose the right octave; it never transposes. Auto suits most voices."),
+            ("tune", "Natural or hard tuning", "Natural · Hard · RETUNE SPEED · VIBRATO KEPT",
+             "A new instance tunes at once. Natural puts each note in tune and keeps vibrato and scoops; Hard is the instant, stepped sound. RETUNE SPEED sets how quickly notes are pulled in, and VIBRATO KEPT how much of the singer's motion stays."),
+            ("voices", "Add harmony parts", "Interval · Octave · FINE · FORMANT · PAN",
+             "Switch the harmonies on and up to four voices sing along the scale. Each has its own interval, octave, level, pan, fine tuning and formant; DUET adds a second singer on the lead's own line."),
+            ("effects", "Finish the vocal", "EFFECTS page",
+             "The effects page adds tone, dynamics, Mutate, delay, reverb and stereo width without leaving the plug-in."),
         ],
-        "gallery": [("harmony", "harmony.jpg", "Harmony", "Your vocal and two harmony voices on the pitch screen, with the tuning and voice controls.",
-                     "Kural's harmony page: a blue pitch screen with the lead line and two harmony lines, the TUNE panel and four voice strips below."),
+        "gallery": [("tune", "tune.jpg", "Tuning a lead", "A new instance: Input Type, Key and Scale in the top bar, the tuned lead on the pitch screen.",
+                     "Kural's window: a top bar with preset, INPUT, KEY and SCALE menus, a dark blue pitch screen with one bright lead line, the TUNE panel with a large retune knob, and dimmed harmony voices below."),
+                    ("harmony", "harmony.jpg", "Harmony", "The preset Two-Part Tide: a tuned lead with a harmony voice above and one below.",
+                     "The same window with the lead line and two thinner harmony lines on the pitch screen, and two of four voice strips switched on."),
                     ("effects", "effects.jpg", "Effects", "The effects page: tone, dynamics, mutate, delay, reverb and stereo.",
                      "Kural's effects page with tone, dynamics, mutate, delay, reverb and stereo sections.")],
-        "facts": [FACTS_WIN, "About 31 ms of latency, reported to the host"],
-        "source": "R4N-WAV/Kural@e7e20c2 (the 0.2.0 build): Source/PluginProcessor.cpp parameters (Key, Scale, Harmonies, Consonants, Glide, Retune Speed, Duet, Mutate, per-voice Interval, Octave, Fine, Formant, Pan), README.md",
-        "missing": "No listening examples have been published for Kural yet.",
+        "facts": [FACTS_WIN, "About 31 ms of latency, reported to the host", "Projects and presets from Kural 1.0 keep their sound until you upgrade them"],
+        "source": "R4N-WAV/Kural@3af0ce6 (v2.0.0-beta.1): Source/Params.cpp (parameters), Source/PluginEditor.cpp (labels), CHANGELOG.md, docs/2.0.0-beta.1.md",
+        "missing": "This beta has not yet been checked in FL Studio or other hosts, or by ear, and no listening examples have been published.",
     },
     "r4n.mq5": {
         "purpose": "Five bands of EQ that can each become a pump, a compressor or expander, or a clipper or declipper, so tone and dynamics are shaped in one place.",
@@ -272,11 +276,11 @@ PAGES = {
 
 GALLERY_SOURCES: dict[str, Path] = {}   # every capture lives in catalog/media/<productId>
 TINTS = {"r4n.anbu": "#7A2021", "r4n.atelier": "#AB8954", "r4n.cry": "#3E66D6", "r4n.ih1": "#7A62C8", "r4n.isai": "#B8893E",
-         "r4n.kural": "#1F6F86", "r4n.mq5": "#2A2A2C", "r4n.neethi": "#D8488A", "r4n.ninaivu": "#393836", "r4n.thudi": "#BA5442", "r4n.x": "#A89E88"}
+         "r4n.kural": "#1F6F86", "r4n.mq5": "#2A2A2C", "r4n.neethi": "#D8488A", "r4n.ninaivu": "#ACC5A2", "r4n.thudi": "#BA5442", "r4n.x": "#A89E88"}
 
 
 # a product whose colour scheme changed after the first covers gets a new brand revision (and a new cover)
-BRANDS = {"r4n.mq5": "mq5-2026-12c", "r4n.anbu": "anbu-2026-12b"}   # anbu-2026-12b: the ivory / oxblood 2.0 face
+BRANDS = {"r4n.mq5": "mq5-2026-12c", "r4n.anbu": "anbu-2026-12b", "r4n.ninaivu": "ninaivu-2026-12b"}   # anbu-2026-12b: the ivory / oxblood 2.0 face
 
 
 def media_provenance(pid: str, name: str) -> str:

@@ -1,6 +1,7 @@
 // The built phone site in Chromium, at its real path below another origin's root.
 //   node --test tests/web/site.test.mjs     (needs playwright, and python with pillow and numpy for the build)
-// Software rendering is allowed here on purpose: these tests are about behaviour, not evidence of a graphics card.
+// The films are H.264, which Playwright's Chromium cannot decode (the pages then show their stills, tested here too). With
+// Google Chrome installed the films themselves are tested; CI sets NEED_CHROME so that they cannot be left out there.
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -13,9 +14,9 @@ import { createHash } from 'node:crypto';
 
 const require = createRequire(import.meta.url), { chromium } = require('playwright');
 const ROOT = path.resolve(import.meta.dirname, '../..'), OLD = path.join(import.meta.dirname, 'site-1.2.1'), P = '/R4N-LAUNCHER/';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.woff2': 'font/woff2' };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'site-')), NEW = path.join(tmp, 'new'), NEWER = path.join(tmp, 'newer');
-let browser;
+let browser, chrome = null;
 
 const release = (version, channel = 'stable') => ({ version, channel, publishedUtc: '2026-12-01T00:00:00Z', releaseNotes: 'Notes', releaseUrl: 'https://github.com/x' });
 const feed = (sequence = 5, cry = '1.6.0') => {
@@ -31,8 +32,9 @@ before(async () => {
   fs.renameSync(path.join(NEWER, 'v', id), path.join(NEWER, 'v', next));
   for (const f of ['index.html', 'sw.js']) fs.writeFileSync(path.join(NEWER, f), fs.readFileSync(path.join(NEW, f), 'utf8').replaceAll(id, next));
   browser = await chromium.launch();
+  try { chrome = await chromium.launch({ channel: 'chrome' }); } catch (e) { if (process.env.NEED_CHROME) throw e; }
 });
-after(async () => { await browser.close(); fs.rmSync(tmp, { recursive: true }); });
+after(async () => { await browser.close(); if (chrome) await chrome.close(); fs.rmSync(tmp, { recursive: true }); });
 
 /** A site that can change its version, go offline, and count what is asked of it. */
 async function site(t, dir = NEW) {
@@ -51,21 +53,24 @@ async function site(t, dir = NEW) {
   t.after(() => { server.closeAllConnections(); server.close(); });
   return s;
 }
-async function phone(t, s, { gl = 'soft', sw = 'block', ...o } = {}) {
-  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: sw, ...o });
+async function phone(t, s, { sw = 'block', on = browser, ...o } = {}) {
+  const c = await on.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, serviceWorkers: sw, ...o });
   t.after(() => c.close());
-  await c.addInitScript((gl) => {
-    const g = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (k, a) { return gl === 'none' ? null : (window.gl = g.call(this, k, a && { ...a, failIfMajorPerformanceCaveat: false })); };
-    window.frames3d = 0; const d = WebGL2RenderingContext.prototype.clear; WebGL2RenderingContext.prototype.clear = function (m) { window.frames3d++; return d.call(this, m); };
-    window.draws = 0; const e = WebGL2RenderingContext.prototype.drawElements; WebGL2RenderingContext.prototype.drawElements = function (...x) { window.draws++; return e.apply(this, x); };
-  }, gl);
   c.errors = []; c.on('weberror', (e) => c.errors.push(e.error().message));
   t.after(() => assert.deepEqual(c.errors, []));
   return c;
 }
 async function open(c, url) { const p = await c.newPage(); await p.goto(url); return p; }
-const settled = (p, quiet = 1000) => p.waitForFunction((quiet) => new Promise((k) => { const n = window.frames3d; setTimeout(() => k(n > 0 && n === window.frames3d), quiet); }), quiet, { timeout: 30000 });
+/** The Library is up, and the page in front has its sharp picture and no film any more. */
+const settled = (p) => p.waitForFunction(() => { const s = document.querySelector('.slide:not([inert])'); return document.querySelectorAll('.slide').length >= 15 && s && s.querySelector('.still') && !document.querySelector('video'); }, null, { timeout: 15000 });
+const front = (p) => p.evaluate(() => { const l = document.getElementById('stage').getBoundingClientRect().left; return [...document.querySelectorAll('.slide')].filter((s) => Math.abs(s.getBoundingClientRect().left - l) < 2).map((s) => s.dataset.id); });
+const choose = async (p, id) => { await p.click(`.name[data-id="${id}"]`); await p.waitForFunction((id) => document.querySelector('.slide:not([inert])').dataset.id === id, id); };
+/** A finger that goes across the picture, as the browser gets it from the screen. */
+const swipe = async (p, cdp, from = 340, to = 60) => {
+  const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: 300 }] });
+  await touch('touchStart', from); const n = 14; for (let k = 1; k <= n; k++) { await touch('touchMove', from + (to - from) * k / n); await p.waitForTimeout(8); } await touch('touchEnd');
+};
+const details = async (p, id) => { await choose(p, id); await p.click('.slide:not([inert]) .details'); };
 const stored = (p, k = 'r4n.prompts.v1') => p.evaluate((k) => localStorage.getItem(k), k);
 const guid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const prompt = (n, title, body, pinned = false) => ({ id: guid(n), title, body, pinned, createdUtc: '2026-12-01T00:00:00.000Z', editedUtc: `2026-12-0${n}T00:00:00.000Z`, deletedUtc: null });
@@ -85,36 +90,54 @@ async function handOver(t, c, from, pages, urls) {
 }
 
 describe('the phone site', { concurrency: 3 }, () => {
-test('Library: four sections, real sphere draws, no idle frames', async (t) => {
-  const s = await site(t), c = await phone(t, s), p = await open(c, s.url);
-  await p.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(p, 3000);
-  assert.deepEqual(await p.$$eval('#orbs section', (l) => l.map((x) => [x.querySelector('h2').textContent, x.querySelectorAll('.orb').length])), [['Mixing', 4], ['Instrument', 3], ['Effect', 4], ['Tools & Applications', 4]]);
+test('Library: a page per plug-in and application, in the desktop order; nothing runs while nothing moves', async (t) => {
+  const s = await site(t), c = await phone(t, s), p = await open(c, s.url); await settled(p);
+  assert.deepEqual(await p.$$eval('.slide', (l) => l.map((x) => x.dataset.id.replace(/^(r4n|tool)\./, ''))), ['anbu', 'mq5', 'neethi', 'isai', 'thudi', 'x', 'cry', 'ih1', 'kural', 'ninaivu', 'ringo', 'arai', 'atelier', 'audio-gallery', 'sample']);
   assert.equal(await p.evaluate(() => location.hash), '#/library');
-  const g = await p.evaluate(() => ({ mode: document.documentElement.dataset.balls, canvases: document.querySelectorAll('canvas').length, hit: getComputedStyle(document.querySelector('canvas')).pointerEvents, hidden: document.querySelector('canvas').getAttribute('aria-hidden'), px: document.querySelector('canvas').width * document.querySelector('canvas').height, draws: window.draws }));
-  assert.deepEqual([g.mode, g.canvases, g.hit, g.hidden], ['3d', 1, 'none', 'true']); assert.ok(g.px <= 3e6 && g.draws > 0);
-  const n = await p.evaluate(() => window.frames3d); await p.waitForTimeout(3000); assert.equal(await p.evaluate(() => window.frames3d), n);
+  assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('canvas').length, document.querySelectorAll('.slide:not([inert])').length, document.querySelectorAll('.name[aria-current]').length]), [0, 1, 1]);
+  const cdp = await c.newCDPSession(p); await cdp.send('Performance.enable'); await p.waitForTimeout(1500);
+  const work = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+  const a = await work(); await p.waitForTimeout(3000); const b = await work();
+  assert.ok(b.ScriptDuration - a.ScriptDuration < .005 && b.LayoutCount === a.LayoutCount, `script ${b.ScriptDuration - a.ScriptDuration} s, layouts ${b.LayoutCount - a.LayoutCount}`);
 });
 
-for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]]) test(`layout at ${width}`, async (t) => {
-  const s = await site(t), c = await phone(t, s, { viewport: { width, height } }), p = await open(c, s.url);
-  await p.waitForSelector('.orb'); await p.click('#showNames');
+for (const [width, height] of [[320, 568], [393, 852], [430, 932], [852, 393], [768, 1024], [1440, 900]]) test(`layout at ${width} x ${height}`, async (t) => {
+  const s = await site(t), c = await phone(t, s, { viewport: { width, height } }), p = await open(c, s.url); await settled(p);
   for (const big of [false, true]) {
-    if (big) await p.addStyleTag({ content: 'html{font-size:32px}' }).catch(() => {}), await p.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
-    const r = await p.evaluate(() => { const o = [...document.querySelectorAll('.orb')].map((b) => { const r = b.getBoundingClientRect(), n = b.querySelector('.orb-name span').getBoundingClientRect(); return [r.width, r.height, n.left >= r.left - 1 && n.right <= r.right + 1 && n.bottom <= r.bottom + 1]; }); return { wide: document.documentElement.scrollWidth, o }; });
-    assert.ok(r.wide <= width, `sideways scrolling: ${r.wide}`); assert.ok(r.o.every(([w, h, inside]) => w >= 44 && h >= 44 && inside), JSON.stringify(r.o));
+    if (big) await p.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+    for (const id of ['r4n.mq5', 'tool.audio-gallery', 'tool.arai']) {
+      await p.evaluate((id) => document.querySelector(`.name[data-id="${id}"]`).click(), id); await p.waitForFunction((id) => document.querySelector('.slide:not([inert])').dataset.id === id, id);
+      const r = await p.evaluate(() => {
+        const v = document.querySelector('.slide:not([inert])'), box = (e) => e.getBoundingClientRect(), st = box(v), w = box(v.querySelector('.words')), n = box(document.getElementById('names'));
+        return { wide: document.documentElement.scrollWidth, tall: document.documentElement.scrollHeight, words: [w.left >= st.left - 1, w.right <= st.right + 1, w.bottom <= n.top + 1, w.top >= 0], reach: v.querySelector('.words').scrollHeight,
+          small: [...v.querySelectorAll('.acts .btn'), ...document.querySelectorAll('.name, .tab, .icon-btn')].filter((b) => box(b).width < 44 || box(b).height < 44).map((b) => b.className), over: [...v.querySelectorAll('.acts .btn, h2')].filter((b) => box(b).left < st.left || box(b).right > st.right + 1).map((b) => b.textContent) };
+      });
+      assert.ok(r.wide <= width && r.tall <= height + 1, `the page scrolls: ${JSON.stringify(r)}`); assert.deepEqual([r.words, r.small, r.over], [[true, true, true, true], [], []], `${id} ${big}`);
+    }
   }
+  assert.deepEqual(await p.$$eval('.tab', (l) => l.filter((b) => { const r = b.getBoundingClientRect(), n = b.querySelector('span').getBoundingClientRect(); return n.left < r.left || n.right > r.right; }).map((b) => b.dataset.tab)), []);
 });
 
-test('names: hover, focus, Escape; touch press, scroll cancels', async (t) => {
-  const s = await site(t), c = await phone(t, s, { hasTouch: false, isMobile: false, viewport: { width: 1000, height: 800 } }), p = await open(c, s.url);
-  await p.waitForSelector('[data-id="r4n.cry"]');
-  const shown = () => p.$eval('[data-id="r4n.cry"] .orb-name', (e) => +getComputedStyle(e).opacity), b = p.locator('[data-id="r4n.cry"]');
-  assert.equal(await shown(), 0);
-  await b.hover(); await p.waitForTimeout(200); assert.equal(await shown(), 1);
-  await b.focus(); await p.keyboard.press('Escape'); await p.waitForTimeout(200); assert.equal(await shown(), 0);
-  await p.mouse.move(2, 2); await p.keyboard.press('Tab'); await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(200); assert.equal(await shown(), 1);
-  assert.match(await p.locator('#about-r4n\\.cry').textContent(), /latest 1\.6\.0/);
-  await p.keyboard.press('Enter'); assert.equal(await p.evaluate(() => location.hash), '#/product/r4n.cry');
+test('swiping, the arrow keys and the names all lead to a page; it is remembered', async (t) => {
+  const s = await site(t), c = await phone(t, s), p = await open(c, s.url); await settled(p);
+  const cdp = await c.newCDPSession(p);
+  await swipe(p, cdp);
+  await p.waitForFunction(() => document.querySelector('.slide:not([inert])').dataset.id === 'r4n.mq5'); await p.waitForTimeout(500); assert.deepEqual(await front(p), ['r4n.mq5']);
+  await p.focus('#stage'); await p.keyboard.press('ArrowRight'); await p.waitForFunction(() => document.querySelector('.slide:not([inert])').dataset.id === 'r4n.neethi');
+  await choose(p, 'tool.sample'); assert.deepEqual(await front(p), ['tool.sample']); await settled(p); await p.waitForTimeout(700);
+  assert.ok(await p.evaluate(() => { const n = document.querySelector('.name[aria-current]').getBoundingClientRect(); return n.left >= 0 && n.right <= innerWidth; }));
+  await p.reload(); await settled(p); assert.deepEqual(await front(p), ['tool.sample']);
+  await p.setViewportSize({ width: 852, height: 393 }); await p.waitForTimeout(200); assert.deepEqual(await front(p), ['tool.sample']);
+});
+
+test('everything as a list: sections, search, and back to the page that was opened', async (t) => {
+  const s = await site(t), c = await phone(t, s), p = await open(c, s.url); await settled(p);
+  await p.click('[aria-label="Search and list"]'); await p.waitForSelector('.pick');
+  assert.deepEqual(await p.$$eval('#allList section', (l) => l.map((x) => [x.querySelector('h2').textContent, x.querySelectorAll('.pick').length])), [['Mixing', 3], ['Instrument', 3], ['Effect', 5], ['Tools & Applications', 4]]);
+  await p.fill('#findPlugin', 'zzz'); assert.ok(await p.locator('#noOrbs').isVisible()); await p.click('#clearFind');
+  await p.fill('#findPlugin', 'kural'); assert.equal(await p.locator('.pick').count(), 1); await p.click('.pick'); assert.equal(await p.evaluate(() => location.hash), '#/product/r4n.kural');
+  await p.click('[aria-label=Back]'); assert.equal(await p.evaluate(() => location.hash), '#/all'); assert.equal(await p.evaluate(() => document.activeElement.dataset.id), 'r4n.kural');
+  await p.click('[aria-label=Back]'); await settled(p); assert.deepEqual(await front(p), ['r4n.kural']);
 });
 
 test('routes: old links, broken escapes, origin tab, scroll and focus on Back', async (t) => {
@@ -125,19 +148,42 @@ test('routes: old links, broken escapes, origin tab, scroll and focus on Back', 
   for (const [h, want] of [['#/product/r4n.cry', ['#/product/r4n.cry', 'updates']], ['#/product/%E0%A4%A', ['#/updates', 'updates']], ['#/tool/%', ['#/library', 'library']], ['#/tool/r4n.cry', ['#/library', 'library']], ['#/prompt/%E0%A4%A', ['#/prompts', 'prompts']], ['#/nonsense', ['#/nonsense', 'prompts']], ['#/tool/tool.arai', ['#/tool/tool.arai', 'library']]]) {
     await p.evaluate((h) => { location.hash = h; }, h); await p.waitForTimeout(60); assert.deepEqual(await where(), want, h);
   }
-  await p.click('[data-tab=library]'); await p.evaluate(() => scrollTo(0, 700)); await p.waitForTimeout(100);
-  const y = await p.evaluate(() => { document.querySelector('[data-id="r4n.ringo"]').click(); return 700; });
+  await p.click('[data-tab=library]'); await details(p, 'r4n.ringo');
   assert.deepEqual(await where(), ['#/product/r4n.ringo', 'library']); assert.equal(await p.evaluate(() => scrollY), 0);
   await p.click('[aria-label=Back]'); await p.waitForTimeout(100);
-  assert.deepEqual(await p.evaluate(() => [location.hash, scrollY, document.activeElement.dataset.id]), ['#/library', y, 'r4n.ringo']);
+  assert.deepEqual(await p.evaluate(() => [location.hash, document.activeElement.textContent, document.activeElement.closest('.slide').dataset.id]), ['#/library', 'Details', 'r4n.ringo']); assert.deepEqual(await front(p), ['r4n.ringo']);
+});
+
+test('applications in the bottom menu: they open here, keep running, and say when they cannot', async (t) => {
+  const s = await site(t), c = await phone(t, s), p = await open(c, s.url + '#/library'); await settled(p);
+  assert.deepEqual(await p.$$eval('.tab span', (l) => l.map((e) => e.textContent)), ['Library', 'Prompts', 'Gallery', 'Sample', 'Updates']);
+  assert.ok(!s.asked.some((u) => /^\/(audio-gallery|SAMPLE)/.test(u)), 'nothing is loaded before its tab is pressed');
+  const here = () => p.evaluate(() => { const f = [...document.querySelectorAll('#apps iframe')].filter((f) => f.getClientRects().length); return { hash: location.hash, tab: document.querySelector('.tab[aria-current]').dataset.tab, frames: f.map((f) => [f.title, new URL(f.src).pathname]), header: document.querySelector('.top').getClientRects().length }; });
+  await p.click('[data-tab=gallery]'); await p.waitForSelector('#apps iframe.ready');
+  assert.deepEqual(await here(), { hash: '#/gallery', tab: 'gallery', frames: [['Audio Gallery', '/audio-gallery/']], header: 0 });
+  const box = await p.evaluate(() => { const f = document.querySelector('#apps iframe').getBoundingClientRect(), n = document.querySelector('.tabs').getBoundingClientRect(); return [f.top, f.left, f.width, Math.round(f.bottom - n.top)]; });
+  assert.deepEqual(box, [0, 0, 393, 0], 'the whole screen above the menu');
+  await p.evaluate(() => { document.querySelector('#apps iframe').contentWindow.mark = 'still running'; });
+  await p.click('[data-tab=sample]'); await p.waitForSelector('#apps iframe.ready[title=SAMPLE]');
+  assert.deepEqual((await here()).frames, [['SAMPLE', '/SAMPLE/']]);
+  await p.click('[data-tab=library]'); assert.deepEqual((await here()).frames, []); assert.equal((await here()).header, 1);
+  await p.goBack(); assert.equal((await here()).tab, 'sample'); await p.goBack(); assert.equal((await here()).tab, 'gallery');
+  assert.equal(await p.evaluate(() => document.querySelector('#apps iframe[title="Audio Gallery"]').contentWindow.mark), 'still running');
+  assert.equal(s.asked.filter((u) => u === '/audio-gallery/').length, 1);
+  // its page in the Library leads to the tab
+  await p.click('[data-tab=library]'); await details(p, 'tool.sample'); await p.click('#view-tool .open .btn'); assert.equal((await here()).hash, '#/sample');
+  // a fresh start on the tab without a connection
+  const q = await open(c, s.url + '#/library'); await settled(q); await c.setOffline(true); await q.click('[data-tab=gallery]');
+  await q.waitForSelector('#apps .no-app:not([hidden])'); assert.match(await q.textContent('#apps .no-app'), /Audio Gallery could not be opened/);
+  await c.setOffline(false); await q.click('#apps .no-app button'); await q.waitForSelector('#apps iframe.ready'); assert.ok(await q.locator('#apps .no-app').isHidden());
 });
 
 test('applications: pages, links, nothing about installing', async (t) => {
   const s = await site(t), c = await phone(t, s), p = await open(c, s.url + '#/library');
-  await p.waitForSelector('.orb');
+  await settled(p);
   for (const [id, url] of [['tool.audio-gallery', 'https://r4n-wav.github.io/audio-gallery/'], ['tool.sample', 'https://r4n-wav.github.io/SAMPLE/'], ['tool.arai', null]]) {
-    await p.click(`[data-id="${id}"]`); await p.waitForSelector('#view-tool .shot img');
-    const v = p.locator('#view-tool'), a = v.locator('a.btn');
+    await details(p, id); await p.waitForSelector('#view-tool .shot img');
+    const v = p.locator('#view-tool'), a = v.locator('.open a');
     assert.equal(await a.count(), url ? 1 : 0);
     if (url) assert.deepEqual([await a.getAttribute('href'), await a.getAttribute('rel'), await a.getAttribute('target')], [url, 'noopener noreferrer', '_blank']);
     else assert.ok(await v.getByRole('button', { name: 'Link unavailable' }).isDisabled());
@@ -149,79 +195,93 @@ test('applications: pages, links, nothing about installing', async (t) => {
       for (const bad of ['http://a.example/', 'https://a.example/?token=1', 'https://a@b.example/', 'javascript:alert(1)']) { await p.fill('#ownLink', bad); await v.getByRole('button', { name: 'Save' }).click(); assert.match(await p.textContent('#ownLinkWhy'), /Not saved/); }
       await p.fill('#ownLink', 'https://arai.example.com/'); await v.getByRole('button', { name: 'Save' }).click(); assert.equal(await a.getAttribute('href'), 'https://arai.example.com/');
     }
-    await p.click('[aria-label=Back]'); await p.waitForSelector(`[data-id="${id}"]`);
+    await p.click('[aria-label=Back]'); await p.waitForFunction((id) => document.querySelector('.slide:not([inert])').dataset.id === id, id);
   }
   assert.ok(!s.asked.some((u) => /audio-gallery\/$|SAMPLE|arai\.example/.test(u) && !u.startsWith(P)));
 });
 
-test('checking: moves only while it runs; a newer version glints once; failures keep the last catalog', async (t) => {
-  const s = await site(t), c = await phone(t, s), p = await open(c, s.url);
-  await p.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(p);
-  const frames = () => p.evaluate(() => window.frames3d);
-  s.delay = 900; s.feed = feed(6, '1.7.0'); let n = await frames();
-  await p.click('[aria-label="Check for updates"]'); await p.waitForTimeout(600);
-  assert.match(await p.textContent('#libStatus'), /^Checking/); assert.ok(await frames() > n + 3);
-  await p.waitForFunction(() => /^Checked .* 1 newer version published/.test(document.getElementById('libStatus').textContent));
-  await p.evaluate(() => document.querySelector('[data-id="r4n.cry"]').scrollIntoView()); await settled(p);
-  assert.equal(JSON.parse(await stored(p, 'r4n.view.v1')).seen['r4n.cry'], '1.7.0');
+test('checking: says what it found, marks an update, and failures keep the last catalog', async (t) => {
+  const s = await site(t), c = await phone(t, s); await c.addInitScript(() => { if (location.protocol === 'http:') localStorage.setItem('r4n.mine.v1', '{"r4n.cry":"1.6.0"}'); });
+  const p = await open(c, s.url); await settled(p); await choose(p, 'r4n.cry');
+  const says = () => p.textContent('.slide:not([inert]) .state'); assert.equal(await says(), 'You have the latest, 1.6.0.');
+  s.delay = 700; s.feed = feed(6, '1.7.0'); await p.click('[aria-label="Check for updates"]'); await p.waitForTimeout(200); assert.ok(await p.evaluate(() => document.body.classList.contains('checking')));
+  await p.waitForFunction(() => /^Checked .* 1 update for you/.test(document.getElementById('toastText').textContent));
+  assert.equal(await says(), 'You have 1.6.0. Version 1.7.0 is ready on your PC.'); assert.deepEqual(await p.$$eval('.name.new', (l) => l.map((x) => x.dataset.id)), ['r4n.cry']); assert.deepEqual(await front(p), ['r4n.cry']);
+  assert.ok(!await p.evaluate(() => document.body.classList.contains('checking')));
   s.delay = 0;
   for (const [change, text] of [[() => { s.status = 429; }, /HTTP 429/], [() => { s.status = 200; s.feed = { ...feed(7), schema: 9 }; }, /not readable/], [() => { s.feed = feed(4, '9.0.0'); }, /older than the one on this phone/]]) {
-    change(); await p.click('[aria-label="Check for updates"]'); await p.waitForFunction((r) => new RegExp(r).test(document.getElementById('libStatus').textContent), text.source);
+    change(); await p.click('[aria-label="Check for updates"]'); await p.waitForFunction((r) => new RegExp(r).test(document.getElementById('toastText').textContent), text.source);
     assert.equal(JSON.parse(await stored(p, 'r4n.catalog.v1')).feed.sequence, 6);
   }
-  await settled(p);
 });
 
-test('reduced motion: words instead of movement', async (t) => {
-  const s = await site(t), c = await phone(t, s, { reducedMotion: 'reduce' }), p = await open(c, s.url);
-  await p.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(p);
-  s.delay = 1200; await p.click('[aria-label="Check for updates"]'); await p.waitForTimeout(300);
-  const n = await p.evaluate(() => window.frames3d); await p.waitForTimeout(600);
-  assert.equal(await p.evaluate(() => window.frames3d), n); assert.match(await p.textContent('#libStatus'), /^Checking/);
+test('before the first check, and without a connection, the plug-ins that came with the page are there', async (t) => {
+  const s = await site(t); s.status = 500; const c = await phone(t, s), p = await open(c, s.url); await settled(p);
+  assert.match(await p.textContent('.slide:not([inert]) .state'), /after the first check/); await p.click('.slide:not([inert]) .details');
+  assert.match(await p.textContent('#view-product'), /500-series strip.*after the first check for updates/);
+  s.status = 200; await p.click('#view-product .btn'); await p.waitForFunction(() => /Latest/.test(document.getElementById('view-product').textContent));
 });
 
-test('no 3D: still pictures and working buttons; a lost view comes back, three losses wait for the producer', async (t) => {
-  const s = await site(t);
-  const a = await open(await phone(t, s, { gl: 'none' }), s.url); await a.waitForSelector('.orb .disc img');
-  assert.ok(await a.$eval('.orb .disc img', (i) => i.decode().then(() => i.getBoundingClientRect().width > 80)));
-  await a.click('[data-id="r4n.cry"]'); assert.ok(await a.locator('#view-product .disc').isVisible());
-  const p = await open(await phone(t, s), s.url); await p.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(p);
-  for (let k = 1; k <= 3; k++) {
-    await p.evaluate(() => { window.x = window.gl.getExtension('WEBGL_lose_context'); window.x.loseContext(); });
-    await p.waitForFunction(() => document.documentElement.dataset.balls === 'still'); assert.ok(await p.locator('.orb .disc').first().isVisible());
-    await p.waitForTimeout(50); await p.evaluate(() => window.x.restoreContext());
-    if (k < 3) { await p.waitForFunction(() => document.documentElement.dataset.balls === '3d'); await settled(p); }
-  }
-  await p.waitForTimeout(200); assert.equal(await p.evaluate(() => document.documentElement.dataset.balls), 'still');
-  await p.click('#retry3d'); await p.waitForFunction(() => document.documentElement.dataset.balls === '3d'); await settled(p);
+test('reduced motion: no film, no gliding', async (t) => {
+  const s = await site(t), c = await phone(t, s, { reducedMotion: 'reduce' }), p = await open(c, s.url); await settled(p);
+  await choose(p, 'r4n.mq5'); await settled(p); assert.ok(!s.asked.some((u) => u.endsWith('.mp4'))); assert.equal(await p.evaluate(() => document.getAnimations().length), 0);
+});
+
+test('films: one at a time, from the first picture to the still, once per visit, again on a tap; Low Power Mode shows stills', async (t) => {
+  if (!chrome) return void t.skip('needs Google Chrome for H.264');
+  const s = await site(t), c = await phone(t, s, { on: chrome });
+  await c.addInitScript(() => { window.log = []; window.most = 0; new MutationObserver(() => { window.most = Math.max(window.most, document.querySelectorAll('video').length); }).observe(document, { childList: true, subtree: true }); const f = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { const id = this.closest('.slide').dataset.id; window.log.push(id); this.addEventListener('ended', () => window.log.push(`${id} ended ${this.videoWidth}`)); return f.call(this); }; });
+  const p = await open(c, s.url); await settled(p); assert.deepEqual(await p.evaluate(() => window.log), ['r4n.anbu', 'r4n.anbu ended 708']);
+  await choose(p, 'r4n.mq5'); await settled(p); await choose(p, 'r4n.anbu'); await settled(p); await p.waitForTimeout(400);
+  assert.deepEqual(await p.evaluate(() => window.log.slice(2)), ['r4n.mq5', 'r4n.mq5 ended 708']);                       // seen: it does not start again
+  await p.touchscreen.tap(200, 200); await p.waitForFunction(() => window.log.length === 6); await settled(p);
+  // leaving in the middle: nothing keeps playing
+  await choose(p, 'r4n.isai'); await p.waitForSelector('video.on'); await p.click('[data-tab=prompts]'); assert.equal(await p.locator('video').count(), 0); assert.equal(await p.evaluate(() => window.most), 1);
+  const l = await phone(t, s, { on: chrome }); await l.addInitScript(() => { window.asks = 0; HTMLMediaElement.prototype.play = () => { window.asks++; return Promise.reject(new DOMException('no', 'NotAllowedError')); }; });
+  const q = await open(l, s.url); await settled(q); await choose(q, 'r4n.mq5'); await settled(q); assert.equal(await q.evaluate(() => window.asks), 1);
+});
+
+test('speed: first picture, no shifting, no long tasks while swiping, instant the second time', async (t) => {
+  // a phone four times slower than this machine, on an ordinary mobile connection
+  const s = await site(t), c = await phone(t, s, { sw: 'allow', on: chrome || browser });
+  await c.addInitScript(() => { window.v = { lcp: 0, cls: 0, long: [] }; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.v.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) window.v.cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); new PerformanceObserver((l) => { for (const e of l.getEntries()) window.v.long.push(Math.round(e.duration)); }).observe({ type: 'longtask', buffered: true }); });
+  const p = await c.newPage(), cdp = await c.newCDPSession(p); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 60, downloadThroughput: 1.5e6, uploadThroughput: 5e5 }); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await p.goto(s.url); await p.waitForFunction(() => { const i = document.querySelector('.slide:not([inert]) .start'); return i && i.complete && i.naturalWidth; }); const first = await p.evaluate(() => performance.now());
+  await settled(p); const cold = await p.evaluate(() => window.v);
+  assert.ok(first < 2500, `first picture after ${first} ms`); assert.ok(cold.cls < .01, `the page shifts by ${cold.cls}`);
+  await p.waitForTimeout(1500); await p.evaluate(() => { window.v.long = []; });
+  for (let k = 0; k < 14; k++) { await swipe(p, cdp); await p.waitForTimeout(700); }
+  const moved = await p.evaluate(() => ({ long: window.v.long, cls: window.v.cls, at: document.querySelector('.slide:not([inert])').dataset.id }));
+  assert.equal(moved.at, 'tool.sample'); assert.ok(moved.cls < .01); assert.ok(moved.long.reduce((a, b) => a + Math.max(0, b - 50), 0) < 100, `blocked while swiping: ${moved.long}`);
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.reload();
+  await p.waitForFunction(() => { const i = document.querySelector('.slide:not([inert]) .start'); return i && i.complete && i.naturalWidth; }); const again = await p.evaluate(() => performance.now());
+  console.log(`speed at a quarter of this machine: first picture ${Math.round(first)} ms, second start ${Math.round(again)} ms, long tasks while swiping ${JSON.stringify(moved.long)}, at start ${JSON.stringify(cold.long)}`);
+  assert.ok(again < 900, `second start: ${again} ms`);
+  // what a first visit costs before the page is complete
+  const size = (u) => fs.statSync(path.join(NEW, u.slice(P.length) || 'index.html')).size, early = s.asked.slice(0, s.asked.findIndex((u) => /still/.test(u))).filter((u) => u.startsWith(P) && !/feed|meta|orbs/.test(u) && fs.existsSync(path.join(NEW, u.slice(P.length))));
+  assert.ok(early.reduce((a, u) => a + size(u), 0) < 1.2e6, 'too much before the first page is complete');
 });
 
 test('fifty visits to a page and back leave nothing behind', async (t) => {
-  const s = await site(t), c = await phone(t, s);
-  await c.addInitScript(() => { window.live = 0; for (const [n, d] of [['createTexture', 1], ['deleteTexture', -1]]) { const f = WebGL2RenderingContext.prototype[n]; WebGL2RenderingContext.prototype[n] = function (...a) { window.live += d; return f.apply(this, a); }; } });
-  const p = await open(c, s.url); await p.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(p);
+  const s = await site(t), c = await phone(t, s), p = await open(c, s.url); await settled(p);
   const cdp = await c.newCDPSession(p), at = [];
   for (let k = 1; k <= 50; k++) {
-    await p.evaluate((i) => document.querySelectorAll('.orb')[i].click(), k % 15); await p.waitForTimeout(30);
-    await p.evaluate(() => document.querySelector('[aria-label=Back]').click()); await p.waitForFunction(() => location.hash === '#/library');
-    if (k === 20 || k === 50) { await settled(p); await cdp.send('HeapProfiler.collectGarbage'); const m = await cdp.send('Runtime.getHeapUsage'), d = await cdp.send('Memory.getDOMCounters'); at.push([m.usedSize, d.nodes, await p.evaluate(() => window.live)]); }
+    await p.evaluate((i) => document.querySelectorAll('.name')[i].click(), k % 15); await p.waitForTimeout(40);
+    await p.evaluate(() => document.querySelector('.slide:not([inert]) .details').click()); await p.waitForTimeout(20); await p.evaluate(() => document.querySelector('[aria-label=Back]').click()); await p.waitForFunction(() => location.hash === '#/library');
+    if (k === 20 || k === 50) { await settled(p); await p.waitForTimeout(800); for (let g = 0; g < 3; g++) { await cdp.send('HeapProfiler.collectGarbage'); await p.waitForTimeout(200); }   // one round leaves what the last page let go of
+      const m = await cdp.send('Runtime.getHeapUsage'), d = await cdp.send('Memory.getDOMCounters'); at.push([m.usedSize, d.nodes, await p.evaluate(() => document.querySelectorAll('.still').length)]); }
   }
-  console.log('heap, nodes, textures after 20 and 50:', JSON.stringify(at));
-  assert.ok(at[1][0] < at[0][0] * 1.15 + 3e5 && at[1][1] <= at[0][1] * 1.1 && at[1][2] <= 30);
-  await p.click('[data-tab=prompts]'); assert.equal(await p.evaluate(() => window.live), 0);
+  console.log('heap, nodes, large pictures after 20 and 50:', JSON.stringify(at));
+  assert.ok(at[1][0] < at[0][0] * 1.15 + 3e5 && at[1][1] <= at[0][1] * 1.15 && at[1][2] <= 7, JSON.stringify(at));
 });
 
-test('150 entries: one canvas within its limits, only what is near is drawn, still at the end', async (t) => {
+test('150 entries: only the pictures near the one in front are loaded', async (t) => {
   const s = await site(t), c = await phone(t, s); const one = s.feed.products[0];
   for (let i = 0; s.feed.products.length < 147; i++) s.feed.products.push({ ...one, productId: `r4n.stress${i}`, displayName: `Stress ${i}` });
-  await c.addInitScript(() => { window.live = 0; for (const [n, d] of [['createTexture', 1], ['deleteTexture', -1]]) { const f = WebGL2RenderingContext.prototype[n]; WebGL2RenderingContext.prototype[n] = function (...a) { window.live += d; return f.apply(this, a); }; } });
-  const p = await open(c, s.url); await p.waitForFunction(() => document.querySelectorAll('.orb').length === 150); await settled(p);
-  const most = [];
-  for (let k = 0; k < 12; k++) { await p.evaluate((k) => scrollTo(0, k / 11 * document.documentElement.scrollHeight), k); await settled(p, 300); most.push(await p.evaluate(() => { const c = document.querySelector('canvas'); const d = window.draws; return { px: c.width * c.height, live: window.live, d }; })); }
-  assert.equal(await p.locator('canvas').count(), 1); assert.ok(most.every((m) => m.px <= 3e6 && m.live <= 36), JSON.stringify(most));   // 36 pictures of 256 px are 12 MiB
-  const n = await p.evaluate(() => [window.frames3d, window.draws]), last = await p.evaluate(() => { const b = [...document.querySelectorAll('.orb')].pop().getBoundingClientRect(); return b.top < innerHeight; }); assert.ok(last);
-  await p.waitForTimeout(1500); assert.deepEqual(await p.evaluate(() => [window.frames3d, window.draws]), n);
-  t.diagnostic(`frames ${n[0]}, sphere and shadow draws ${n[1]}, pixels at most ${Math.max(...most.map((m) => m.px))}, pictures at most ${Math.max(...most.map((m) => m.live))}`);
+  const p = await open(c, s.url); await p.waitForFunction(() => document.querySelectorAll('.slide').length === 150); await settled(p); await p.waitForTimeout(800);
+  assert.ok(await p.evaluate(() => [...document.querySelectorAll('.slide img')].filter((i) => i.src).length) <= 8);
+  await choose(p, 'r4n.stress0'); assert.equal(await p.locator('.slide:not([inert]) h2').textContent(), 'Stress 0');                    // no picture of its own: the name on a dark ground
 });
 
 test('prompts: exact text, two tabs, a full store, damaged data', async (t) => {
@@ -271,7 +331,7 @@ test('upgrade of the installed 1.2.1 page: scoped, offline, draft, prompts, neig
   s.dir = NEW;                                                             // published
   const fresh = p.waitForSelector('#fresh:not([hidden])', { timeout: 15000 }); await p.reload(); await fresh;
   assert.equal(await p.inputValue('#edBody'), 'draft 🎹\n\n');
-  q = await open(c, s.url + '#/library'); await q.waitForSelector('.orb');
+  q = await open(c, s.url + '#/library'); await settled(q);
   await p.fill('#edBody', 'draft 🎹\n\nmore'); [p, q] = await handOver(t, c, p, [p, q], [s.url + hash, s.url + '#/library']); await p.waitForFunction(() => document.getElementById('edBody').value);
   assert.equal(await p.evaluate(() => location.hash), hash); assert.equal(await p.inputValue('#edBody'), 'draft 🎹\n\nmore');
   const names = await p.evaluate(() => caches.keys()); assert.deepEqual(names.filter((n) => !/^r4n-(shell-[0-9a-f]{12}|art-v2)$/.test(n)).sort(), ['audio-gallery-v3', 'r4n-something-else']); assert.equal(names.filter((n) => n.startsWith('r4n-shell-')).length, 1);
@@ -280,8 +340,8 @@ test('upgrade of the installed 1.2.1 page: scoped, offline, draft, prompts, neig
   const kept = (l) => p.evaluate(async (l) => { const k = (await (await caches.open('r4n-art-v2')).keys()).map((r) => r.url); return l.filter((f) => !k.some((u) => u.endsWith('/' + f))).length; }, l);
   for (let k = 0; await kept(later); k++) { assert.ok(k < 80, `${await kept(later)} pictures are not kept`); await p.waitForTimeout(250); }
   await c.setOffline(true); await p.close(); await q.close();              // the phone is restarted without a connection
-  let o = await open(c, s.url); await o.waitForFunction(() => document.querySelectorAll('.orb').length === 15); await settled(o);
-  await o.click('[data-id="tool.sample"]'); await o.locator('#view-tool .shot img').first().scrollIntoViewIfNeeded(); await o.waitForFunction(() => { const i = document.querySelector('#view-tool .shot img'); return i.complete && i.naturalWidth > 0; }, null, { timeout: 10000 });
+  let o = await open(c, s.url); await settled(o);
+  await details(o, 'tool.sample'); await o.locator('#view-tool .shot img').first().scrollIntoViewIfNeeded(); await o.waitForFunction(() => { const i = document.querySelector('#view-tool .shot img'); return i.complete && i.naturalWidth > 0; }, null, { timeout: 10000 });
   await o.evaluate(() => { location.hash = '#/product/r4n.cry'; }); await o.waitForSelector('#view-product:not([hidden])'); assert.match(await o.textContent('#view-product'), /Update to 1\.6\.0/);
   await o.evaluate((h) => { location.hash = h; }, `#/prompt/${id}`); assert.equal(await o.inputValue('#edBody'), 'draft 🎹\n\nmore');
   // the next version, with two tabs: one asks, both save and follow, the store is replaced

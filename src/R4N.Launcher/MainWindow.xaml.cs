@@ -16,7 +16,7 @@ public partial class MainWindow : Window
     private readonly MainViewModel _vm;
 
     public static readonly DependencyProperty CompactRailProperty = DependencyProperty.Register(nameof(CompactRail), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
-    /// <summary>Below 1040 DIP the rail shows icons only (named for screen readers), so the workspace keeps two columns longer.</summary>
+    /// <summary>Below 1100 DIP the title bar leaves out what the last check found (the list says it, and the names show updates).</summary>
     public bool CompactRail { get => (bool)GetValue(CompactRailProperty); set => SetValue(CompactRailProperty, value); }
 
     public MainWindow(MainViewModel vm)
@@ -44,26 +44,25 @@ public partial class MainWindow : Window
             var started = System.Diagnostics.Process.GetCurrentProcess().StartTime.ToUniversalTime();
             var firstFrame = (DateTime.UtcNow - started).TotalMilliseconds;
             if (vm.IsManager) _ = vm.Manager.EnsureLoadedAsync();   // reopened on the manager page
-            double firstOrb = 0;
-            void OnOrb() { if (firstOrb == 0) firstOrb = (DateTime.UtcNow - started).TotalMilliseconds; }
-            vm.Plugins.OrbLoaded += OnOrb;
+            double picture = 0;
+            void OnPicture() { if (picture == 0) picture = (DateTime.UtcNow - started).TotalMilliseconds; }
+            vm.Plugins.PictureShown += OnPicture;
             await vm.Plugins.StartAsync();
             var ready = (DateTime.UtcNow - started).TotalMilliseconds;
             // measurement hook for the acceptance runs: process start -> first frame -> catalog painted and detected
             if (Environment.GetEnvironmentVariable("R4N_LAUNCHER_METRICS") is { Length: > 0 } metrics)
             {
-                for (var i = 0; i < 200 && vm.Plugins.OrbsPending > 0; i++) await Task.Delay(50);     // measured, never waited for otherwise
-                var allOrbs = (DateTime.UtcNow - started).TotalMilliseconds;
+                for (var i = 0; i < 100 && vm.Plugins.StageUp && !vm.Plugins.PictureUp; i++) await Task.Delay(50);     // measured, never waited for otherwise
                 System.IO.File.WriteAllText(metrics, System.Text.Json.JsonSerializer.Serialize(new
                 {
                     firstFrameMs = Math.Round(firstFrame), catalogReadyMs = Math.Round(ready),
                     products = vm.Plugins.Products.Count, catalog = vm.Plugins.CatalogText,
                     version = vm.SemVersionText, windowState = WindowState.ToString(), normal = $"{_normal.Width}x{_normal.Height}",
-                    scene = Views.OrbScene.Mode, renderTier = System.Windows.Media.RenderCapability.Tier >> 16,
-                    firstOrbMs = Math.Round(firstOrb), allOrbsMs = Math.Round(allOrbs), entries = vm.Plugins.Sections.Sum(s => s.Items.Count),
+                    view = vm.Plugins.ShowStage ? "pictures" : "list", stageItem = vm.Plugins.StageItem?.Name, renderTier = System.Windows.Media.RenderCapability.Tier >> 16,
+                    pictureMs = Math.Round(picture), entries = vm.Plugins.StageItems.Count,
                 }));
             }
-            vm.Plugins.OrbLoaded -= OnOrb;
+            vm.Plugins.PictureShown -= OnPicture;
         };
         Activated += (_, _) => vm.Plugins.RefreshStatusText();   // "checked 5 min ago" is recomputed on focus, not by a timer
     }
@@ -119,11 +118,7 @@ public partial class MainWindow : Window
         (Left, Top, Width, Height) = (a.Work.Left + (a.Work.Width - w) / 2, a.Work.Top + (a.Work.Height - h) / 2, w, h);
     }
 
-    private void UpdateRail()
-    {
-        CompactRail = ActualWidth < 1040;
-        RailColumn.Width = new GridLength(CompactRail ? 64 : 192);
-    }
+    private void UpdateRail() => CompactRail = ActualWidth < 1100;
 
     // ---- caption buttons and window state ------------------------------------------------------------------------
 

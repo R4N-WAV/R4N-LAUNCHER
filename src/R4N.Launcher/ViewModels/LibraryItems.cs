@@ -9,22 +9,19 @@ using R4N.Launcher.Services;
 
 namespace R4N.Launcher.ViewModels;
 
-/// <summary>Anything that floats in the Library: a plug-in or an application.</summary>
+/// <summary>Anything in the Library: a plug-in or an application.</summary>
 public interface ILibraryItem : INotifyPropertyChanged
 {
     string Id { get; }
     string Name { get; }
     /// <summary>What a screen reader adds after the name: the status, or that this is an application.</summary>
-    string OrbHelp { get; }
-    /// <summary>What the glass ball shows inside (already refracted); null while it is being prepared.</summary>
-    ImageSource? Orb { get; }
-    /// <summary>No real screenshot exists yet: the ball is clear and its label says so.</summary>
-    bool OrbMissing { get; }
-    string OrbLabel { get; }
-    OpSnapshot? Operation { get; }
+    string ItemHelp { get; }
+    /// <summary>One plain sentence under the purpose: what this PC has, or how it opens.</summary>
+    string StageStatus { get; }
+    bool HasUpdate { get; }
+    /// <summary>The picture at the top of its page; loaded when the page opens.</summary>
+    ImageSource? Still { get; set; }
     ICommand OpenCommand { get; }
-    /// <summary>An operation was verified, once per attempt.</summary>
-    event Action? Succeeded;
 }
 
 public sealed class LibrarySectionViewModel(string id, string title, IReadOnlyList<ILibraryItem> items)
@@ -57,7 +54,7 @@ public sealed class ToolViewModel : ObservableObject, ILibraryItem
     private readonly LibraryMap _map;
     private readonly LibraryPreferences _prefs;
     private readonly Action _savePrefs;
-    private ImageSource? _orb;
+    private ImageSource? _still;
     private bool _editing;
     private string _address = "";
     private string? _notice;
@@ -79,12 +76,10 @@ public sealed class ToolViewModel : ObservableObject, ILibraryItem
     public IReadOnlyList<ToolShotItem> Shots { get; }
     public override string ToString() => Name;
 
-    public string OrbHelp => "Application, opens its page";
-    public ImageSource? Orb { get => _orb; set => Set(ref _orb, value); }
-    public bool OrbMissing => false;
-    public string OrbLabel => Name;
-    public OpSnapshot? Operation => null;
-    public event Action? Succeeded { add { } remove { } }
+    public string ItemHelp => "Application, opens in your browser";
+    public string StageStatus => HasLink ? "An application. Opens in your browser." : "An application. Its address has not been confirmed yet.";
+    public bool HasUpdate => false;
+    public ImageSource? Still { get => _still; set => Set(ref _still, value); }
     public ICommand OpenCommand => new RelayCommand(() => Parent.OpenTool(this));
 
     // ---- the link: resolved by id, the reviewed address or one entered on this PC ------------------------------
@@ -136,11 +131,11 @@ public sealed class ToolViewModel : ObservableObject, ILibraryItem
         _savePrefs();
         Editing = false;
         Notice = null;
-        foreach (var n in new[] { nameof(HasLink), nameof(NoLink), nameof(LaunchText), nameof(LaunchName), nameof(LinkNote), nameof(IsLocalLink) }) Raise(n);
+        foreach (var n in new[] { nameof(HasLink), nameof(NoLink), nameof(LaunchText), nameof(LaunchName), nameof(LinkNote), nameof(IsLocalLink), nameof(StageStatus) }) Raise(n);
         CommandManager.InvalidateRequerySuggested();
     });
 
-    public async void EnsureMedia(OrbArt art)
+    public async void EnsureMedia(StageArt art)
     {
         if (_mediaLoaded) return;
         _mediaLoaded = true;

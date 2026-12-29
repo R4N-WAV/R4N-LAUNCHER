@@ -1,10 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:vm="clr-namespace:R4N.Launcher.ViewModels"
-                    xmlns:views="clr-namespace:R4N.Launcher.Views">
-
-    <vm:OrbInset x:Key="OrbInset" Outside="0" />
-    <vm:OrbInset x:Key="OrbFocusInset" Outside="5" />
+                    xmlns:vm="clr-namespace:R4N.Launcher.ViewModels">
 
     <!-- 4 Audio launcher tokens (from R4N 1.2.0 (Data Pack §6): neutral charcoal surfaces; colour belongs to the product artwork).
          Amber and soft green appear only for genuine status, always with words. Measured contrast of the composite
@@ -275,41 +271,26 @@
         </Setter>
     </Style>
 
-    <!-- rail navigation: selected = raised surface with a short light bar; text stays legible in every state -->
-    <Style x:Key="RailItem" TargetType="RadioButton">
-        <Setter Property="Foreground" Value="{StaticResource Muted}" />
+    <!-- the pages, in the title bar: plain words; the one that is open is bright and underlined -->
+    <Style x:Key="TopTab" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Text}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
-        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="Margin" Value="0" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Grid>
-                        <Border x:Name="B" Background="Transparent" CornerRadius="6" Padding="12,9">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="16" Width="20" VerticalAlignment="Center" />
-                                <ContentPresenter x:Name="Label" Margin="12,0,0,0" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Border>
-                        <Border x:Name="Bar" Width="3" Height="16" CornerRadius="1.5" Background="{StaticResource Text}" HorizontalAlignment="Left" Visibility="Collapsed" />
+                    <Grid Background="Transparent" MinHeight="36">
+                        <ContentPresenter x:Name="C" Margin="12,0" VerticalAlignment="Center" Opacity=".84" />
+                        <Border x:Name="Line" Height="2" Margin="12,0,12,3" Background="{StaticResource Text}" VerticalAlignment="Bottom" Visibility="Hidden" />
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="B" Property="Background" Value="{StaticResource Surface}" />
-                            <Setter Property="Foreground" Value="{StaticResource Text}" />
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="B" Property="Background" Value="{StaticResource Pressed}" />
-                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="C" Property="Opacity" Value="1" /></Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="B" Property="Background" Value="{StaticResource Raised}" />
-                            <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
-                            <Setter Property="Foreground" Value="{StaticResource Text}" />
+                            <Setter TargetName="C" Property="Opacity" Value="1" />
+                            <Setter TargetName="Line" Property="Visibility" Value="Visible" />
                             <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
-                        <DataTrigger Binding="{Binding CompactRail, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-                            <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
-                        </DataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -522,40 +503,81 @@
         </Setter>
     </Style>
 
-    <!-- the button over a glass ball (the ball itself is in the 3D scene behind it): a round target, the light of a
-         running operation, the focus ring outside the glass, and the name in its own reserved band -->
-    <Style TargetType="views:OrbButton">
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <!-- on a picture: round buttons that stay readable over anything, and the names along the bottom -->
+    <Style x:Key="StagePrimary" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+        <Setter Property="Foreground" Value="{StaticResource Ink}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="MinWidth" Value="104" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Background" Value="{StaticResource PrimaryFill}" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="views:OrbButton">
-                    <StackPanel>
-                        <views:SquarePanel>
-                            <Ellipse Fill="Transparent" Margin="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=views:SquarePanel}, Converter={StaticResource OrbInset}}" />
-                            <views:OrbRing />
-                            <Ellipse x:Name="Ring" Stroke="{StaticResource FocusRing}" StrokeThickness="2" Visibility="Collapsed" IsHitTestVisible="False"
-                                     Margin="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=views:SquarePanel}, Converter={StaticResource OrbFocusInset}}" />
-                        </views:SquarePanel>
-                        <Grid MinHeight="36">
-                            <Border x:Name="NameBand" Background="#171920" CornerRadius="8" Padding="8,4" HorizontalAlignment="Center" VerticalAlignment="Top" Opacity="0" IsHitTestVisible="False">
-                                <TextBlock Text="{Binding OrbLabel}" FontSize="15" LineHeight="20" FontWeight="Medium" TextWrapping="Wrap" TextAlignment="Center" />
-                            </Border>
-                        </Grid>
-                    </StackPanel>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="22" Padding="26,0">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="NameShown" Value="True">
-                            <Setter TargetName="NameBand" Property="IsHitTestVisible" Value="True" />
-                            <Trigger.EnterActions>
-                                <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="NameBand" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.09" /></Storyboard></BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="NameBand" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.09" /></Storyboard></BeginStoryboard>
-                            </Trigger.ExitActions>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource PrimaryHover}" /></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource PrimaryPressed}" /></Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="B" Property="Background" Value="#CC242423" />
+                            <Setter Property="Foreground" Value="{StaticResource Muted}" />
                         </Trigger>
-                        <Trigger Property="KeyboardFocusShown" Value="True">
-                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="StageSecondary" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+        <Setter Property="MinWidth" Value="96" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="B" Background="#59101010" BorderBrush="#99F3F2EE" BorderThickness="1" CornerRadius="22" Padding="22,0">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="B" Property="Background" Value="#B3242423" />
+                            <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Text}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource Pressed}" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="StageNames" TargetType="ListBox">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{StaticResource Text}" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBox"><ItemsPresenter /></ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="StageNameItem" TargetType="ListBoxItem">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource Text}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid Background="Transparent" MinHeight="36">
+                        <ContentPresenter x:Name="C" VerticalAlignment="Center" Opacity=".86" />
+                        <Border x:Name="Line" Height="2" Background="{StaticResource Text}" VerticalAlignment="Bottom" Margin="0,0,0,3" Visibility="Hidden" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="C" Property="Opacity" Value="1" /></Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="C" Property="Opacity" Value="1" />
+                            <Setter TargetName="Line" Property="Visibility" Value="Visible" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -583,5 +605,6 @@
     <vm:BoolToCollapsed x:Key="BoolToCollapsed" />
     <vm:BoolToCollapsed x:Key="InvertBoolToCollapsed" Invert="True" />
     <vm:ToneToBrush x:Key="ToneToBrush" />
+    <vm:StageToneToBrush x:Key="StageToneToBrush" />
     <vm:Shrink x:Key="Shrink" />
 </ResourceDictionary>

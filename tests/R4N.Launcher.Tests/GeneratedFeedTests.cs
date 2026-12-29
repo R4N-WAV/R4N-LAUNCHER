@@ -23,6 +23,10 @@ public class GeneratedFeedTests
             d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-4.json"));   // live on 2026-12-15 (sequence 17)
             d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-5.json"));   // live on 2026-12-16 (sequence 18)
             d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-6.json"));   // live on 2026-12-22 (sequence 23)
+            d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-7.json"));   // live on 2026-12-23 (sequence 26)
+            d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-8.json"));   // live on 2026-12-24 (sequence 29)
+            d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-9.json"));   // live on 2026-12-24 (sequence 31)
+            d.Add(Path.Combine(AppContext.BaseDirectory, "data", "catalog-real-10.json"));   // live on 2026-12-25 (sequence 33)
         }
         return d;
     }

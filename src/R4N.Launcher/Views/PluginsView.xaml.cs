@@ -18,8 +18,8 @@ public sealed class RowTemplates : DataTemplateSelector
     public override DataTemplate? SelectTemplate(object item, DependencyObject container) => item is ToolViewModel ? Tool : Product;
 }
 
-/// <summary>The Library: heading, tools and the four sections share the left edge of the centred track of balls
-/// (OrbLayout, from the width actually available). The balls are drawn by <see cref="OrbScene"/> behind this layer.</summary>
+/// <summary>The Library and the pages opened from it. Home is one picture at a time (<see cref="StageView"/>) or the list,
+/// whose heading, tools and rows share one left edge (ListLayout, from the width actually available).</summary>
 public partial class PluginsView : UserControl
 {
     private static DependencyProperty Prop<T>(string name, T value) => DependencyProperty.Register(name, typeof(T), typeof(PluginsView), new PropertyMetadata(value));
@@ -36,60 +36,58 @@ public partial class PluginsView : UserControl
 
     public ICommand FocusSearchCommand { get; }
     private double _gridOffset;
+    private bool _cameFromPage;
     private PluginsViewModel? _vm;
     private string? _focusedCard;
 
     public PluginsView()
     {
-        FocusSearchCommand = new RelayCommand(() => { if (_vm?.IsGrid == true) { SearchBox.Focus(); SearchBox.SelectAll(); } });
+        FocusSearchCommand = new RelayCommand(() => _vm?.SearchCommand.Execute(null));
         InitializeComponent();
         InputBindings.Add(new KeyBinding(FocusSearchCommand, Key.F, ModifierKeys.Control));
         MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.XButton1) _vm?.BackCommand.Execute(null); };
         DataContextChanged += (_, e) =>
         {
-            if (_vm is not null) { _vm.Navigated -= OnNavigated; _vm.PropertyChanged -= OnVmChanged; _vm.SectionsChanged -= OnSections; }
+            if (_vm is not null) { _vm.Navigated -= OnNavigated; _vm.PropertyChanged -= OnVmChanged; _vm.SectionsChanged -= OnSections; _vm.SearchAsked -= OnSearchAsked; }
             _vm = e.NewValue as PluginsViewModel;
-            if (_vm is not null) { _vm.Navigated += OnNavigated; _vm.PropertyChanged += OnVmChanged; _vm.SectionsChanged += OnSections; AskForSharpOrbs(); }
+            if (_vm is not null) { _vm.Navigated += OnNavigated; _vm.PropertyChanged += OnVmChanged; _vm.SectionsChanged += OnSections; _vm.SearchAsked += OnSearchAsked; }
         };
         // remember the last card that had keyboard focus, so Home can return to it
         Cards.GotKeyboardFocus += (_, e) => { if (e.NewFocus is DependencyObject d && CardIdOf(d) is { } id) _focusedCard = id; };
         DetailPage.SizeChanged += (_, e) => LayoutHero(HeroArt, HeroInfo, e.NewSize.Width);
         ToolPage.SizeChanged += (_, e) => LayoutHero(ToolArt, ToolInfo, e.NewSize.Width);
-        OrbStage.ClipHost = GridScroll;
-        Loaded += (_, _) => AskForSharpOrbs();
     }
 
-    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi) { base.OnDpiChanged(oldDpi, newDpi); AskForSharpOrbs(); }
-
-    /// <summary>One picture pixel per screen pixel at the largest size a ball takes.</summary>
-    private void AskForSharpOrbs() => _vm?.SetOrbPixels((int)Math.Ceiling(0.9 * 264 * VisualTreeHelper.GetDpi(this).PixelsPerDip));
+    private void OnSearchAsked() => Dispatcher.BeginInvoke(() => { SearchBox.Focus(); SearchBox.SelectAll(); }, DispatcherPriority.Loaded);
 
     private void OnGridSize(object sender, SizeChangedEventArgs e) => Layout(e.NewSize.Width);
 
     private void Layout(double width)
     {
-        var l = OrbLayout.For(width);
+        var l = ListLayout.For(width);
         Gutter = new Thickness(l.Start, 24, l.Start, 8);
-        HeadingMargin = new Thickness(l.Start, 0, l.Start, OrbLayout.HeadingGap);
+        HeadingMargin = new Thickness(l.Start, 0, l.Start, ListLayout.HeadingGap);
         RowsMargin = new Thickness(l.Start, 0, l.Start, 0);
         BannerMargin = new Thickness(l.Start, 0, l.Start, 12);
         RowsNarrow = width - 2 * l.Start < 640;
     }
 
-    /// <summary>A narrow page stacks the ball above the name and actions.</summary>
+    /// <summary>A narrow page stacks the picture above the name and actions.</summary>
     private static void LayoutHero(FrameworkElement art, FrameworkElement info, double width)
     {
-        var narrow = width < 720;
+        var narrow = width < 900;
         Grid.SetRow(info, narrow ? 1 : 0);
         Grid.SetColumn(info, narrow ? 0 : 1);
         Grid.SetColumnSpan(info, narrow ? 2 : 1);
         info.Margin = narrow ? new Thickness(0, 12, 0, 0) : new Thickness(28, 12, 0, 0);
-        art.Width = art.Height = narrow ? 216 : 264;
+        art.Width = narrow ? Math.Min(560, Math.Max(280, width - 60)) : 420;
+        art.Height = Math.Round(art.Width / 1.6);
+        art.HorizontalAlignment = HorizontalAlignment.Left;
     }
 
     private void OnVmChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(PluginsViewModel.ShowManage)) TellScreenReaders();
+        if (e.PropertyName == nameof(PluginsViewModel.ShowManage)) { TellScreenReaders(); if (_vm?.StageUp == true) Stage.TakeFocus(details: false); }
         if (e.PropertyName == nameof(PluginsViewModel.ViewerOpen) && _vm is not null)
             Dispatcher.BeginInvoke(() =>
             {
@@ -105,16 +103,17 @@ public partial class PluginsView : UserControl
         FrameProbe.Measure(entered ? "open-page" : "back-to-grid");
         if (entered)
         {
+            _cameFromPage = true;
             _gridOffset = GridScroll.VerticalOffset;
             var (page, back) = _vm?.HasTool == true ? (ToolPage, ToolBackButton) : (DetailPage, BackButton);
             page.ScrollToTop();
             Motion.Enter(page);
-            OrbStage.Wake(400);                       // the page slides in for a moment; the ball follows it
             Dispatcher.BeginInvoke(() => back.Focus(), DispatcherPriority.Input);
             return;
         }
+        if (_vm?.StageUp == true) { Stage.TakeFocus(details: _cameFromPage); _cameFromPage = false; return; }
+        _cameFromPage = false;
         Motion.Enter(GridPage, 6);
-        OrbStage.Wake(400);
         Dispatcher.BeginInvoke(() =>
         {
             GridScroll.ScrollToVerticalOffset(_gridOffset);
@@ -125,6 +124,7 @@ public partial class PluginsView : UserControl
     /// <summary>Home arrived: the card that last had focus, else the page heading.</summary>
     public void FocusHome() => Dispatcher.BeginInvoke(() =>
     {
+        if (_vm?.StageUp == true) { Stage.TakeFocus(details: _vm.ReturnTo is { } r && r == _vm.StageItem?.Id); return; }
         var id = _vm?.ReturnTo ?? _focusedCard;
         if (id is not null && FindOpen(id) is { IsVisible: true } b) { b.Focus(); return; }
         HomeHeading.Focus();

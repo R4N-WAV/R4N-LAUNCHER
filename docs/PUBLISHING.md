@@ -40,6 +40,8 @@ them, and the cover. `catalog/tools/make_pages.py` holds the reviewed copy and w
   recapture screenshots whose UI changed, and set `verifiedRelease` of every screenshot you keep to the new version
   only after checking it against the new build.
 - A new logo or colour scheme is a new `brand.revision`, and needs a cover made for it (`brandRevision`).
+- After changing a screenshot, run `python library/orbs.py` (the website and the launcher tests refuse stale art).
+  A fact may have 120 characters at most.
 - Copy or art can be corrected without a plug-in release: raise `revision`, nothing is reinstalled.
 
 ## Version corrections
@@ -95,6 +97,23 @@ published until a release is requested (a `v*` tag, or Run workflow with *releas
 2026-12-21 from commit 9f75949 (buildId `r4n.ninaivu@0.1.0+9f7594963e56.8f5cc360490e`, stable) and its page is in
 `make_pages.py`. Its screenshots come from the same UI code built on Linux (Xvfb), not from the Windows installer;
 the page says so. Not yet checked in FL Studio.
+**v0.2.0** followed on 2026-12-23 from commit 03bb2ce (buildId `r4n.ninaivu@0.2.0+03bb2ce4d08c.44edbbe7807c`, stable)
+with a new face, cover and page (revision 2). Its screenshots are the Windows build of that commit, taken by the
+"Editor on a Windows desktop" step of its workflow. Not yet checked in FL Studio.
+**v0.3.0** followed on 2026-12-24 from commit a73dc9f (buildId `r4n.ninaivu@0.3.0+a73dc9f39571.81df09cf8c7a`, stable)
+with a rebuilt tape engine and page revision 3; same cover, screenshots from that Windows release run. Not yet checked in
+FL Studio or by ear.
+**v0.4.0** followed on 2026-12-25 from commit 0a0b507 (buildId `r4n.ninaivu@0.4.0+0a0b50744f37.c301b527f039`, stable)
+with the opened first echo, whole held notes in Grain, right-click entry and a lower panel; page revision 4, same cover.
+Its screenshots are the Windows build of commit 7b95ac4, whose editor, presets and face are identical. Not yet checked in
+FL Studio or by ear.
+
+## Kural (r4n.kural)
+
+**v2.0.0-beta.1** was published on 2026-12-24 from commit 3af0ce6 on `claude/charming-hypatia-9jd9qf` (buildId
+`r4n.kural@2.0.0-beta.1+3af0ce67cbd9.2b00be496842`) with page revision 2; same cover. It is listed under **Effect** (`library/library.json`);
+a desktop launcher shows that from the first build made after this change, the phone page at once. Its version comes from the file `VERSION`.
+Screenshots are the released source rendered by KuralSnapshot on Linux. Not yet checked in FL Studio or by ear.
 
 ## Trust model
 

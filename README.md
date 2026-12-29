@@ -3,13 +3,15 @@
 *Formerly the R4N Launcher.* A Windows x64 desktop app where a producer can discover, install, update, repair and
 remove 4 Audio plug-ins in one window. It also keeps a private, local prompt library.
 
-- **Library:** every plug-in and application as a glass ball with its own interface inside, in four sections: Mixing,
-  Instrument, Effect, and Tools & Applications. The name appears on hover and on keyboard focus (*Show names* keeps
-  it); a click opens the page. **Manage** shows the same list as rows with **Installed** and **Latest** and one action
-  under each. Latest is the highest published version, whatever its publication channel. *Check for updates* always
-  asks the catalog again and says what it found. A version label alone never makes an update: Update is offered only
-  when the release changes the installed plug-in. Without a graphics card the balls are still pictures; everything
-  else is the same.
+- **Library:** one plug-in or application fills the window: its own hardware, close up and lit in the dark, with its
+  sound happening on it, and its name, purpose, state and one button in the corner. The names along the bottom choose
+  another one (a click, the arrow keys, the wheel or the first letter); a short silent film plays once and comes to
+  rest on the picture. *Details* opens the page. **List** shows everything as rows in four sections (Mixing,
+  Instrument, Effect, and Tools & Applications) with **Installed** and **Latest**, one action each, search, filters and
+  several updates at once. Latest is the highest published version, whatever its publication channel. *Check for
+  updates* always asks the catalog again and says what it found. A version label alone never makes an update: Update is
+  offered only when the release changes the installed plug-in. With reduced motion the pictures simply change;
+  everything else is the same.
 - **Applications:** Audio Gallery, Arai and SAMPLE have a page with pictures and a button that opens them in your
   browser. They are not installed from here. An application whose address is not confirmed says so; you can enter
   your own address, which stays on this PC.
@@ -47,7 +49,7 @@ Installed plug-ins stay.
 | `publisher/kit/` | release tooling used by every plug-in repository |
 | `installer/`, `ci/`, `.github/workflows/` | launcher setup, measurement script, CI |
 | `brand/` | the 4 from 4 UI KIT, as supplied, and `make_brand.py`, which places it on the app icon, web icons and setup art ([brand/README.md](brand/README.md)) |
-| `library/` | sections, applications, the pictures inside the balls and the glass, shared by the PC and the phone |
+| `library/` | sections and applications, shared by the PC and the phone; the pictures and films of both (`stage/`) |
 | `web/` | the phone version: Library, prompts and Check for updates in the browser ([web/README.md](web/README.md)) |
 
 - How to build: [docs/BUILD.md](docs/BUILD.md)

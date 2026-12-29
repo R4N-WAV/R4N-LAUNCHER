@@ -43,11 +43,11 @@ test('line endings survive opening and editing', () => {
   }
 });
 
-test('the Library: 4, 3, 4 and 4, unknown and duplicate entries, search', () => {
+test('the Library: 3, 3, 5 and 4, unknown and duplicate entries, search', () => {
   const plugins = Object.keys(map.groups).map((id) => ({ id, name: id.slice(4), section: map.groups[id] }));
   const tools = map.tools.map((t) => ({ id: t.id, name: t.name, section: t.section, text: [t.purpose] }));
   const all = C.project(map, [...plugins, ...tools], '');
-  assert.deepEqual(all.map((s) => [s.title, s.items.length]), [['Mixing', 4], ['Instrument', 3], ['Effect', 4], ['Tools & Applications', 4]]);
+  assert.deepEqual(all.map((s) => [s.title, s.items.length]), [['Mixing', 3], ['Instrument', 3], ['Effect', 5], ['Tools & Applications', 4]]);
   assert.deepEqual(all[3].items.map((i) => i.name), ['Arai', 'atelier', 'Audio Gallery', 'SAMPLE']);
   const odd = C.project(map, [...plugins, { id: 'r4n.new', name: 'New', section: undefined }, { id: 'r4n.cry', name: 'Twice', section: 'effect' }], '');
   assert.deepEqual(odd.at(-1).items.map((i) => i.id), ['r4n.new']);
@@ -55,11 +55,6 @@ test('the Library: 4, 3, 4 and 4, unknown and duplicate entries, search', () => 
   assert.deepEqual(C.project(map, plugins, ' MIX ').map((s) => s.id), ['mixing']);
   assert.deepEqual(C.project(map, tools, 'bounces').flatMap((s) => s.items).map((i) => i.id), ['tool.audio-gallery']);
   assert.equal(C.project(C.readMap(null), plugins, '')[0].title, 'Other plugins');
-});
-
-test('the grid', () => {
-  assert.deepEqual([320, 390, 768, 1200].map((w) => { const l = C.orbLayout(w); return [l.columns, l.cell]; }), [[2, 136], [2, 171], [3, 218], [5, 206]]);
-  for (let w = 0; w < 2600; w++) { const l = C.orbLayout(w); if (w >= 100) assert.ok(l.columns * l.cell + (l.columns - 1) * l.gap <= w - 2 * l.gap); }
 });
 
 test('addresses', () => {
@@ -70,7 +65,3 @@ test('addresses', () => {
   assert.equal(C.decode('%E0%A4%A'), null);
 });
 
-test('a glide turns around from where it is', () => {
-  const g = new C.Glide(0); g.go(1, 0, 100); const mid = g.at(50); g.go(0, 50, 100);
-  assert.equal(g.at(50), mid); assert.equal(g.at(150), 0); assert.equal(g.moving(150), false);
-});

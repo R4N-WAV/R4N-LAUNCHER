@@ -163,6 +163,16 @@
     },
     "r4n.kural": {
       "releases": {
+        "r4n.kural@2.0.0-beta.1+3af0ce67cbd9.2b00be496842": {
+          "notes": [
+            "Opens as a tuner: tune on, harmonies off. New Input Type menu beside Key and Scale, from Soprano to Bass Instrument.",
+            "Follows note changes sooner, keeps stereo and opposite-polarity vocals intact, and tunes held bass notes from 31 Hz.",
+            "Tuning alone uses about a fifth of the CPU of the previous version.",
+            "Projects and presets saved with the previous version keep their sound; the preset menu upgrades them and undoes it.",
+            "Beta: not yet checked in FL Studio or other hosts, or by ear."
+          ],
+          "source": "R4N-WAV/Kural release v2.0.0-beta.1 notes, CHANGELOG.md, docs/2.0.0-beta.1.md"
+        },
         "r4n.kural@1.0.0+e7e20c2baf4e.0c78bfd9fc4b": {
           "notes": [
             "Kural 0.2.0, published on 2026-12-06 under the label 1.0.0 by the release tooling; the plug-in is unchanged since 0.2.0 (7a93c42).",
@@ -279,6 +289,42 @@
           "source": "R4N-WAV/xbass 4ac1515"
         }
       ]
+    },
+    "r4n.ninaivu": {
+      "releases": {
+        "r4n.ninaivu@0.4.0+0a0b50744f37.c301b527f039": {
+          "notes": [
+            "The first echo can open around the voice, and every repeat keeps the same distance: ⋯ > Space, or the new preset bank Vocal Space.",
+            "Grain no longer drops out on held notes. Movement for it is optional.",
+            "Right-click a knob to type its value; Shift+right-click opens the host's menu. The panel is a little lower.",
+            "Projects and presets you saved keep their sound; the ⋯ menu switches them over and back. Init is unchanged.",
+            "0.3.0 does not open a project saved on the new sound. Switch it off in each instance and save a copy before going back.",
+            "Not yet checked in FL Studio or other hosts, or by ear."
+          ],
+          "source": "R4N-WAV/Ninaivu release v0.4.0 notes, docs/reports/V0.4.0_REPORT.md"
+        },
+        "r4n.ninaivu@0.3.0+a73dc9f39571.81df09cf8c7a": {
+          "notes": [
+            "The tape engine is rebuilt: soft words stay clean, loud ones thicken, and later echoes step back evenly.",
+            "A low note under an \"s\" no longer turns raspy.",
+            "New instances and factory presets use the new sound. Projects and presets you saved keep theirs; the ⋯ menu switches them over and back.",
+            "0.2.0 does not open a project saved on the new sound. Switch it off in each instance and save a copy before going back.",
+            "Not yet checked in FL Studio or other hosts, or by ear."
+          ],
+          "source": "R4N-WAV/Ninaivu release v0.3.0 notes, docs/reports/V0.3.0_REPORT.md"
+        },
+        "r4n.ninaivu@0.2.0+03bb2ce4d08c.44edbbe7807c": {
+          "notes": [
+            "New panel: cartridges slide into the slot, scales are printed round the knobs, Resonance is tuned on a glass note meter.",
+            "Cartridges keep the level of the plain echo at any Amount; Resonance rings as long as Decay says; Saturation works evenly over the whole knob.",
+            "Projects saved with 0.1.0 sound exactly as before. The ⋯ menu switches them to the new sound and back.",
+            "Seven new presets (Cartridge Tour), 22 in all.",
+            "Not yet checked in FL Studio or other hosts."
+          ],
+          "source": "R4N-WAV/Ninaivu release v0.2.0 notes, docs/reports/V0.2.0_REPORT.md"
+        }
+      },
+      "delivery": null
     }
   }
 }

@@ -119,28 +119,24 @@ public sealed class ProductViewModel : ObservableObject, ILibraryItem
     public string Description => Product.Description;
     public string Category => Product.Category;
     public string? Delivery => Product.Delivery;
-    // ---- the ball ---------------------------------------------------------------------------------------------------
+    // ---- the stage --------------------------------------------------------------------------------------------------
 
-    private ImageSource? _orb;
-    private bool _orbMissing;
-    private OpSnapshot? _operation;
+    private ImageSource? _still;
     public ProductPresentation? Page => _view.Page;
     /// <summary>Counts every look at this product's files and every operation on it; only the newest look is used.</summary>
     public int DetectEpoch { get; set; }
-    public ImageSource? Orb => _orb;
-    public bool OrbMissing => _orbMissing;
-    public string OrbLabel => _orbMissing ? $"{Name} · no screenshot yet" : Name;
-    public string OrbHelp => _orbMissing ? $"{StatusText}. No screenshot yet." : StatusText;
-    public void ShowOrb(ImageSource? img, bool missing)
-    {
-        _orb = img;
-        _orbMissing = missing;
-        Raise(nameof(Orb)); Raise(nameof(OrbMissing)); Raise(nameof(OrbLabel)); Raise(nameof(OrbHelp));
-    }
-    /// <summary>The snapshot every surface shows; null when nothing runs.</summary>
-    public OpSnapshot? Operation => _operation;
-    public void ShowOperation(OpSnapshot? s) { _operation = s; Raise(nameof(Operation)); }
-    public event Action? Succeeded;
+    public ImageSource? Still { get => _still; set => Set(ref _still, value); }
+    public string ItemHelp => StatusText;
+    /// <summary>The state in one sentence. Anything that is not simply "missing", "current" or "older" keeps the exact words
+    /// every other surface uses.</summary>
+    public string StageStatus => _busy || _retryKind is not null || (_detection.HasDuplicates && _detection.IsInstalled) ? StatusText
+        : !_detection.IsInstalled && _res.CanInstall ? $"Not on this PC yet. Version {LatestValue}."
+        : HasUpdate && _detection.Version is not null ? $"You have {InstalledValue}. Version {_res.Target!.Version} is ready."
+        : _res.State == ResolutionState.Current ? $"You have the latest, {InstalledValue}."
+        : StatusText;
+    public Tone StageTone => StatusTone;
+    /// <summary>The button is there while it can do something, or says why it cannot; "Installed" is said by the sentence.</summary>
+    public bool StagePrimaryShown => _busy || PrimaryIsAccent || !_detection.IsInstalled;
 
     public ImageSource? Cover { get => _cover; set { if (Set(ref _cover, value)) Raise(nameof(HasCover)); } }
     public bool HasCover => _cover is not null;
@@ -221,7 +217,7 @@ public sealed class ProductViewModel : ObservableObject, ILibraryItem
     public string UnverifiedText => _res.Target is { } t ? $"Install {t.Version} anyway" : "";
 
     public bool Busy { get => _busy; private set { if (Set(ref _busy, value)) RefreshAll(); } }
-    public string? Stage { get => _stage; private set { if (Set(ref _stage, value)) Raise(nameof(StatusText)); } }
+    public string? Stage { get => _stage; private set { if (Set(ref _stage, value)) { Raise(nameof(StatusText)); Raise(nameof(StageStatus)); } } }
     public double? Progress { get => _progress; private set { if (Set(ref _progress, value)) { Raise(nameof(ProgressIndeterminate)); Raise(nameof(ProgressAnimated)); } } }
     public bool ProgressIndeterminate => _busy && _progress is null;
     /// <summary>Reduced motion: a static track and the busy label, for the same minimum time.</summary>
@@ -422,7 +418,6 @@ public sealed class ProductViewModel : ObservableObject, ILibraryItem
     public void EndOperation(OpResult r, OpKind kind, CatalogRelease? release, bool check = false)
     {
         EndCheck();
-        if (r.Success && !check) Succeeded?.Invoke();
         if (r.Stage == OpStage.WaitingForApp) { _retryKind = kind; _retryRelease = release; }
         Result = r.Message;
         ResultTone = r.Success ? Tone.Good : r.Stage is OpStage.Cancelled or OpStage.WaitingForApp ? Tone.Attention : Tone.Bad;
@@ -439,7 +434,7 @@ public sealed class ProductViewModel : ObservableObject, ILibraryItem
     {
         foreach (var n in new[]
                  {
-                     nameof(InstalledText), nameof(LatestText), nameof(InstalledValue), nameof(LatestValue), nameof(StatusText), nameof(StatusTone), nameof(PrimaryText), nameof(OrbLabel), nameof(OrbHelp),
+                     nameof(InstalledText), nameof(LatestText), nameof(InstalledValue), nameof(LatestValue), nameof(StatusText), nameof(StatusTone), nameof(PrimaryText), nameof(ItemHelp), nameof(StageStatus), nameof(StageTone), nameof(StagePrimaryShown),
                      nameof(PrimaryEnabled), nameof(PrimaryAutomationName), nameof(PrimaryIsAccent), nameof(CanRepair), nameof(CanCheck), nameof(CanUninstall), nameof(CanReinstall),
                      nameof(CanOpenFolder), nameof(IsInstalled), nameof(HasUpdate), nameof(Locations), nameof(Notes), nameof(Evidence), nameof(LastVerified), nameof(Name),
                      nameof(Reason), nameof(IsUnverified), nameof(UnverifiedText), nameof(Description), nameof(Category), nameof(Delivery), nameof(Purpose),

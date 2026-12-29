@@ -211,26 +211,37 @@
     ],
     "r4n.kural": [
       {
-        "name": "harmony.jpg",
-        "title": "Harmony",
-        "caption": "Your vocal and two harmony voices on the pitch screen, with the tuning and voice controls.",
-        "version": "1.0.0",
+        "name": "tune.jpg",
+        "title": "Tuning a lead",
+        "caption": "A new instance: Input Type, Key and Scale in the top bar, the tuned lead on the pitch screen and the TUNE panel.",
+        "version": "2.0.0-beta.1",
         "width": 1600,
         "height": 1018,
-        "sha256": "9b4d377b4ae0532326896c0a488630bae42f97f6abd44f0d18f0fddf927806bb",
-        "size": 194613,
-        "source": "R4N-WAV/Kural@e7e20c2 (Kural 1.0.0 source): KuralSnapshot (Tests/KuralSnapshot.cpp) 'out.png 2'"
+        "sha256": "0014686dd4ff9eb43e85362f7b07dc785109f7bf85efd639c1a68b25cd580b2f",
+        "size": 220932,
+        "source": "R4N-WAV/Kural@3af0ce6 (Kural 2.0.0-beta.1 source): KuralSnapshot (Tests/KuralSnapshot.cpp) at scale 2, preset Default, Linux"
+      },
+      {
+        "name": "harmony.jpg",
+        "title": "Harmony",
+        "caption": "The preset Two-Part Tide: a tuned lead with a harmony voice above and one below.",
+        "version": "2.0.0-beta.1",
+        "width": 1600,
+        "height": 1018,
+        "sha256": "ed99798e20e086826132a5ec8858af9390ae20575bd35543feb366d840145aa8",
+        "size": 236506,
+        "source": "R4N-WAV/Kural@3af0ce6 (Kural 2.0.0-beta.1 source): KuralSnapshot (Tests/KuralSnapshot.cpp) at scale 2, preset Two-Part Tide, Linux"
       },
       {
         "name": "effects.jpg",
         "title": "Effects",
         "caption": "The effects page: tone, dynamics, mutate, delay, reverb and stereo.",
-        "version": "1.0.0",
+        "version": "2.0.0-beta.1",
         "width": 1600,
         "height": 1018,
-        "sha256": "420305bd06657cd3ce4c5f1c1727650b1a9eb6c81f586a338033c60e3bf641ad",
-        "size": 190563,
-        "source": "same build: KuralSnapshot 'out.png 2 4.9 \"\" 1' (effects page)"
+        "sha256": "13d470be698611f82683f61b51c7dfcae5b6bdfc5e2416b2aa5f733f56468111",
+        "size": 223934,
+        "source": "R4N-WAV/Kural@3af0ce6 (Kural 2.0.0-beta.1 source): KuralSnapshot (Tests/KuralSnapshot.cpp) at scale 2, preset Glass Shallows, effects page, Linux"
       }
     ],
     "r4n.thudi": [
@@ -309,32 +320,32 @@
       {
         "name": "panel.jpg",
         "title": "The panel",
-        "version": "0.1.0",
+        "version": "0.4.0",
         "width": 1200,
-        "height": 560,
-        "sha256": "a124562f0774216cc6c053fc95fc75d5819d7b088b5b35d42967dbf4e7fc5106",
-        "size": 109413,
-        "source": "R4N-WAV/Ninaivu@29c2086 (UI code identical to the v0.1.0 release 9f75949): tools/scripts/ui_capture/cap_kit.sh capture of the Linux build (SDK editorhost under Xvfb, VSTGUI cairo), not of the Windows installer (09_ripple.png)"
+        "height": 544,
+        "sha256": "2ea616a44169272456a1876f38f196bb39dcfe1a5567013c836593d4f9f7693d",
+        "size": 124230,
+        "source": "R4N-WAV/Ninaivu@7b95ac4 (0.4.0; editor, presets and face identical to v0.4.0): the Windows build, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51687065106, 2_dual_resonance.png)"
       },
       {
         "name": "pitch.jpg",
         "title": "Pitch cartridge",
-        "version": "0.1.0",
+        "version": "0.4.0",
         "width": 1200,
-        "height": 560,
-        "sha256": "dbbad4b7f3ccd53109fce6bd771b6c0dc5cd2ceb66ca2cc5ce73b036bccee1ca",
-        "size": 108337,
-        "source": "R4N-WAV/Ninaivu@29c2086 (UI code identical to the v0.1.0 release 9f75949): tools/scripts/ui_capture/cap_kit.sh capture of the Linux build (SDK editorhost under Xvfb, VSTGUI cairo), not of the Windows installer (10_pitch.png)"
+        "height": 544,
+        "sha256": "21923df014651d6d17e66f0c85af7001de88debbf91eec0094894d39a72db7f0",
+        "size": 116184,
+        "source": "R4N-WAV/Ninaivu@7b95ac4 (0.4.0; editor, presets and face identical to v0.4.0): the Windows build, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51687065106, 3_pitch_free.png)"
       },
       {
         "name": "presets.jpg",
         "title": "Presets",
-        "version": "0.1.0",
+        "version": "0.4.0",
         "width": 1200,
-        "height": 560,
-        "sha256": "3b422b20d8c2927d52d98f5db66872c30bcccf2f82b5dfe39bc3fd4c1658601f",
-        "size": 73573,
-        "source": "R4N-WAV/Ninaivu@29c2086 (UI code identical to the v0.1.0 release 9f75949): tools/scripts/ui_capture/cap_kit.sh capture of the Linux build (SDK editorhost under Xvfb, VSTGUI cairo), not of the Windows installer (02_preset_menu.png)"
+        "height": 544,
+        "sha256": "644e1786f4d13735ab28785e0a611c8771303e1794f566fc58d2303bdfda970f",
+        "size": 82790,
+        "source": "R4N-WAV/Ninaivu@7b95ac4 (0.4.0; editor, presets and face identical to v0.4.0): the Windows build, opened in the VST3 SDK's editorhost on GitHub's windows-2022 runner (tools/scripts/windows_editor_check.ps1, run 51687065106, 5_presets.png)"
       }
     ]
   }

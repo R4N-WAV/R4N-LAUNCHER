@@ -83,18 +83,18 @@
    }
   },
   "r4n.kural": {
-   "source": "9b4d377b4ae0532326896c0a488630bae42f97f6abd44f0d18f0fddf927806bb",
-   "key": "8b39737921a1d172",
+   "source": "0014686dd4ff9eb43e85362f7b07dc785109f7bf85efd639c1a68b25cd580b2f",
+   "key": "192ba0e6f5262757",
    "files": {
     "512": {
-     "path": "r4n.kural-8b39737921a1d172-512.jpg",
-     "sha256": "e224cad5e5a0105e0c4012f411d7221c9424f1ae77cf7b96f60b861438b64b99",
-     "size": 58033
+     "path": "r4n.kural-192ba0e6f5262757-512.jpg",
+     "sha256": "92dfefbfbd0d2aceaf0b51741509fd2f176910f29132ae8c4916512e35f95410",
+     "size": 54826
     },
     "256": {
-     "path": "r4n.kural-8b39737921a1d172-256.jpg",
-     "sha256": "6fe9337797415ea0e7dd70e513bca3e963a1331d579a36a0ce6641c6851d801d",
-     "size": 20446
+     "path": "r4n.kural-192ba0e6f5262757-256.jpg",
+     "sha256": "3e923314127f36ecd7f7dce44a1962bcbba031427186cf46462925247baaa16d",
+     "size": 19269
     }
    }
   },
@@ -131,18 +131,18 @@
    }
   },
   "r4n.ninaivu": {
-   "source": "a124562f0774216cc6c053fc95fc75d5819d7b088b5b35d42967dbf4e7fc5106",
-   "key": "00685ecf6750bd6e",
+   "source": "2ea616a44169272456a1876f38f196bb39dcfe1a5567013c836593d4f9f7693d",
+   "key": "400ca3c5a76c3744",
    "files": {
     "512": {
-     "path": "r4n.ninaivu-00685ecf6750bd6e-512.jpg",
-     "sha256": "4ebf216ce9a6fc3acd7a4c55fa3ea7369bcf296ba970015656f2ec8b4097c596",
-     "size": 51442
+     "path": "r4n.ninaivu-400ca3c5a76c3744-512.jpg",
+     "sha256": "a4b0b457fabacfea9c4781faae783955a281762d265e169cd8606fab70672407",
+     "size": 54931
     },
     "256": {
-     "path": "r4n.ninaivu-00685ecf6750bd6e-256.jpg",
-     "sha256": "48b66e08c1404fd77e9bc3d7e5e6d37e4b62cdc6a21c7ad3940a9878fadce7d3",
-     "size": 17221
+     "path": "r4n.ninaivu-400ca3c5a76c3744-256.jpg",
+     "sha256": "03c0da9fb0351bafec0e0628af0825be582029d7428075c62626719a3597480d",
+     "size": 20030
     }
    }
   },

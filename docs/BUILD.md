@@ -20,11 +20,11 @@ dotnet run --project src/R4N.Launcher -c Release
 ## Package exactly as CI does
 
 ```powershell
-dotnet publish src/R4N.Launcher/R4N.Launcher.csproj -c Release -o publish -p:Version=2.0.0-beta.1
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=2.0.0-beta.1 /DFileVersion=2.0.0.1 "/DPublishDir=$PWD\publish" installer\4Audio-Launcher.iss
+dotnet publish src/R4N.Launcher/R4N.Launcher.csproj -c Release -o publish -p:Version=2.0.0-beta.2
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=2.0.0-beta.2 /DFileVersion=2.0.0.2 "/DPublishDir=$PWD\publish" installer\4Audio-Launcher.iss
 ```
 
-The setup is written to `dist\4-Audio-Launcher-2.0.0-beta.1-Windows-x64-Setup.exe`. The publish is self-contained (the
+The setup is written to `dist\4-Audio-Launcher-2.0.0-beta.2-Windows-x64-Setup.exe`. The publish is self-contained (the
 .NET runtime is inside), so a clean PC needs nothing else. **Runtime patching:** the bundled .NET runtime only
 gets security fixes when a new launcher is built. Rebuild and release when .NET 10 servicing updates come out
 (monthly, usually on Patch Tuesday). A push to any branch rebuilds with the latest SDK and runtime.
@@ -44,16 +44,19 @@ branch refreshes the public `ci-evidence` release.
 ## The Library's pictures
 
 `library/library.json` says which section each product belongs to and describes the applications; both the desktop and
-the phone are built from it. `python library/orbs.py` makes the pictures inside the balls from the reviewed screenshots,
-`node library/glass/bake.js` the desktop's glass from the shaders, and `python library/orbs.py --check` (CI) fails when
-something is stale, missing or not classified.
+the phone are built from it. A new product needs an entry there and a picture for the desktop.
+
+- **Desktop:** `library/stage/` (a still and a film each). `python library/stage.py build --renders DIR` makes them from
+  rendered frames ([library/stage/source/README.md](../library/stage/source/README.md)); `python library/stage.py --check`
+  (CI) fails when a product or application has none or a file differs from `index.json`.
+- **Phone:** `python library/orbs.py` makes the pictures inside the balls from the reviewed screenshots, `node
+  library/glass/bake.js` the glass, and `python library/orbs.py --check` (CI) fails when something is stale.
 
 ## Useful switches
 
 - `R4N_LAUNCHER_DATA`: use another data folder instead of `%LocalAppData%\4 Audio\Launcher` (testing).
 - `R4N_CATALOG_URL`: read the catalog from another `catalog.json` URL. It must be an allowed GitHub address, and
   the signature rules are unchanged.
-- `R4N_LAUNCHER_FORCE3D=1`: draw the balls as 3D meshes without a graphics card (screenshots on CI machines).
 - `R4N_LAUNCHER_METRICS`: write start-up timings to the given file (used by `ci/measure.ps1`).
 
 ## Where things are on a producer's PC

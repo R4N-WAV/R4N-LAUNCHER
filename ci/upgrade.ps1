@@ -55,15 +55,16 @@ foreach ($round in 1, 2) {
     throw "Apps & Features: $(($keys | ForEach-Object { "$($_.PSChildName) $($_.DisplayName) $($_.DisplayVersion)" }) -join '; ')" }
   Say "round ${round}: one Apps & Features entry, $($keys[0].DisplayName) $($keys[0].DisplayVersion); Start menu opens the new program"
   $m = Run-Once $new "run-$Version-over-$From-$round"
-  Say "round ${round}: reports $($m.version), window $($m.windowState), restore $($m.normal), scene '$($m.scene)', $($m.entries) entries"
+  Say "round ${round}: reports $($m.version), window $($m.windowState), restore $($m.normal), view '$($m.view)', $($m.entries) entries"
   if ($m.version -ne $Version) { throw "the launcher calls itself $($m.version)" }
   if ($m.windowState -ne 'Maximized') { throw 'it did not open maximized' }
   if ($From -ne 'clean') {
     Run-Python ci\profile.py verify $data $snap
     if (Test-Path $oldData) { throw 'the old data folder is still there' }
     $view = Get-Content "$data\library-view.json" -Raw | ConvertFrom-Json
-    if ($view.placement -ne 1 -or $view.previousWindow[0] -ne $window.windowWidth -or $view.previousWindow[1] -ne $window.windowHeight) { throw 'the old window size was not kept as a record' }
-    Say "round ${round}: profile exact; the 1.x window size is on record, the restore size is $($m.normal)"
+    # 2.0 had applied the placement policy already, before this profile was written
+    if ($From -like '1.*' -and ($view.placement -ne 1 -or $view.previousWindow[0] -ne $window.windowWidth -or $view.previousWindow[1] -ne $window.windowHeight)) { throw 'the old window size was not kept as a record' }
+    Say "round ${round}: profile exact; the restore size is $($m.normal)"
   }
 }
 & .\ci\measure.ps1 -Exe $new -Out (Join-Path $Out "measure-$Version") -BaselineOnly -WarmRuns $WarmRuns -SettleSeconds 30 -IdleSeconds $IdleSeconds | Out-Null
